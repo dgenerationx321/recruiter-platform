@@ -110,6 +110,22 @@ export class TestContext {
     return jar.store(verify);
   }
 
+  /** Signs a candidate in (or up) by email one-time code and returns the cookie jar. */
+  async signInCandidate(email: string): Promise<{ jar: CookieJar; userId: string }> {
+    const sent = await this.http()
+      .post('/public/auth/otp/send')
+      .send({ channel: 'email', destination: email });
+    if (sent.status !== 202) throw new Error(`OTP send failed: ${JSON.stringify(sent.body)}`);
+    const verify = await this.http()
+      .post('/public/auth/otp/verify')
+      .send({
+        challengeId: sent.body.challengeId,
+        code: await this.challengeSecret(sent.body.challengeId as string),
+      });
+    if (verify.status !== 200) throw new Error(`OTP verify failed: ${JSON.stringify(verify.body)}`);
+    return { jar: new CookieJar().store(verify), userId: verify.body.user.id as string };
+  }
+
   /** The plaintext secret of a challenge, as the worker would read it to send it. */
   async challengeSecret(challengeId: string): Promise<string> {
     const challenge = await this.prisma.authChallenge.findUniqueOrThrow({

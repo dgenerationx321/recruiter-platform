@@ -33,8 +33,9 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
     @InjectEnv() private readonly env: WorkerEnv,
     @InjectQueue(QUEUES.notifications) notifications: Queue,
     @InjectQueue(QUEUES.searchIndex) searchIndex: Queue,
+    @InjectQueue(QUEUES.resumeParse) resumeParse: Queue,
   ) {
-    this.queues = { notifications, 'search-index': searchIndex };
+    this.queues = { notifications, 'search-index': searchIndex, 'resume-parse': resumeParse };
   }
 
   onApplicationBootstrap(): void {

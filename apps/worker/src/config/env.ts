@@ -34,6 +34,38 @@ export const workerEnvSchema = z
       .string()
       .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
 
+    /** Object storage, read to scan and parse uploads (same bucket as the API). */
+    S3_ENDPOINT: urlWithProtocol('http', 'https'),
+    S3_REGION: z.string().min(1),
+    S3_ACCESS_KEY: z.string().min(1),
+    S3_SECRET_KEY: z.string().min(1),
+    S3_BUCKET: z.string().min(3),
+    S3_FORCE_PATH_STYLE: booleanFlagSchema.default(false),
+
+    /**
+     * Virus scanning of uploads. "off" marks files as skipped and is for local development only;
+     * production must use ClamAV (clamd over TCP).
+     */
+    FILE_SCAN_MODE: z.enum(['off', 'clamav']).default('off'),
+    CLAMAV_HOST: z.string().min(1).default('localhost'),
+    CLAMAV_PORT: portSchema.default(3310),
+
+    /**
+     * AI provider for resume parsing. "anthropic" needs ANTHROPIC_API_KEY; "rules" is a local
+     * extractor (email, phone, name, master skills) for development and tests without a key.
+     * Left unset, it is anthropic when a key is present, otherwise rules.
+     */
+    AI_PROVIDER: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.enum(['anthropic', 'rules']).optional(),
+    ),
+    ANTHROPIC_API_KEY: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    /** Small model for parsing (docs/roadmap.md §15.2). */
+    AI_RESUME_PARSE_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+
     SMTP_HOST: z.string().min(1),
     SMTP_PORT: portSchema,
     SMTP_SECURE: booleanFlagSchema.default(false),
@@ -50,9 +82,26 @@ export const workerEnvSchema = z
     CLIENT_APP_URL: urlWithProtocol('http', 'https'),
     INTERNAL_APP_URL: urlWithProtocol('http', 'https'),
   })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && env.FILE_SCAN_MODE === 'off') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['FILE_SCAN_MODE'],
+        message: 'must be clamav in production',
+      });
+    }
+    if (env.AI_PROVIDER === 'anthropic' && !env.ANTHROPIC_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ANTHROPIC_API_KEY'],
+        message: 'is required when AI_PROVIDER=anthropic',
+      });
+    }
+  })
   .transform((env) => ({
     ...env,
     LOG_PRETTY: env.LOG_PRETTY && env.NODE_ENV !== 'production',
+    AI_PROVIDER: env.AI_PROVIDER ?? (env.ANTHROPIC_API_KEY ? 'anthropic' : 'rules'),
   }));
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

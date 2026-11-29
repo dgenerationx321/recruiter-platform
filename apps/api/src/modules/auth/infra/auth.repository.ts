@@ -62,6 +62,20 @@ export class AuthRepository {
     });
   }
 
+  /** A user's verified login identities. */
+  findVerifiedContact(id: string, db: DbClient = this.db) {
+    return db.user.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        fullName: true,
+        email: true,
+        emailVerifiedAt: true,
+        phone: true,
+        phoneVerifiedAt: true,
+      },
+    });
+  }
+
   /** Active or invited internal users holding any of the roles, by name. */
   findInternalByRoles(roleKeys: string[], q: string | undefined, limit: number) {
     return this.db.user.findMany({
