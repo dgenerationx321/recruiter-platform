@@ -1,0 +1,30 @@
+import { DynamicModule, Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import {
+  AllExceptionsFilter,
+  EnvModule,
+  LoggingModule,
+  RequestContextModule,
+} from '@recruit/server-core';
+import type { WorkerEnv } from './config/env';
+import { InfraModule } from './infra/infra.module';
+import { HealthModule } from './modules/health/health.module';
+import { QueueModule } from './queues/queue.module';
+
+@Module({})
+export class WorkerModule {
+  static register(env: WorkerEnv): DynamicModule {
+    return {
+      module: WorkerModule,
+      imports: [
+        EnvModule.forRoot(env),
+        LoggingModule.forRoot({ service: 'worker', level: env.LOG_LEVEL, pretty: env.LOG_PRETTY }),
+        RequestContextModule,
+        InfraModule,
+        QueueModule,
+        HealthModule,
+      ],
+      providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
+    };
+  }
+}

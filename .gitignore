@@ -32,3 +32,6 @@ Thumbs.db
 
 # claude local
 .claude/settings.local.json
+
+# generated
+packages/db/src/generated/

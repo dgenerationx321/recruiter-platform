@@ -1,0 +1,44 @@
+import {
+  booleanFlagSchema,
+  commaListSchema,
+  logLevelSchema,
+  nodeEnvSchema,
+  parseEnv,
+  portSchema,
+  urlWithProtocol,
+} from '@recruit/server-core';
+import { z } from 'zod';
+
+export const apiEnvSchema = z
+  .object({
+    NODE_ENV: nodeEnvSchema,
+    LOG_LEVEL: logLevelSchema,
+    LOG_PRETTY: booleanFlagSchema.default(false),
+
+    API_PORT: portSchema.default(4000),
+    CORS_ORIGINS: commaListSchema.default([]),
+    API_DOCS_ENABLED: booleanFlagSchema.default(false),
+
+    DATABASE_URL: urlWithProtocol('mysql'),
+    REDIS_URL: urlWithProtocol('redis', 'rediss'),
+    ELASTICSEARCH_URL: urlWithProtocol('http', 'https'),
+
+    S3_ENDPOINT: urlWithProtocol('http', 'https'),
+    S3_REGION: z.string().min(1),
+    S3_ACCESS_KEY: z.string().min(1),
+    S3_SECRET_KEY: z.string().min(1),
+    S3_BUCKET: z.string().min(3),
+    S3_FORCE_PATH_STYLE: booleanFlagSchema.default(false),
+  })
+  .transform((env) => ({
+    ...env,
+    // Never pretty-print logs or expose Swagger in production, whatever the flags say.
+    LOG_PRETTY: env.LOG_PRETTY && env.NODE_ENV !== 'production',
+    API_DOCS_ENABLED: env.API_DOCS_ENABLED && env.NODE_ENV !== 'production',
+  }));
+
+export type ApiEnv = z.infer<typeof apiEnvSchema>;
+
+export function parseApiEnv(source: NodeJS.ProcessEnv = process.env): ApiEnv {
+  return parseEnv(apiEnvSchema, source);
+}

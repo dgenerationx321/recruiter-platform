@@ -1,0 +1,12 @@
+// Prisma schema for the Recruit Platform.
+// Models are added per module, following docs/lld-schema.md. Every business table carries org_id.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}

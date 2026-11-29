@@ -1,0 +1,7 @@
+{
+  "extends": "@recruit/config/tsconfig/nest.json",
+  "compilerOptions": {
+    "types": ["node", "jest"]
+  },
+  "include": ["src", "test"]
+}

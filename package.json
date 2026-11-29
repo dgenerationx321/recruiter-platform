@@ -1,0 +1,31 @@
+{
+  "name": "recruit-platform",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e --concurrency=1",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @recruit/db db:generate",
+    "db:migrate": "pnpm --filter @recruit/db db:migrate",
+    "db:seed": "pnpm --filter @recruit/db db:seed",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d --wait mysql redis elasticsearch minio mailpit && docker compose -f infra/docker-compose.yml run --rm minio-init",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:reset": "docker compose -f infra/docker-compose.yml down -v"
+  },
+  "devDependencies": {
+    "@recruit/config": "workspace:*",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3",
+    "eslint": "9.39.5"
+  }
+}

@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+  # Build-time public config for the web apps.
+  NEXT_PUBLIC_API_URL: http://localhost:4000
+
+jobs:
+  checks:
+    name: Format, lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Prisma schema
+        run: pnpm --filter @recruit/db db:validate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  e2e:
+    name: E2E tests (MySQL, Redis, Elasticsearch, MinIO)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://recruit:recruit@localhost:3307/recruit?allowPublicKeyRetrieval=true
+      TEST_DATABASE_URL: mysql://recruit:recruit@localhost:3307/recruit_test?allowPublicKeyRetrieval=true
+      REDIS_URL: redis://localhost:6380
+      ELASTICSEARCH_URL: http://localhost:9200
+      S3_ENDPOINT: http://localhost:9010
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: recruit
+      S3_SECRET_KEY: recruit-secret
+      S3_BUCKET: recruit-files
+      S3_FORCE_PATH_STYLE: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start data services
+        run: |
+          docker compose -f infra/docker-compose.yml up -d --wait mysql redis elasticsearch minio
+          docker compose -f infra/docker-compose.yml run --rm minio-init
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: E2E tests
+        run: pnpm test:e2e
+
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml logs --tail=200
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Fails on high/critical advisories (NFR Security: dependency scanning in CI).
+      - run: pnpm audit --audit-level high
