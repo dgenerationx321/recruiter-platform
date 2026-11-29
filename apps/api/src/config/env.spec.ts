@@ -10,6 +10,8 @@ const valid = {
   S3_ACCESS_KEY: 'key',
   S3_SECRET_KEY: 'secret',
   S3_BUCKET: 'recruit-files',
+  JWT_ACCESS_SECRET: 'x'.repeat(48),
+  APP_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
 };
 
 describe('parseApiEnv', () => {
@@ -23,7 +25,29 @@ describe('parseApiEnv', () => {
       CORS_ORIGINS: [],
       API_DOCS_ENABLED: false,
       S3_FORCE_PATH_STYLE: false,
+      COOKIE_SECURE: true,
+      AUTH_MFA_REQUIRED: true,
+      AUTH_TOTP_ISSUER: 'TalentBridge',
     });
+    expect(env.COOKIE_DOMAIN).toBeUndefined();
+  });
+
+  it('cannot switch off 2FA or Secure cookies in production', () => {
+    const env = parseApiEnv({
+      ...valid,
+      NODE_ENV: 'production',
+      AUTH_MFA_REQUIRED: 'false',
+      COOKIE_SECURE: 'false',
+    });
+    expect(env.AUTH_MFA_REQUIRED).toBe(true);
+    expect(env.COOKIE_SECURE).toBe(true);
+  });
+
+  it('rejects weak auth secrets', () => {
+    expect(() => parseApiEnv({ ...valid, JWT_ACCESS_SECRET: 'short' })).toThrow(EnvValidationError);
+    expect(() => parseApiEnv({ ...valid, APP_ENCRYPTION_KEY: 'c2hvcnQ=' })).toThrow(
+      EnvValidationError,
+    );
   });
 
   it('never enables pretty logs or Swagger in production', () => {

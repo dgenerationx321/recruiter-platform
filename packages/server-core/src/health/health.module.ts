@@ -17,6 +17,7 @@ import {
   TerminusModule,
 } from '@nestjs/terminus';
 import type { ServerResponse } from 'node:http';
+import { Public } from '../auth/public.decorator';
 
 /** A dependency the service needs to be ready, e.g. MySQL. `ping` rejects when it is unusable. */
 export interface HealthProbe {
@@ -58,6 +59,7 @@ export class ProbeHealthIndicator {
  * Responses keep the Terminus shape on purpose (not the error envelope) so probes and uptime
  * checks can read which dependency failed.
  */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

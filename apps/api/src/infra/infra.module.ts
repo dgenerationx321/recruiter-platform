@@ -9,14 +9,15 @@ import {
   OnApplicationBootstrap,
   OnApplicationShutdown,
 } from '@nestjs/common';
-import { ENV } from '@recruit/server-core';
+import { ENV, SecretBox } from '@recruit/server-core';
 import Redis from 'ioredis';
 import type { ApiEnv } from '../config/env';
+import { OutboxService } from './outbox.service';
 import { PrismaService } from './prisma.service';
+import { RateLimiter } from './rate-limiter';
+import { ELASTICSEARCH, OBJECT_STORAGE, REDIS, SECRET_BOX } from './tokens';
 
-export const REDIS = Symbol('REDIS');
-export const ELASTICSEARCH = Symbol('ELASTICSEARCH');
-export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');
+export { ELASTICSEARCH, OBJECT_STORAGE, REDIS, SECRET_BOX } from './tokens';
 
 /** A Redis client that fails fast while disconnected and logs only state changes. */
 function createRedis(url: string, logger: Logger): Redis {
@@ -100,8 +101,23 @@ class InfraLifecycle implements OnApplicationBootstrap, OnApplicationShutdown {
           credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
         }),
     },
+    {
+      provide: SECRET_BOX,
+      inject: [ENV],
+      useFactory: (env: ApiEnv) => new SecretBox(env.APP_ENCRYPTION_KEY),
+    },
+    RateLimiter,
+    OutboxService,
     InfraLifecycle,
   ],
-  exports: [PrismaService, REDIS, ELASTICSEARCH, OBJECT_STORAGE],
+  exports: [
+    PrismaService,
+    REDIS,
+    ELASTICSEARCH,
+    OBJECT_STORAGE,
+    SECRET_BOX,
+    RateLimiter,
+    OutboxService,
+  ],
 })
 export class InfraModule {}

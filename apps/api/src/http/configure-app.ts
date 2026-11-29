@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { REQUEST_ID_HEADER } from '@recruit/contracts';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { ApiEnv } from '../config/env';
 
@@ -14,9 +15,11 @@ export function configureApp(app: NestExpressApplication, env: ApiEnv): void {
   app.disable('x-powered-by');
 
   app.use(helmet());
+  app.use(cookieParser());
   app.enableCors({
     origin: env.CORS_ORIGINS,
     credentials: true,
+    allowedHeaders: ['content-type', 'x-csrf-token', REQUEST_ID_HEADER, 'authorization'],
     exposedHeaders: [REQUEST_ID_HEADER],
   });
   app.enableShutdownHooks();

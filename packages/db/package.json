@@ -25,9 +25,11 @@
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
-    "@prisma/client": "7.10.1"
+    "@prisma/client": "7.10.1",
+    "@recruit/contracts": "workspace:*"
   },
   "devDependencies": {
+    "@node-rs/argon2": "2.2.2",
     "@recruit/config": "workspace:*",
     "@types/node": "24.19.4",
     "eslint": "9.39.5",
