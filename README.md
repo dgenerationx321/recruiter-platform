@@ -15,6 +15,8 @@ Prerequisites: Node 24, pnpm 12 (`corepack enable`), Docker Desktop.
 pnpm install
 cp .env.example .env
 pnpm infra:up          # MySQL, Redis, Elasticsearch, MinIO, Mailpit (see infra/README.md)
+pnpm db:migrate        # apply migrations to the dev database
+pnpm db:seed           # permissions, system roles, demo users
 pnpm dev               # API, worker and the three web apps
 ```
 
@@ -28,6 +30,23 @@ pnpm dev               # API, worker and the three web apps
 | Internal workspace  | http://localhost:3002          | `/api/health`                      |
 | Mailpit             | http://localhost:8026          |                                    |
 | MinIO console       | http://localhost:9011          |                                    |
+
+## Signing in (development)
+
+`pnpm db:seed` creates one demo user per role with the password `Recruit@2026!` (override with
+`SEED_DEMO_PASSWORD`). Staff and client users set up 2FA in an authenticator app on first sign-in.
+
+| Portal   | Users                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------- |
+| Internal | `admin@`, `lead@`, `recruiter@`, `screener@`, `kam@`, `bd@`, `finance@talentbridge.test` |
+| Client   | `hr@`, `manager@`, `interviewer@acme.test` (Acme Technologies demo org)                  |
+
+Candidates sign in with a one-time code. Email codes arrive in Mailpit (http://localhost:8026); SMS is **off** by
+default and an admin can switch it on (`PUT /admin/settings/candidate-login`). With SMS on and no provider configured,
+the worker log shows the code. Details: [docs/adr/0002-auth-and-iam.md](docs/adr/0002-auth-and-iam.md).
+
+API calls from a browser need the session cookies plus the `X-CSRF-Token` header (value of the `rp_csrf` cookie) on
+POST/PUT/PATCH/DELETE.
 
 ## Commands
 

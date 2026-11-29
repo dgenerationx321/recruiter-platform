@@ -8,11 +8,12 @@ import {
   OnApplicationShutdown,
 } from '@nestjs/common';
 import { createPrismaClient, type PrismaClient } from '@recruit/db';
-import { ENV, InjectEnv } from '@recruit/server-core';
+import { ENV, InjectEnv, SecretBox } from '@recruit/server-core';
 import Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 
 export const REDIS = Symbol('REDIS');
+export const SECRET_BOX = Symbol('SECRET_BOX');
 
 @Injectable()
 export class PrismaService implements OnApplicationShutdown {
@@ -63,8 +64,13 @@ class RedisLifecycle implements OnApplicationBootstrap, OnApplicationShutdown {
         return redis;
       },
     },
+    {
+      provide: SECRET_BOX,
+      inject: [ENV],
+      useFactory: (env: WorkerEnv) => new SecretBox(env.APP_ENCRYPTION_KEY),
+    },
     RedisLifecycle,
   ],
-  exports: [PrismaService, REDIS],
+  exports: [PrismaService, REDIS, SECRET_BOX],
 })
 export class InfraModule {}

@@ -16,7 +16,17 @@
     "SMTP_*",
     "API_*",
     "WORKER_*",
-    "NEXT_TELEMETRY_DISABLED"
+    "NEXT_TELEMETRY_DISABLED",
+    "JWT_*",
+    "APP_ENCRYPTION_KEY",
+    "COOKIE_*",
+    "AUTH_*",
+    "CANDIDATE_APP_URL",
+    "CLIENT_APP_URL",
+    "INTERNAL_APP_URL",
+    "SEED_*",
+    "SMS_*",
+    "OUTBOX_*"
   ],
   "tasks": {
     "build": {

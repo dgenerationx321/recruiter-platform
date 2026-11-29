@@ -1,7 +1,13 @@
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-import { PrismaClient } from './generated/prisma/client';
+import { Prisma, PrismaClient } from './generated/prisma/client';
 
 export * from './generated/prisma/client';
+export { seedReferenceData, PLATFORM_ORG_NAME } from './seed/reference-data';
+export type { ReferenceDataResult } from './seed/reference-data';
+export { resetDatabase } from './testing/reset-database';
+
+/** Either the root client or the client inside `$transaction(async (tx) => ...)`. */
+export type DbClient = PrismaClient | Prisma.TransactionClient;
 
 export interface CreatePrismaClientOptions {
   /** mysql://user:pass@host:3306/db?connectionLimit=10&allowPublicKeyRetrieval=true */

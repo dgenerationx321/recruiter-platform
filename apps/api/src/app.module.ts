@@ -1,5 +1,5 @@
 import { DynamicModule, Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import {
   AllExceptionsFilter,
   EnvModule,
@@ -8,7 +8,11 @@ import {
 } from '@recruit/server-core';
 import type { ApiEnv } from './config/env';
 import { InfraModule } from './infra/infra.module';
+import { ActivityAuditModule } from './modules/activity-audit';
+import { AuthGuard, AuthModule, CsrfGuard } from './modules/auth';
 import { HealthModule } from './modules/health/health.module';
+import { IamModule, PermissionGuard } from './modules/iam';
+import { SettingsModule } from './modules/settings';
 
 @Module({})
 export class AppModule {
@@ -22,8 +26,18 @@ export class AppModule {
         RequestContextModule,
         InfraModule,
         HealthModule,
+        ActivityAuditModule,
+        IamModule,
+        SettingsModule,
+        AuthModule,
       ],
-      providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
+      providers: [
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+        // Guards run in this order: who are you, is the request genuine, may you do this.
+        { provide: APP_GUARD, useExisting: AuthGuard },
+        { provide: APP_GUARD, useExisting: CsrfGuard },
+        { provide: APP_GUARD, useExisting: PermissionGuard },
+      ],
     };
   }
 }

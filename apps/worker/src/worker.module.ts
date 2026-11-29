@@ -9,6 +9,8 @@ import {
 import type { WorkerEnv } from './config/env';
 import { InfraModule } from './infra/infra.module';
 import { HealthModule } from './modules/health/health.module';
+import { NotificationsModule } from './modules/notifications';
+import { OutboxRelayModule } from './modules/outbox-relay';
 import { QueueModule } from './queues/queue.module';
 
 @Module({})
@@ -23,6 +25,8 @@ export class WorkerModule {
         InfraModule,
         QueueModule,
         HealthModule,
+        OutboxRelayModule,
+        NotificationsModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };
