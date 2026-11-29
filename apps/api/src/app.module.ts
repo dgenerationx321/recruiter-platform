@@ -12,6 +12,7 @@ import { ActivityAuditModule } from './modules/activity-audit';
 import { AuthGuard, AuthModule, CsrfGuard } from './modules/auth';
 import { HealthModule } from './modules/health/health.module';
 import { IamModule, PermissionGuard } from './modules/iam';
+import { OrganizationsModule } from './modules/organizations';
 import { SettingsModule } from './modules/settings';
 
 @Module({})
@@ -30,6 +31,7 @@ export class AppModule {
         IamModule,
         SettingsModule,
         AuthModule,
+        OrganizationsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

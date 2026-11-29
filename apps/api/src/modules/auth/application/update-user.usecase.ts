@@ -3,6 +3,7 @@ import { CommonErrorCode, type UpdateUserRequest, type UserListItem } from '@rec
 import { AppError, RequestContext } from '@recruit/server-core';
 import { AuditService } from '../../activity-audit';
 import { PermissionService } from '../../iam';
+import { inAudience, type UserAudience, userNotFound } from '../domain/user-audience';
 import { AuthRepository } from '../infra/auth.repository';
 import { SessionService } from './session.service';
 import { toUserListItem } from './user-list-item';
@@ -21,7 +22,11 @@ export class UpdateUserUseCase {
     private readonly audit: AuditService,
   ) {}
 
-  async execute(userId: string, input: UpdateUserRequest): Promise<UserListItem> {
+  async execute(
+    userId: string,
+    input: UpdateUserRequest,
+    audience: UserAudience,
+  ): Promise<UserListItem> {
     const actor = RequestContext.requireActor();
     if (userId === actor.userId && (input.status !== undefined || input.roleKeys !== undefined)) {
       throw new AppError('CANNOT_MODIFY_SELF', 'You cannot change your own status or roles', {
@@ -30,11 +35,7 @@ export class UpdateUserUseCase {
     }
 
     const before = await this.repository.findUserById(userId);
-    if (!before || before.userType !== 'internal') {
-      throw new AppError(CommonErrorCode.NOT_FOUND, 'User not found', {
-        status: HttpStatus.NOT_FOUND,
-      });
-    }
+    if (!before || !inAudience(before, audience)) throw userNotFound();
     if (input.status === 'active' && before.status === 'invited') {
       throw new AppError('USER_NOT_ACTIVATED', 'The user must accept the invite first', {
         status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -64,7 +65,7 @@ export class UpdateUserUseCase {
 
       const nextRoles = input.roleKeys
         ? await this.permissions.setUserRoles(
-            { id: userId, userType: 'internal', orgId: before.orgId },
+            { id: userId, userType: audience.userType, orgId: before.orgId },
             input.roleKeys,
             actor.userId,
             tx,

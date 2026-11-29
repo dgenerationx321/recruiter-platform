@@ -151,6 +151,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
           'offers.offer.manage',
           'audit.log.read',
           'reports.report.read',
+          'organizations.team.read',
         ],
         'team',
       ),

@@ -3,6 +3,7 @@ import { ActivityAuditModule } from '../activity-audit';
 import { IamModule } from '../iam';
 import { SettingsModule } from '../settings';
 import { AdminUsersController } from './api/admin-users.controller';
+import { ClientUsersController } from './api/client-users.controller';
 import { AuthCookies } from './api/auth-cookies';
 import { AuthResponder } from './api/auth-responder';
 import { AuthController } from './api/auth.controller';
@@ -31,6 +32,7 @@ import { SendLoginOtpUseCase } from './application/send-login-otp.usecase';
 import { SessionService } from './application/session.service';
 import { StartMfaSetupUseCase } from './application/start-mfa-setup.usecase';
 import { UpdateUserUseCase } from './application/update-user.usecase';
+import { UserDirectory } from './application/user-directory.service';
 import { VerifyLoginOtpUseCase } from './application/verify-login-otp.usecase';
 import { VerifyMfaUseCase } from './application/verify-mfa.usecase';
 import { AuthRepository } from './infra/auth.repository';
@@ -45,7 +47,7 @@ import { Totp } from './infra/totp';
  */
 @Module({
   imports: [IamModule, SettingsModule, ActivityAuditModule],
-  controllers: [AuthController, PublicAuthController, AdminUsersController],
+  controllers: [AuthController, PublicAuthController, AdminUsersController, ClientUsersController],
   providers: [
     AuthRepository,
     PasswordHasher,
@@ -80,7 +82,17 @@ import { Totp } from './infra/totp';
     ListUsersUseCase,
     UpdateUserUseCase,
     ResetUserMfaUseCase,
+    UserDirectory,
   ],
-  exports: [AuthGuard, CsrfGuard],
+  exports: [
+    AuthGuard,
+    CsrfGuard,
+    UserDirectory,
+    InviteUserUseCase,
+    ListUsersUseCase,
+    UpdateUserUseCase,
+    ResendInviteUseCase,
+    ResetUserMfaUseCase,
+  ],
 })
 export class AuthModule {}

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ListUsersQuery, UserType } from '@recruit/contracts';
 import type { DbClient, Prisma } from '@recruit/db';
+import type { UserAudience } from '../domain/user-audience';
 import { PrismaService } from '../../../infra/prisma.service';
 
 export type UserRecord = Prisma.UserGetPayload<object>;
@@ -35,11 +36,13 @@ export class AuthRepository {
     return db.user.findFirst({ where: { userType, phone, deletedAt: null } });
   }
 
-  /** Internal users, newest first; fetches limit + 1 so the caller can tell if more exist. */
-  listInternalUsers(query: ListUsersQuery, db: DbClient = this.db) {
+  /** Users of one audience, newest first; fetches limit + 1 so the caller can tell if more exist. */
+  listUsers(query: ListUsersQuery, audience: UserAudience, db: DbClient = this.db) {
     return db.user.findMany({
       where: {
-        userType: 'internal',
+        userType: audience.userType,
+        ...(audience.userType === 'client' ? { orgId: audience.orgId } : {}),
+        ...(query.roleKey ? { roles: { some: { role: { key: query.roleKey } } } } : {}),
         deletedAt: null,
         ...(query.status ? { status: query.status } : {}),
         ...(query.q
@@ -50,6 +53,28 @@ export class AuthRepository {
       orderBy: { id: 'desc' },
       take: query.limit + 1,
     });
+  }
+
+  findPeople(ids: string[], db: DbClient = this.db) {
+    return db.user.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: { id: true, fullName: true, email: true, userType: true, orgId: true, status: true },
+    });
+  }
+
+  async countUsersByOrg(orgIds: string[], db: DbClient = this.db): Promise<Map<string, number>> {
+    if (orgIds.length === 0) return new Map();
+    const rows = await db.user.groupBy({
+      by: ['orgId'],
+      where: { orgId: { in: orgIds }, deletedAt: null },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((row) => [row.orgId as string, row._count._all]));
+  }
+
+  async userIdsInOrg(orgId: string, db: DbClient = this.db): Promise<string[]> {
+    const rows = await db.user.findMany({ where: { orgId }, select: { id: true } });
+    return rows.map((row) => row.id);
   }
 
   async platformOrgId(db: DbClient = this.db): Promise<string> {

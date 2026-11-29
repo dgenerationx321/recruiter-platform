@@ -25,6 +25,81 @@ async function shoot(page: Page, name: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+test('capture admin screens', async ({ page }) => {
+  test.setTimeout(240_000);
+  const run = Date.now().toString(36);
+  const admin = await createUser({ roleKey: 'super_admin', fullName: 'Aarav Mehta' });
+  await createUser({ roleKey: 'account_manager', fullName: 'Vikram Singh' });
+  const lead = await createUser({ roleKey: 'team_lead', fullName: 'Neha Kapoor' });
+  const recruiter = await createUser({ roleKey: 'recruiter', fullName: 'Rohan Iyer' });
+  await createUser({ roleKey: 'screener', fullName: 'Priya Nair' });
+
+  await page.goto(`${URLS.internal}/login`);
+  await page.getByLabel('Work email').fill(admin.email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Verification code').fill(totp(admin.totpSecret as string));
+  await expect(page.getByRole('heading', { name: /Good/ })).toBeVisible();
+
+  // Some data so lists are not empty.
+  const api = page.request;
+  const csrf = (await page.context().cookies()).find((c) => c.name === 'rp_csrf')?.value ?? '';
+  const headers = { 'x-csrf-token': csrf };
+  const am = await (
+    await api.get(`${URLS.api}/admin/users?roleKey=account_manager&limit=1`)
+  ).json();
+  const created = await (
+    await api.post(`${URLS.api}/admin/orgs`, {
+      headers,
+      data: {
+        name: `Acme Technologies ${run}`,
+        legalName: 'Acme Technologies Private Limited',
+        accountManagerId: am.items[0]?.id,
+        billingAddress: {
+          line1: '4th Floor, Prestige Tower',
+          city: 'Pune',
+          state: 'Maharashtra',
+          pincode: '411001',
+        },
+      },
+    })
+  ).json();
+  await api.post(`${URLS.api}/admin/orgs/${created.id}/users`, {
+    headers,
+    data: { email: `hr.${run}@acme.test`, fullName: 'Meera Iyer', roleKeys: ['client_admin'] },
+  });
+  await api.post(`${URLS.api}/admin/teams`, {
+    headers,
+    data: { name: `Tech Hiring ${run}`, leadUserId: lead.id, memberIds: [recruiter.id] },
+  });
+
+  await page.goto(`${URLS.internal}/admin/orgs`);
+  await expect(
+    page.getByRole('link', { name: new RegExp(`Acme Technologies ${run}`) }).first(),
+  ).toBeVisible();
+  await shoot(page, 'admin-clients');
+
+  await page.goto(`${URLS.internal}/admin/orgs/${created.id}`);
+  await expect(page.getByRole('heading', { name: `Acme Technologies ${run}` })).toBeVisible();
+  await shoot(page, 'admin-client-detail');
+
+  await page.goto(`${URLS.internal}/admin/orgs/new`);
+  await page.getByRole('button', { name: 'Create client' }).click();
+  await shoot(page, 'admin-client-new-errors');
+
+  await page.goto(`${URLS.internal}/admin/users`);
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+  await shoot(page, 'admin-users');
+  await page.getByRole('button', { name: 'Invite teammate' }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await shoot(page, 'admin-invite-dialog');
+  await page.keyboard.press('Escape');
+
+  await page.goto(`${URLS.internal}/admin/teams`);
+  await expect(page.getByText(`Tech Hiring ${run}`)).toBeVisible();
+  await shoot(page, 'admin-teams');
+});
+
 test('capture auth screens', async ({ page }) => {
   test.setTimeout(240_000);
   await setCandidateMethods({ smsOtp: true, emailOtp: true });

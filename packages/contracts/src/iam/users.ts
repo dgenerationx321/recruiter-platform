@@ -27,6 +27,8 @@ export type UpdateUserRequest = z.infer<typeof UpdateUserRequestSchema>;
 export const ListUsersQuerySchema = z.object({
   status: z.enum(USER_STATUSES).optional(),
   q: z.string().trim().max(100).optional(),
+  /** Only users holding this role, e.g. account_manager for an assignee picker. */
+  roleKey: z.string().min(1).max(60).optional(),
   cursor: z.string().length(26).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });

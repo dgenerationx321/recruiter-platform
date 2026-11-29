@@ -1,3 +1,11 @@
 export { AuthModule } from './auth.module';
 export { AuthGuard } from './api/auth.guard';
 export { CsrfGuard } from './api/csrf.guard';
+export { InviteUserUseCase } from './application/invite-user.usecase';
+export { ListUsersUseCase } from './application/list-users.usecase';
+export { ResendInviteUseCase } from './application/resend-invite.usecase';
+export { ResetUserMfaUseCase } from './application/reset-user-mfa.usecase';
+export { UpdateUserUseCase } from './application/update-user.usecase';
+export { type DirectoryUser, UserDirectory } from './application/user-directory.service';
+export { ORG_ACCESS_POLICY, type OrgAccessPolicy } from './domain/org-access.port';
+export { type UserAudience } from './domain/user-audience';

@@ -4,11 +4,16 @@ import { AppError, RequestContext } from '@recruit/server-core';
 import { AuditService } from '../../activity-audit';
 import { PermissionService } from '../../iam';
 import { LINK_POLICY } from '../domain/auth-policy';
+import { inAudience, type UserAudience } from '../domain/user-audience';
 import { AuthRepository } from '../infra/auth.repository';
 import { LinkChallengeService } from './link-challenge.service';
 import { toUserListItem } from './user-list-item';
 
-/** FR-ADM-03: invite an internal user with roles; they set a password from the emailed link. */
+/**
+ * FR-ADM-03 / FR-CLI-01 / FR-CLI-02: invite a user with roles into the audience's organization
+ * (our platform org for staff, the client's org for client users). They set a password from the
+ * emailed link, which opens the portal for their user type.
+ */
 @Injectable()
 export class InviteUserUseCase {
   constructor(
@@ -18,23 +23,25 @@ export class InviteUserUseCase {
     private readonly audit: AuditService,
   ) {}
 
-  async execute(input: InviteUserRequest): Promise<UserListItem> {
+  async execute(input: InviteUserRequest, audience: UserAudience): Promise<UserListItem> {
     const actor = RequestContext.requireActor();
-    const existing = await this.repository.findUserByEmail('internal', input.email);
+    const existing = await this.repository.findUserByEmail(audience.userType, input.email);
     if (existing) {
+      // Point to the existing user only when the caller is allowed to see them.
       throw new AppError('USER_ALREADY_EXISTS', 'A user with this email already exists', {
         status: HttpStatus.CONFLICT,
-        details: { userId: existing.id },
+        ...(inAudience(existing, audience) ? { details: { userId: existing.id } } : {}),
       });
     }
 
     return this.repository.transaction(async (tx) => {
-      const orgId = await this.repository.platformOrgId(tx);
+      const orgId =
+        audience.userType === 'client' ? audience.orgId : await this.repository.platformOrgId(tx);
       const user = await tx.user.create({
         data: {
           id: newId(),
           orgId,
-          userType: 'internal',
+          userType: audience.userType,
           email: input.email,
           fullName: input.fullName,
           status: 'invited',
@@ -43,7 +50,7 @@ export class InviteUserUseCase {
         },
       });
       const roles = await this.permissions.setUserRoles(
-        { id: user.id, userType: 'internal', orgId },
+        { id: user.id, userType: audience.userType, orgId },
         input.roleKeys,
         actor.userId,
         tx,
@@ -55,7 +62,7 @@ export class InviteUserUseCase {
           entityType: 'user',
           entityId: user.id,
           orgId,
-          after: { email: user.email, roles: roles.map((r) => r.key) },
+          after: { email: user.email, userType: audience.userType, roles: roles.map((r) => r.key) },
         },
         tx,
       );

@@ -61,7 +61,7 @@ test.describe('Internal workspace sign-in', () => {
     await expect(
       page.getByRole('heading', { name: /Good (morning|afternoon|evening), Ananya/ }),
     ).toBeVisible();
-    await expect(page.getByRole('main').getByText('Team lead')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Team lead', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /Account menu/ }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
@@ -79,7 +79,11 @@ test.describe('Internal workspace sign-in', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Verification code').fill(totp(admin.totpSecret as string));
 
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('link', { name: 'Admin' }).click();
+    await page
+      .getByRole('navigation', { name: 'Admin' })
+      .getByRole('link', { name: 'Sign-in methods' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
 
     const sms = page.getByRole('switch', { name: /SMS code/ });
@@ -108,7 +112,7 @@ test.describe('Internal workspace sign-in', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Verification code').fill(totp(user.totpSecret as string));
     await expect(page.getByRole('heading', { name: /Good/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   });
 });
 

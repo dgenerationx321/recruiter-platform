@@ -5,7 +5,13 @@ import { AppHeader, PortalGuard } from '@recruit/auth-ui';
 import type { ReactNode } from 'react';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const canManageSettings = useCan('settings.setting.manage', 'all');
+  // Any admin area the user can open; the admin menu shows the individual sections.
+  const canAdmin = [
+    useCan('organizations.org.read'),
+    useCan('iam.user.read', 'all'),
+    useCan('organizations.team.read'),
+    useCan('settings.setting.manage', 'all'),
+  ].some(Boolean);
   return (
     <div className="min-h-dvh">
       <AppHeader
@@ -14,7 +20,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         signInHref="/login"
         nav={[
           { href: '/', label: 'Home' },
-          { href: '/admin/settings/sign-in', label: 'Settings', visible: canManageSettings },
+          { href: '/admin', label: 'Admin', visible: canAdmin },
         ]}
       />
       <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">

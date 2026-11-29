@@ -82,6 +82,50 @@ export async function waitForMail(address: string, timeoutMs = 20_000): Promise<
   }
 }
 
+/** Waits for an email to `address` and returns the first link in its text containing `path`. */
+export async function waitForLink(
+  address: string,
+  path: string,
+  timeoutMs = 20_000,
+): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const search = await fetch(
+      `${URLS.mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+    );
+    const body = (await search.json()) as { messages: { ID: string }[] };
+    const first = body.messages[0];
+    if (first) {
+      const message = (await (
+        await fetch(`${URLS.mailpit}/api/v1/message/${first.ID}`)
+      ).json()) as {
+        Text: string;
+      };
+      const link = message.Text.split(/\s+/).find(
+        (part) => part.startsWith('http') && part.includes(path),
+      );
+      if (link) return link;
+    }
+    if (Date.now() > deadline) throw new Error(`No email with a ${path} link for ${address}`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+}
+
+/** Signs in as a user that already has 2FA (password, then the current TOTP code). */
+export async function signInThroughUi(
+  page: import('@playwright/test').Page,
+  portalUrl: string,
+  user: StackUser,
+  stepOffset = 0,
+): Promise<void> {
+  await page.goto(`${portalUrl}/login`);
+  await page.getByLabel('Work email').fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Verification code').fill(totp(user.totpSecret as string, stepOffset));
+  await page.getByRole('heading', { name: /Good (morning|afternoon|evening)/ }).waitFor();
+}
+
 export async function setCandidateMethods(value: {
   smsOtp: boolean;
   emailOtp: boolean;
