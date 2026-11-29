@@ -4,6 +4,7 @@ import { AuthModule, ORG_ACCESS_POLICY } from '../auth';
 import { IamModule } from '../iam';
 import { AdminOrgsController } from './api/admin-orgs.controller';
 import { AdminTeamsController } from './api/admin-teams.controller';
+import { ClientDirectory } from './application/client-directory.service';
 import { CreateOrgUseCase } from './application/create-org.usecase';
 import { CreateTeamUseCase } from './application/create-team.usecase';
 import { DeleteTeamUseCase } from './application/delete-team.usecase';
@@ -13,6 +14,7 @@ import { ListTeamsUseCase } from './application/list-teams.usecase';
 import { OrgAccessService } from './application/org-access.service';
 import { OrgAudienceUseCase } from './application/org-audience.usecase';
 import { PeopleService } from './application/people.service';
+import { TeamDirectory } from './application/team-directory.service';
 import { UpdateOrgUseCase } from './application/update-org.usecase';
 import { UpdateTeamUseCase } from './application/update-team.usecase';
 import { OrganizationsRepository } from './infra/organizations.repository';
@@ -30,6 +32,8 @@ import { TeamsRepository } from './infra/teams.repository';
     OrganizationsRepository,
     TeamsRepository,
     PeopleService,
+    ClientDirectory,
+    TeamDirectory,
     OrgAccessService,
     { provide: ORG_ACCESS_POLICY, useExisting: OrgAccessService },
     ListOrgsUseCase,
@@ -42,6 +46,6 @@ import { TeamsRepository } from './infra/teams.repository';
     UpdateTeamUseCase,
     DeleteTeamUseCase,
   ],
-  exports: [ORG_ACCESS_POLICY, TeamsRepository],
+  exports: [ORG_ACCESS_POLICY, ClientDirectory, TeamDirectory],
 })
 export class OrganizationsModule {}

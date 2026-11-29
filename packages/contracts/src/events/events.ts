@@ -8,6 +8,16 @@ export const EventSchemas = {
   'auth.otp_requested': z.object({ v: z.literal(1), challengeId: z.string() }),
   'auth.password_reset_requested': z.object({ v: z.literal(1), challengeId: z.string() }),
   'iam.user_invited': z.object({ v: z.literal(1), challengeId: z.string() }),
+  'job.submitted_for_approval': z.object({ v: z.literal(1), jobId: z.string() }),
+  'job.published': z.object({ v: z.literal(1), jobId: z.string() }),
+  'job.status_changed': z.object({
+    v: z.literal(1),
+    jobId: z.string(),
+    from: z.string().nullable(),
+    to: z.string(),
+  }),
+  /** Content, visibility or assignments changed; consumers re-read the job. */
+  'job.updated': z.object({ v: z.literal(1), jobId: z.string() }),
 } as const;
 
 export type EventType = keyof typeof EventSchemas;
@@ -16,6 +26,7 @@ export type EventPayload<T extends EventType> = z.infer<(typeof EventSchemas)[T]
 /** BullMQ queue names. Each has its own concurrency and retry policy in the worker. */
 export const QUEUES = {
   notifications: 'notifications',
+  searchIndex: 'search-index',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -25,6 +36,12 @@ export const EVENT_ROUTES: Record<EventType, QueueName> = {
   'auth.otp_requested': QUEUES.notifications,
   'auth.password_reset_requested': QUEUES.notifications,
   'iam.user_invited': QUEUES.notifications,
+  // Notifications for job events (account manager, assigned recruiters) arrive with the
+  // communications module; until then the index is their only consumer.
+  'job.submitted_for_approval': QUEUES.searchIndex,
+  'job.published': QUEUES.searchIndex,
+  'job.status_changed': QUEUES.searchIndex,
+  'job.updated': QUEUES.searchIndex,
 };
 
 /** The BullMQ job data for an outbox event. */

@@ -43,6 +43,7 @@ model Organization {
   roles          Role[]
   accountManager User?  @relation("OrgAccountManager", fields: [accountManagerId], references: [id], onDelete: SetNull)
   teams          Team[]
+  clientJobs     Job[]  @relation("ClientJobs")
 
   @@index([type, status])
   @@index([accountManagerId])
@@ -122,6 +123,7 @@ model User {
   managedOrgs     Organization[]  @relation("OrgAccountManager")
   ledTeams        Team[]          @relation("TeamLead")
   teamMemberships TeamMember[]
+  jobAssignments  JobAssignment[]
 
   @@unique([userType, email])
   @@unique([userType, phone])
@@ -337,6 +339,8 @@ model Skill {
   updatedBy String?  @map("updated_by") @db.Char(26)
   version   Int      @default(1)
 
+  jobs JobSkill[]
+
   @@unique([slug])
   @@index([isActive, name])
   @@map("skills")
@@ -447,8 +451,9 @@ model Location {
   updatedBy String?  @map("updated_by") @db.Char(26)
   version   Int      @default(1)
 
-  parent   Location?  @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children Location[] @relation("LocationTree")
+  parent   Location?     @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Location[]    @relation("LocationTree")
+  jobs     JobLocation[]
 
   @@unique([slug])
   @@index([kind, isActive, name])
@@ -474,7 +479,167 @@ model ReasonCode {
   updatedBy String?  @map("updated_by") @db.Char(26)
   version   Int      @default(1)
 
+  jobClosures   Job[]              @relation("JobCloseReason")
+  statusChanges JobStatusHistory[]
+
   @@unique([category, slug])
   @@index([category, isActive])
   @@map("reason_codes")
+}
+
+// ───────────────────────────── Jobs (FR-CLI-03, FR-CLI-05, FR-REC-02..04) ─────────────────────────────
+// Status changes go through the job state machine in apps/api/src/modules/jobs/domain; never
+// update `status` directly.
+
+/// A requisition for one client. org_id is the recruiting agency (platform org); client_org_id
+/// is the client the job is for and the boundary for client users.
+model Job {
+  id             String    @id @db.Char(26)
+  orgId          String    @map("org_id") @db.Char(26)
+  clientOrgId    String    @map("client_org_id") @db.Char(26)
+  /// client | internal
+  source         String    @db.VarChar(20)
+  title          String    @db.VarChar(200)
+  /// Sanitised HTML (allow-listed tags only); safe to render on the job board.
+  description    String    @db.MediumText
+  minExpMonths   Int       @map("min_exp_months") @db.UnsignedSmallInt
+  maxExpMonths   Int       @map("max_exp_months") @db.UnsignedSmallInt
+  /// Annual CTC range in paise.
+  minCtcPaise    BigInt?   @map("min_ctc_paise") @db.UnsignedBigInt
+  maxCtcPaise    BigInt?   @map("max_ctc_paise") @db.UnsignedBigInt
+  openings       Int       @default(1) @db.UnsignedSmallInt
+  /// onsite | hybrid | remote
+  workMode       String    @map("work_mode") @db.VarChar(20)
+  /// full_time | contract | internship | part_time
+  employmentType String    @map("employment_type") @db.VarChar(20)
+  /// draft | pending_approval | changes_requested | live | on_hold | filled | cancelled
+  status         String    @default("draft") @db.VarChar(30)
+  /// public | confidential (client name hidden) | internal (never on the job board)
+  visibility     String    @default("public") @db.VarChar(20)
+  /// low | normal | high | urgent (internal only)
+  priority       String    @default("normal") @db.VarChar(10)
+  /// Target hours to first submission (internal only).
+  slaHours       Int?      @map("sla_hours") @db.UnsignedSmallInt
+  /// Application deadline.
+  closesAt       DateTime? @map("closes_at") @db.DateTime(3)
+  /// Public URL key, e.g. "senior-java-developer-7k2m9q". Fixed once the job is published.
+  slug           String    @db.VarChar(220)
+  submittedAt    DateTime? @map("submitted_at") @db.DateTime(3)
+  approvedBy     String?   @map("approved_by") @db.Char(26)
+  approvedAt     DateTime? @map("approved_at") @db.DateTime(3)
+  publishedAt    DateTime? @map("published_at") @db.DateTime(3)
+  closedAt       DateTime? @map("closed_at") @db.DateTime(3)
+  closeReasonId  BigInt?   @map("close_reason_id") @db.UnsignedBigInt
+  clonedFromId   String?   @map("cloned_from_id") @db.Char(26)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy      String?   @map("created_by") @db.Char(26)
+  updatedBy      String?   @map("updated_by") @db.Char(26)
+  deletedAt      DateTime? @map("deleted_at") @db.DateTime(3)
+  version        Int       @default(1)
+
+  clientOrg   Organization           @relation("ClientJobs", fields: [clientOrgId], references: [id], onDelete: Restrict)
+  closeReason ReasonCode?            @relation("JobCloseReason", fields: [closeReasonId], references: [id], onDelete: Restrict)
+  skills      JobSkill[]
+  locations   JobLocation[]
+  questions   JobScreeningQuestion[]
+  assignments JobAssignment[]
+  history     JobStatusHistory[]
+
+  @@unique([slug])
+  @@index([clientOrgId, status])
+  @@index([status, publishedAt])
+  @@index([orgId, status])
+  @@map("jobs")
+}
+
+model JobSkill {
+  jobId      String  @map("job_id") @db.Char(26)
+  skillId    BigInt  @map("skill_id") @db.UnsignedBigInt
+  isMustHave Boolean @default(false) @map("is_must_have")
+  /// 1 (nice to have) to 5 (critical); used by AI screening.
+  weight     Int     @default(3) @db.UnsignedTinyInt
+  position   Int     @default(0) @db.UnsignedSmallInt
+
+  job   Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, skillId])
+  @@index([skillId])
+  @@map("job_skills")
+}
+
+model JobLocation {
+  jobId      String @map("job_id") @db.Char(26)
+  /// A city (or a state for state-wide roles).
+  locationId BigInt @map("location_id") @db.UnsignedBigInt
+  position   Int    @default(0) @db.UnsignedSmallInt
+
+  job      Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, locationId])
+  @@index([locationId])
+  @@map("job_locations")
+}
+
+/// Questions shown when a candidate applies. A wrong answer to a knockout question flags the
+/// application.
+model JobScreeningQuestion {
+  id             BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  jobId          String  @map("job_id") @db.Char(26)
+  position       Int     @db.UnsignedSmallInt
+  prompt         String  @db.VarChar(500)
+  /// yes_no | text | number | choice
+  type           String  @db.VarChar(20)
+  /// Choices for type = choice.
+  options        Json?
+  isRequired     Boolean @default(true) @map("is_required")
+  isKnockout     Boolean @default(false) @map("is_knockout")
+  /// Knockout rule. yes_no: "yes" | "no"; number: the minimum; choice: JSON array of accepted options.
+  expectedAnswer String? @map("expected_answer") @db.VarChar(1000)
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, position])
+  @@map("job_screening_questions")
+}
+
+/// Recruiters, screeners and the lead working a job (FR-REC-04).
+model JobAssignment {
+  jobId      String   @map("job_id") @db.Char(26)
+  userId     String   @map("user_id") @db.Char(26)
+  /// recruiter | screener | lead
+  role       String   @db.VarChar(20)
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.DateTime(3)
+  assignedBy String?  @map("assigned_by") @db.Char(26)
+
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, userId])
+  @@index([userId, role])
+  @@map("job_assignments")
+}
+
+/// One row per state-machine transition: who, when, from, to and why.
+model JobStatusHistory {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  jobId        String   @map("job_id") @db.Char(26)
+  /// The state-machine action, e.g. submit, approve, pause.
+  action       String   @db.VarChar(30)
+  fromStatus   String?  @map("from_status") @db.VarChar(30)
+  toStatus     String   @map("to_status") @db.VarChar(30)
+  reasonCodeId BigInt?  @map("reason_code_id") @db.UnsignedBigInt
+  note         String?  @db.VarChar(1000)
+  actorId      String?  @map("actor_id") @db.Char(26)
+  /// internal | client | system
+  actorType    String   @map("actor_type") @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  job        Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  reasonCode ReasonCode? @relation(fields: [reasonCodeId], references: [id], onDelete: Restrict)
+
+  @@index([jobId, id])
+  @@map("job_status_history")
 }

@@ -1,0 +1,55 @@
+import { Injectable } from '@nestjs/common';
+import type { OrgStatus } from '@recruit/contracts';
+import { OrganizationsRepository } from '../infra/organizations.repository';
+
+export interface ClientRef {
+  id: string;
+  name: string;
+  status: OrgStatus;
+  accountManagerId: string | null;
+  deleted: boolean;
+}
+
+/**
+ * Read-only views of client organizations for other modules (jobs and, later, submissions and
+ * billing). The organizations table stays owned by this module.
+ */
+@Injectable()
+export class ClientDirectory {
+  private platformId: string | undefined;
+
+  constructor(private readonly repository: OrganizationsRepository) {}
+
+  async find(id: string): Promise<ClientRef | null> {
+    return (await this.findMany([id])).get(id) ?? null;
+  }
+
+  async findMany(ids: string[]): Promise<Map<string, ClientRef>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.repository.findClients(unique);
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          id: row.id,
+          name: row.name,
+          status: row.status as OrgStatus,
+          accountManagerId: row.accountManagerId,
+          deleted: row.deletedAt !== null,
+        },
+      ]),
+    );
+  }
+
+  /** Clients whose account manager is one of `userIds` (the "own"/"team" scope for jobs). */
+  idsManagedBy(userIds: string[]): Promise<string[]> {
+    return userIds.length === 0 ? Promise.resolve([]) : this.repository.clientIdsManagedBy(userIds);
+  }
+
+  /** The recruiting agency's own organization; it never changes, so it is cached. */
+  async platformOrgId(): Promise<string> {
+    this.platformId ??= await this.repository.platformOrgId();
+    return this.platformId;
+  }
+}
