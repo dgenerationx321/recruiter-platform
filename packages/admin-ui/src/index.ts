@@ -7,3 +7,5 @@ export { TeamsManager } from './teams/teams-manager';
 export { type RoleOption } from './users/invite-user-dialog';
 export { roleOptionsFor } from './users/role-options';
 export { UsersManager } from './users/users-manager';
+export { AuditLogViewer } from './audit/audit-log-viewer';
+export { MastersManager } from './masters/masters-manager';

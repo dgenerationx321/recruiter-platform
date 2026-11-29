@@ -9,6 +9,7 @@ import {
   SYSTEM_ROLES,
 } from '@recruit/contracts';
 import type { PrismaClient } from '../generated/prisma/client';
+import { seedMasters } from './masters';
 
 export const PLATFORM_ORG_NAME = 'TalentBridge';
 
@@ -20,8 +21,8 @@ export interface ReferenceDataResult {
 
 /**
  * Idempotent: creates or updates the platform organization, the permission catalogue, the
- * system roles with their grants (docs/prd.md §3.3) and default settings. Safe to run on every
- * deploy. Grants of system roles are reset to the catalogue; custom roles are not touched.
+ * system roles with their grants (docs/prd.md §3.3), default settings and the starter master
+ * data (insert-only). Safe to run on every deploy. Grants of system roles are reset to the catalogue; custom roles are not touched.
  */
 export async function seedReferenceData(prisma: PrismaClient): Promise<ReferenceDataResult> {
   return prisma.$transaction(
@@ -90,6 +91,8 @@ export async function seedReferenceData(prisma: PrismaClient): Promise<Reference
           },
         });
       }
+
+      await seedMasters(tx);
 
       return {
         platformOrgId: platform.id,

@@ -1,8 +1,8 @@
 'use client';
 
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import { Checkbox as CheckboxPrimitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { cn } from '../lib/cn';
 
 /**
@@ -100,5 +100,94 @@ export function ChoiceRow({
         {description ? <span className="text-sm text-muted-foreground">{description}</span> : null}
       </span>
     </label>
+  );
+}
+
+/**
+ * Free-text tags: type and press Enter or comma to add, Backspace on an empty field or the ×
+ * button to remove. Pasting "a, b, c" adds three tags.
+ */
+export function TagInput({
+  id,
+  value,
+  onChange,
+  placeholder,
+  max = 20,
+  invalid,
+  describedBy,
+}: {
+  id: string;
+  value: string[];
+  onChange: (tags: string[]) => void;
+  placeholder?: string;
+  max?: number;
+  invalid?: boolean;
+  describedBy?: string;
+}) {
+  const [draft, setDraft] = useState('');
+
+  function add(raw: string) {
+    const incoming = raw
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    const known = new Set(value.map((tag) => tag.toLowerCase()));
+    const next = [...value];
+    for (const tag of incoming) {
+      if (next.length >= max || known.has(tag.toLowerCase())) continue;
+      known.add(tag.toLowerCase());
+      next.push(tag);
+    }
+    if (next.length !== value.length) onChange(next);
+    setDraft('');
+  }
+
+  return (
+    <div
+      className={cn(
+        'flex min-h-11 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-card px-2 py-1.5 transition-[border-color,box-shadow] duration-150',
+        'focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--color-primary-soft)]',
+        invalid && 'border-destructive',
+      )}
+    >
+      {value.map((tag) => (
+        <span
+          key={tag}
+          className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pr-1 pl-2.5 text-sm font-medium"
+        >
+          {tag}
+          <button
+            type="button"
+            onClick={() => onChange(value.filter((other) => other !== tag))}
+            className="flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-input hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label={`Remove ${tag}`}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </span>
+      ))}
+      <input
+        id={id}
+        value={draft}
+        onChange={(e) => {
+          if (e.target.value.includes(',')) add(e.target.value);
+          else setDraft(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            add(draft);
+          } else if (e.key === 'Backspace' && draft === '' && value.length > 0) {
+            onChange(value.slice(0, -1));
+          }
+        }}
+        onBlur={() => add(draft)}
+        disabled={value.length >= max}
+        placeholder={value.length === 0 ? placeholder : undefined}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
+        className="h-8 min-w-32 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground/80 disabled:cursor-not-allowed"
+      />
+    </div>
   );
 }

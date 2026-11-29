@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @recruit/db db:generate",
     "db:migrate": "pnpm --filter @recruit/db db:migrate",
-    "db:seed": "pnpm --filter @recruit/db db:seed",
+    "db:seed": "turbo run build --filter=@recruit/db... && pnpm --filter @recruit/db db:seed",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d --wait mysql redis elasticsearch minio mailpit && docker compose -f infra/docker-compose.yml run --rm minio-init",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "infra:reset": "docker compose -f infra/docker-compose.yml down -v"

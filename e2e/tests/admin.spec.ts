@@ -182,3 +182,103 @@ test.describe('Staff users and teams', () => {
     await expect(card.getByText('1 member')).toBeVisible();
   });
 });
+
+test.describe('Master data and audit log', () => {
+  test('admin adds, renames and deactivates a skill, then adds a city', async ({ page }) => {
+    const run = Date.now().toString(36);
+    const admin = await createUser({ roleKey: 'super_admin', fullName: 'Aarav Mehta' });
+    await signInThroughUi(page, URLS.internal, admin);
+    await page.goto(`${URLS.internal}/admin`);
+    await page
+      .getByRole('navigation', { name: 'Admin' })
+      .getByRole('link', { name: 'Master data' })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/masters\/skills$/);
+    await expect(page.getByRole('link', { name: 'Skills' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    // A duplicate is caught by the API and shown on the field.
+    await page.getByRole('button', { name: 'Add skill' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Name').fill('java');
+    await dialog.getByRole('button', { name: 'Add skill' }).click();
+    await expect(dialog.getByText('This name is already in the list')).toBeVisible();
+
+    const skill = `Zig ${run}`;
+    await dialog.getByLabel('Name').fill(skill);
+    await dialog.getByLabel('Aliases (optional)').fill(`ziglang-${run}`);
+    await dialog.getByLabel('Aliases (optional)').press('Enter');
+    await expect(dialog.getByRole('button', { name: `Remove ziglang-${run}` })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Add skill' }).click();
+    await expect(page.getByText(`${skill} was added`)).toBeVisible();
+
+    // Aliases are searchable.
+    await page.getByLabel('Search skills').fill(`ziglang-${run}`);
+    const row = page.getByRole('row', { name: new RegExp(skill) });
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: `Edit ${skill}` }).click();
+    await page.getByRole('dialog').getByLabel('Name').fill(`${skill} lang`);
+    await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(`${skill} lang was saved`)).toBeVisible();
+
+    const renamed = page.getByRole('row', { name: new RegExp(`${skill} lang`) });
+    await renamed.getByRole('switch', { name: `${skill} lang active` }).click();
+    await expect(page.getByText(`${skill} lang is inactive and hidden from pickers`)).toBeVisible();
+    await page.getByLabel('Filter by status').selectOption('inactive');
+    await expect(renamed.getByRole('switch')).not.toBeChecked();
+
+    // Locations: a city goes under a state.
+    await page.getByRole('link', { name: 'Locations' }).click();
+    await expect(page).toHaveURL(/\/admin\/masters\/locations$/);
+    await page.getByRole('button', { name: 'Add location' }).click();
+    const cityDialog = page.getByRole('dialog');
+    await cityDialog.getByLabel('Type').selectOption('city');
+    await cityDialog.getByLabel('Name').fill(`Hinjewadi ${run}`);
+    await cityDialog.getByRole('button', { name: 'Add location' }).click();
+    await expect(cityDialog.getByText('Choose the state')).toBeVisible();
+    await cityDialog.getByLabel('State', { exact: true }).selectOption({ label: 'Maharashtra' });
+    await cityDialog.getByRole('button', { name: 'Add location' }).click();
+    await expect(page.getByText(`Hinjewadi ${run} was added`)).toBeVisible();
+    await page.getByLabel('Search locations').fill(`Hinjewadi ${run}`);
+    await expect(
+      page.getByRole('row', { name: new RegExp(`Hinjewadi ${run}`) }).getByText('Maharashtra'),
+    ).toBeVisible();
+  });
+
+  test('admin finds a change in the audit log and sees before and after', async ({ page }) => {
+    const run = Date.now().toString(36);
+    const admin = await createUser({ roleKey: 'super_admin', fullName: 'Aarav Mehta' });
+    await signInThroughUi(page, URLS.internal, admin);
+
+    const csrf = (await page.context().cookies()).find((c) => c.name === 'rp_csrf')?.value ?? '';
+    const headers = { 'x-csrf-token': csrf };
+    const created = await (
+      await page.request.post(`${URLS.api}/admin/masters/industries`, {
+        headers,
+        data: { name: `Space Tech ${run}` },
+      })
+    ).json();
+    await page.request.patch(`${URLS.api}/admin/masters/industries/${created.id}`, {
+      headers,
+      data: { version: 1, name: `Spacetech ${run}` },
+    });
+
+    await page.goto(`${URLS.internal}/admin/audit-logs`);
+    await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
+    await page.getByLabel('Area').selectOption('masters');
+    await page.getByLabel('Actor email').fill(admin.email);
+    const entry = page.getByRole('row', { name: /masters\.master\.updated/ }).first();
+    await entry.getByRole('button', { name: /masters\.master\.updated/ }).click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'masters.master.updated' })).toBeVisible();
+    const nameRow = dialog.getByRole('row', { name: /^name/ });
+    await expect(nameRow.getByText(`Space Tech ${run}`)).toBeVisible();
+    await expect(nameRow.getByText(`Spacetech ${run}`)).toBeVisible();
+    await expect(nameRow.getByText('Changed')).toBeVisible();
+    await expect(dialog.getByText(/Aarav Mehta/)).toBeVisible();
+  });
+});

@@ -9,9 +9,11 @@ import {
 import type { ApiEnv } from './config/env';
 import { InfraModule } from './infra/infra.module';
 import { ActivityAuditModule } from './modules/activity-audit';
+import { AuditLogsModule } from './modules/audit-logs';
 import { AuthGuard, AuthModule, CsrfGuard } from './modules/auth';
 import { HealthModule } from './modules/health/health.module';
 import { IamModule, PermissionGuard } from './modules/iam';
+import { MastersModule } from './modules/masters';
 import { OrganizationsModule } from './modules/organizations';
 import { SettingsModule } from './modules/settings';
 
@@ -32,6 +34,8 @@ export class AppModule {
         SettingsModule,
         AuthModule,
         OrganizationsModule,
+        MastersModule,
+        AuditLogsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

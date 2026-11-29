@@ -62,6 +62,12 @@ export class AuthRepository {
     });
   }
 
+  /** Every account with this email across user types, deleted ones too (for audit search). */
+  async userIdsByEmail(email: string, db: DbClient = this.db): Promise<string[]> {
+    const rows = await db.user.findMany({ where: { email }, select: { id: true } });
+    return rows.map((row) => row.id);
+  }
+
   async countUsersByOrg(orgIds: string[], db: DbClient = this.db): Promise<Map<string, number>> {
     if (orgIds.length === 0) return new Map();
     const rows = await db.user.groupBy({

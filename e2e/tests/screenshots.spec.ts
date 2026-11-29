@@ -98,6 +98,31 @@ test('capture admin screens', async ({ page }) => {
   await page.goto(`${URLS.internal}/admin/teams`);
   await expect(page.getByText(`Tech Hiring ${run}`)).toBeVisible();
   await shoot(page, 'admin-teams');
+
+  await page.goto(`${URLS.internal}/admin/masters/skills`);
+  await expect(page.getByRole('row', { name: /Amazon Web Services/ })).toBeVisible();
+  await shoot(page, 'admin-masters-skills');
+  await page.getByRole('button', { name: 'Add skill' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await shoot(page, 'admin-master-dialog');
+  await page.keyboard.press('Escape');
+
+  await page.goto(`${URLS.internal}/admin/masters/locations`);
+  await page.getByLabel('Filter by type').selectOption('city');
+  await expect(page.getByRole('row', { name: /Bengaluru/ })).toBeVisible();
+  await shoot(page, 'admin-masters-locations');
+
+  await page.goto(`${URLS.internal}/admin/masters/reason-codes`);
+  await expect(page.getByRole('row', { name: /Skills mismatch/ })).toBeVisible();
+  await shoot(page, 'admin-masters-reasons');
+
+  await page.goto(`${URLS.internal}/admin/audit-logs`);
+  const orgCreated = page.getByRole('row', { name: /organizations\.org\.created/ }).first();
+  await expect(orgCreated).toBeVisible();
+  await shoot(page, 'admin-audit-log');
+  await orgCreated.getByRole('button').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await shoot(page, 'admin-audit-entry');
 });
 
 test('capture auth screens', async ({ page }) => {

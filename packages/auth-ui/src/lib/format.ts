@@ -56,3 +56,19 @@ export function initials(name: string | null, fallback: string | null): string {
   const parts = source.split(/[\s@.]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? (parts[1]?.[0] ?? '') : '')).toUpperCase();
 }
+
+const istDateTime = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: true,
+});
+
+/** "29 Nov 2026, 2:32:05 pm" in IST, for audit trails and other exact timestamps. */
+export function formatIstDateTime(iso: string): string {
+  return istDateTime.format(new Date(iso));
+}
