@@ -83,6 +83,26 @@ describe('Staff sign-in, 2FA and sessions (e2e)', () => {
       .expect(200);
   });
 
+  it('returns the same pending secret when 2FA setup is started twice (double submit, StrictMode)', async () => {
+    const user = await ctx.createUser({ roleKey: 'bd', mfa: false });
+    const login = await ctx
+      .http()
+      .post('/auth/login')
+      .send({ portal: 'internal', email: user.email, password: user.password })
+      .expect(200);
+    const [a, b] = await Promise.all([
+      ctx.http().post('/auth/mfa/setup').send({ setupToken: login.body.setupToken }),
+      ctx.http().post('/auth/mfa/setup').send({ setupToken: login.body.setupToken }),
+    ]);
+    expect(a.status).toBe(200);
+    expect(b.body.secret).toBe(a.body.secret);
+    await ctx
+      .http()
+      .post('/auth/mfa/confirm')
+      .send({ setupToken: login.body.setupToken, code: totp(a.body.secret) })
+      .expect(200);
+  });
+
   it('gives the same answer for unknown accounts, wrong passwords and the wrong portal', async () => {
     const user = await ctx.createUser({ roleKey: 'screener' });
     const attempts = [

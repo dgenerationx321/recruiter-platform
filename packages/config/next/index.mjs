@@ -46,7 +46,7 @@ export function createNextConfig({ appDir }) {
     output: 'standalone',
     outputFileTracingRoot: workspaceRoot,
     turbopack: { root: workspaceRoot },
-    transpilePackages: ['@recruit/ui'],
+    transpilePackages: ['@recruit/ui', '@recruit/auth-ui', '@recruit/auth-client'],
     env: publicEnvFromWorkspace(workspaceRoot),
     async headers() {
       return [{ source: '/:path*', headers: SECURITY_HEADERS }];

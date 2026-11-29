@@ -1,0 +1,32 @@
+{
+  "name": "@recruit/auth-client",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@recruit/contracts": "workspace:*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@recruit/config": "workspace:*",
+    "@tanstack/react-query": "5.108.4",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.3.3",
+    "eslint": "9.39.5",
+    "jest": "30.5.2",
+    "react": "19.3.1",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3"
+  }
+}

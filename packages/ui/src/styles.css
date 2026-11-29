@@ -1,32 +1,122 @@
 /*
- * Design tokens for all portals (shadcn/ui naming). Apps import this after `@import "tailwindcss"`.
- * Colours are placeholders until the brand is decided (docs/roadmap.md §15.1).
+ * TalentBridge design tokens (docs/design/design-system.md). Apps import this after
+ * `@import "tailwindcss"`. Names follow shadcn/ui so components stay portable.
+ *
+ * Direction: calm and professional. Deep teal instead of the default SaaS blue, warm stone
+ * neutrals, marigold only as a rare highlight. Contrast targets: text 4.5:1, input borders and
+ * focus indicators 3:1 (WCAG 2.1 AA, 1.4.3 and 1.4.11).
  */
 @theme {
-  --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.21 0.02 265);
-  --color-muted: oklch(0.97 0.005 265);
-  --color-muted-foreground: oklch(0.55 0.02 265);
-  --color-border: oklch(0.92 0.01 265);
-  --color-ring: oklch(0.55 0.18 265);
-  --color-primary: oklch(0.48 0.2 265);
-  --color-primary-foreground: oklch(0.99 0 0);
-  --color-secondary: oklch(0.96 0.01 265);
-  --color-secondary-foreground: oklch(0.21 0.02 265);
-  --color-destructive: oklch(0.58 0.22 27);
-  --color-destructive-foreground: oklch(0.99 0 0);
+  /* Surfaces and text */
+  --color-background: #fafaf7;
+  --color-foreground: #1a1c1e;
+  --color-card: #ffffff;
+  --color-card-foreground: #1a1c1e;
+  --color-muted: #f1efea;
+  --color-muted-foreground: #5f5a52;
+  --color-subtle: #f6f5f1;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  /* Lines. `input` is for form-control outlines (3:1 on white); `border` for dividers. */
+  --color-border: #e4e1da;
+  --color-input: #918b80;
+
+  /* Brand */
+  --color-primary: #0f5e58;
+  --color-primary-hover: #0b4c47;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #e3f0ed;
+  --color-primary-soft-foreground: #0b4c47;
+  --color-accent: #d9922e;
+  --color-accent-soft: #fbf0de;
+  --color-accent-foreground: #5c3a08;
+
+  /* Feedback */
+  --color-destructive: #b42318;
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-soft: #fdecea;
+  --color-success: #1f7a4d;
+  --color-success-soft: #e6f4ec;
+  --color-warning-soft: #fdf3dc;
+  --color-warning-foreground: #6b4a05;
+
+  --color-ring: #0f5e58;
+
+  /* Secondary buttons and chips */
+  --color-secondary: #efede7;
+  --color-secondary-foreground: #1a1c1e;
+
+  /* Type. Families come from next/font in each app (variables set on <html>). */
+  --font-sans:
+    var(--font-source-sans), 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-display: var(--font-newsreader), Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Quiet, layered elevation: a hairline plus a soft drop, never a glow. */
+  --shadow-card: 0 1px 2px rgb(26 28 30 / 0.04), 0 4px 16px -4px rgb(26 28 30 / 0.06);
+  --shadow-pop: 0 2px 4px rgb(26 28 30 / 0.06), 0 12px 32px -8px rgb(26 28 30 / 0.16);
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-rise-in: rise-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-feature-settings:
+      'kern',
+      'liga',
+      'tnum' 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-soft-foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

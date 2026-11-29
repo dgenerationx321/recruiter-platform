@@ -1,0 +1,9 @@
+{
+  "extends": "@recruit/config/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "plugins": [],
+    "types": ["jest"]
+  },
+  "include": ["src"]
+}

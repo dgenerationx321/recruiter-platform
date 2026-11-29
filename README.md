@@ -57,6 +57,8 @@ POST/PUT/PATCH/DELETE.
 | `pnpm lint` / `pnpm typecheck` / `pnpm format` | Static checks                                           |
 | `pnpm test`                                    | Unit tests (no services needed)                         |
 | `pnpm test:e2e`                                | E2E tests against the docker-compose services           |
+| `pnpm --filter @recruit/e2e test:ui`           | Browser tests of all portals (Playwright)               |
+| `pnpm --filter @recruit/e2e screenshots`       | Design-review screenshots at 360/768/1440 px            |
 | `pnpm db:migrate` / `pnpm db:seed`             | Prisma migrations and seed (from the Auth/IAM phase on) |
 | `pnpm infra:up` / `infra:down` / `infra:reset` | Local data services                                     |
 
@@ -73,8 +75,11 @@ packages/
   contracts/      Zod schemas and types shared by frontend and backend
   server-core/    Env validation, logging, request context, errors, health (API + worker)
   db/             Prisma schema, migrations, client factory
-  ui/             Shared React components and design tokens
+  ui/             Shared React components and design tokens (docs/design/design-system.md)
+  auth-client/    API client (cookies, CSRF, refresh) and React hooks (useMe, useCan)
+  auth-ui/        Sign-in, 2FA, account security and admin settings screens
   config/         tsconfig, ESLint (incl. module-boundary rule), Prettier, Jest, Next.js presets
+e2e/              Playwright browser tests and screenshot capture
 infra/            docker-compose for local development
 docs/             Spec, ADRs
 ```
