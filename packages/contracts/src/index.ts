@@ -13,3 +13,4 @@ export * from './organizations/organizations';
 export * from './organizations/teams';
 export * from './audit/audit-logs';
 export * from './masters/masters';
+export * from './jobs/jobs';

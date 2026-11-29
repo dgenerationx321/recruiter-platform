@@ -2,6 +2,7 @@ import { parseWorkerEnv } from './env';
 
 const valid = {
   DATABASE_URL: 'mysql://recruit:recruit@localhost:3307/recruit',
+  ELASTICSEARCH_URL: 'http://localhost:9200',
   REDIS_URL: 'redis://localhost:6380',
   APP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   SMTP_HOST: 'localhost',

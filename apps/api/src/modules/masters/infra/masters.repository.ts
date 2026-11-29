@@ -119,6 +119,15 @@ export class MastersRepository {
     });
   }
 
+  /** Rows by id, active or not, for other modules resolving their references. */
+  findByIds(type: MasterType, ids: bigint[]): Promise<MasterRecord[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return delegateFor(this.prisma.client, type).findMany({
+      where: { id: { in: ids } },
+      ...includeFor(type),
+    });
+  }
+
   find(type: MasterType, id: bigint, db: DbClient = this.prisma.client) {
     return delegateFor(db, type).findFirst({ where: { id }, ...includeFor(type) });
   }

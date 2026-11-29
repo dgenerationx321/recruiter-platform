@@ -5,7 +5,7 @@ import { OutboxRelayService } from './application/outbox-relay.service';
 import { OutboxRepository } from './infra/outbox.repository';
 
 @Module({
-  imports: [BullModule.registerQueue({ name: QUEUES.notifications })],
+  imports: [BullModule.registerQueue({ name: QUEUES.notifications }, { name: QUEUES.searchIndex })],
   providers: [OutboxRepository, OutboxRelayService],
   exports: [OutboxRelayService],
 })

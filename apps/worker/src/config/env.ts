@@ -22,6 +22,12 @@ export const workerEnvSchema = z
     OUTBOX_POLL_MS: z.coerce.number().int().min(100).max(60_000).default(1_000),
 
     DATABASE_URL: urlWithProtocol('mysql'),
+    ELASTICSEARCH_URL: urlWithProtocol('http', 'https'),
+    /** Prepended to index and alias names, so e2e runs never touch the dev indices. */
+    ELASTICSEARCH_INDEX_PREFIX: z
+      .string()
+      .regex(/^[a-z0-9_-]*$/, 'lower-case letters, digits, - and _ only')
+      .default(''),
     REDIS_URL: urlWithProtocol('redis', 'rediss'),
     /** Same key as the API: decrypts one-time codes and link secrets for delivery. */
     APP_ENCRYPTION_KEY: z

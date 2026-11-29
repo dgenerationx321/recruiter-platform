@@ -49,6 +49,29 @@ export class OrganizationsRepository {
     return db.organization.findFirst({ where: { id, type: 'client', deletedAt: null } });
   }
 
+  findClients(ids: string[]) {
+    return this.db.organization.findMany({
+      where: { id: { in: ids }, type: 'client' },
+      select: { id: true, name: true, status: true, accountManagerId: true, deletedAt: true },
+    });
+  }
+
+  async clientIdsManagedBy(userIds: string[]): Promise<string[]> {
+    const rows = await this.db.organization.findMany({
+      where: { type: 'client', deletedAt: null, accountManagerId: { in: userIds } },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  async platformOrgId(): Promise<string> {
+    const org = await this.db.organization.findFirstOrThrow({
+      where: { type: 'platform', deletedAt: null },
+      select: { id: true },
+    });
+    return org.id;
+  }
+
   findStatus(id: string) {
     return this.db.organization.findUnique({
       where: { id },

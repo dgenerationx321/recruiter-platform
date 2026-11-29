@@ -1,0 +1,220 @@
+import { Injectable } from '@nestjs/common';
+import type { AssignmentRole, JobStatus } from '@recruit/contracts';
+import type { DbClient, Prisma } from '@recruit/db';
+import { PrismaService } from '../../../infra/prisma.service';
+import type { JobScope } from '../domain/job-policy';
+
+const WITH_LINKS = {
+  skills: { orderBy: { position: 'asc' } },
+  locations: { orderBy: { position: 'asc' } },
+  assignments: { orderBy: { assignedAt: 'asc' } },
+} satisfies Prisma.JobInclude;
+
+const WITH_DETAIL = {
+  ...WITH_LINKS,
+  questions: { orderBy: { position: 'asc' } },
+  history: { orderBy: { id: 'asc' } },
+} satisfies Prisma.JobInclude;
+
+export type JobListRecord = Prisma.JobGetPayload<{ include: typeof WITH_LINKS }>;
+export type JobRecord = Prisma.JobGetPayload<{ include: typeof WITH_DETAIL }>;
+
+export interface JobListFilter {
+  scope: JobScope;
+  q?: string | undefined;
+  statuses?: JobStatus[] | undefined;
+  clientOrgId?: string | undefined;
+  assignedTo?: string | undefined;
+  priority?: string | undefined;
+  cursor?: string | undefined;
+  limit: number;
+}
+
+export interface JobLinks {
+  skills: { skillId: bigint; isMustHave: boolean; weight: number }[];
+  locationIds: bigint[];
+  questions: {
+    prompt: string;
+    type: string;
+    options: string[] | null;
+    isRequired: boolean;
+    isKnockout: boolean;
+    expectedAnswer: string | null;
+  }[];
+}
+
+export interface HistoryWrite {
+  jobId: string;
+  action: string;
+  fromStatus: JobStatus | null;
+  toStatus: JobStatus;
+  reasonCodeId?: bigint | null;
+  note?: string | null;
+  actorId: string | null;
+  actorType: 'internal' | 'client' | 'system';
+}
+
+/** Prisma filter for the jobs a scope reaches. */
+export function scopeWhere(scope: JobScope): Prisma.JobWhereInput {
+  switch (scope.kind) {
+    case 'all':
+      return {};
+    case 'client':
+      return { clientOrgId: scope.clientOrgId };
+    case 'people':
+      return {
+        OR: [
+          { createdBy: { in: scope.userIds } },
+          { assignments: { some: { userId: { in: scope.userIds } } } },
+          ...(scope.clientIds.length > 0 ? [{ clientOrgId: { in: scope.clientIds } }] : []),
+        ],
+      };
+  }
+}
+
+@Injectable()
+export class JobsRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  get db(): DbClient {
+    return this.prisma.client;
+  }
+
+  transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.client.$transaction(fn, { timeout: 15_000 });
+  }
+
+  /** Newest first; one extra row tells the caller whether another page exists. */
+  list(orgId: string, filter: JobListFilter): Promise<JobListRecord[]> {
+    return this.db.job.findMany({
+      where: {
+        AND: [
+          { orgId, deletedAt: null },
+          scopeWhere(filter.scope),
+          filter.q ? { title: { contains: filter.q } } : {},
+          filter.statuses ? { status: { in: filter.statuses } } : {},
+          filter.clientOrgId ? { clientOrgId: filter.clientOrgId } : {},
+          filter.priority ? { priority: filter.priority } : {},
+          filter.assignedTo ? { assignments: { some: { userId: filter.assignedTo } } } : {},
+          filter.cursor ? { id: { lt: filter.cursor } } : {},
+        ],
+      },
+      include: WITH_LINKS,
+      orderBy: { id: 'desc' },
+      take: filter.limit + 1,
+    });
+  }
+
+  find(id: string, orgId: string, db: DbClient = this.db): Promise<JobRecord | null> {
+    return db.job.findFirst({ where: { id, orgId, deletedAt: null }, include: WITH_DETAIL });
+  }
+
+  create(data: Prisma.JobUncheckedCreateInput, links: JobLinks, db: DbClient) {
+    return db.job.create({ data: { ...data, ...linkCreates(links) } });
+  }
+
+  /** Optimistic update; false when the job changed since `version` was read. */
+  async updateIfVersion(
+    id: string,
+    version: number,
+    data: Prisma.JobUncheckedUpdateManyInput,
+    db: DbClient,
+  ): Promise<boolean> {
+    const result = await db.job.updateMany({
+      where: { id, version, deletedAt: null },
+      data: { ...data, version: { increment: 1 } },
+    });
+    return result.count === 1;
+  }
+
+  /** Replaces whichever link lists were sent. */
+  async replaceLinks(jobId: string, links: Partial<JobLinks>, db: DbClient): Promise<void> {
+    if (links.skills) {
+      await db.jobSkill.deleteMany({ where: { jobId } });
+      await db.jobSkill.createMany({
+        data: links.skills.map((skill, position) => ({ jobId, position, ...skill })),
+      });
+    }
+    if (links.locationIds) {
+      await db.jobLocation.deleteMany({ where: { jobId } });
+      await db.jobLocation.createMany({
+        data: links.locationIds.map((locationId, position) => ({ jobId, locationId, position })),
+      });
+    }
+    if (links.questions) {
+      await db.jobScreeningQuestion.deleteMany({ where: { jobId } });
+      await db.jobScreeningQuestion.createMany({
+        data: links.questions.map((question, position) => ({
+          jobId,
+          ...questionRow(question, position),
+        })),
+      });
+    }
+  }
+
+  async replaceAssignments(
+    jobId: string,
+    assignments: { userId: string; role: AssignmentRole }[],
+    assignedBy: string,
+    db: DbClient,
+  ): Promise<void> {
+    const current = await db.jobAssignment.findMany({ where: { jobId } });
+    const wanted = new Map(assignments.map((a) => [a.userId, a.role]));
+    const gone = current.filter((row) => !wanted.has(row.userId)).map((row) => row.userId);
+    if (gone.length > 0)
+      await db.jobAssignment.deleteMany({ where: { jobId, userId: { in: gone } } });
+    for (const [userId, role] of wanted) {
+      const existing = current.find((row) => row.userId === userId);
+      if (!existing) {
+        await db.jobAssignment.create({ data: { jobId, userId, role, assignedBy } });
+      } else if (existing.role !== role) {
+        // A role change counts as a new assignment for workload and SLA purposes.
+        await db.jobAssignment.update({
+          where: { jobId_userId: { jobId, userId } },
+          data: { role, assignedBy, assignedAt: new Date() },
+        });
+      }
+    }
+  }
+
+  addHistory(entry: HistoryWrite, db: DbClient) {
+    return db.jobStatusHistory.create({ data: entry });
+  }
+
+  /** Assignment counts per person on open jobs, for the workload view. */
+  workload(orgId: string, userIds: string[] | undefined) {
+    return this.db.jobAssignment.findMany({
+      where: {
+        ...(userIds ? { userId: { in: userIds } } : {}),
+        job: { orgId, deletedAt: null, status: { in: ['live', 'on_hold'] } },
+      },
+      select: { userId: true, role: true, job: { select: { status: true, openings: true } } },
+    });
+  }
+}
+
+function questionRow(question: JobLinks['questions'][number], position: number) {
+  return {
+    position,
+    prompt: question.prompt,
+    type: question.type,
+    options: question.options ?? undefined,
+    isRequired: question.isRequired,
+    isKnockout: question.isKnockout,
+    expectedAnswer: question.expectedAnswer,
+  };
+}
+
+function linkCreates(links: JobLinks) {
+  return {
+    skills: {
+      create: links.skills.map((skill, position) => ({ position, ...skill })),
+    },
+    locations: {
+      create: links.locationIds.map((locationId, position) => ({ locationId, position })),
+    },
+    questions: {
+      create: links.questions.map((question, position) => questionRow(question, position)),
+    },
+  } satisfies Partial<Prisma.JobUncheckedCreateInput>;
+}

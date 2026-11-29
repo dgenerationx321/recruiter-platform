@@ -6,6 +6,7 @@ import { MastersController } from './api/masters.controller';
 import { CreateMasterUseCase } from './application/create-master.usecase';
 import { ListMastersUseCase } from './application/list-masters.usecase';
 import { LookupMastersUseCase } from './application/lookup-masters.usecase';
+import { MasterRefs } from './application/master-refs.service';
 import { StateResolver } from './application/state-resolver';
 import { UpdateMasterUseCase } from './application/update-master.usecase';
 import { MasterLookupCache } from './infra/master-lookup.cache';
@@ -23,6 +24,8 @@ import { MastersRepository } from './infra/masters.repository';
     CreateMasterUseCase,
     UpdateMasterUseCase,
     LookupMastersUseCase,
+    MasterRefs,
   ],
+  exports: [MasterRefs],
 })
 export class MastersModule {}
