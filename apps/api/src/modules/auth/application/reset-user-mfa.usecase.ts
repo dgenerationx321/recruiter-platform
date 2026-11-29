@@ -1,7 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
-import { CommonErrorCode } from '@recruit/contracts';
-import { AppError } from '@recruit/server-core';
+import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../activity-audit';
+import { inAudience, type UserAudience, userNotFound } from '../domain/user-audience';
 import { AuthRepository } from '../infra/auth.repository';
 import { SessionService } from './session.service';
 
@@ -17,13 +16,9 @@ export class ResetUserMfaUseCase {
     private readonly audit: AuditService,
   ) {}
 
-  async execute(userId: string): Promise<void> {
+  async execute(userId: string, audience: UserAudience): Promise<void> {
     const user = await this.repository.findUserById(userId);
-    if (!user || user.userType !== 'internal') {
-      throw new AppError(CommonErrorCode.NOT_FOUND, 'User not found', {
-        status: HttpStatus.NOT_FOUND,
-      });
-    }
+    if (!user || !inAudience(user, audience)) throw userNotFound();
     const revoked = await this.repository.transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },

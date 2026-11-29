@@ -15,10 +15,45 @@ import type {
   OtpVerifyRequest,
   ResetPasswordRequest,
   SessionSummary,
+  CreateOrgRequest,
+  CreateTeamRequest,
+  InviteClientUserRequest,
+  InviteUserRequest,
+  ListOrgsQuery,
+  ListUsersQuery,
+  OrgDetail,
+  OrgListItem,
+  Page,
+  RoleListItem,
+  TeamListItem,
+  UpdateOrgRequest,
+  UpdateTeamRequest,
+  UpdateUserRequest,
+  UserListItem,
 } from '@recruit/contracts';
 import { Http, type HttpOptions } from './http';
 
 const NO_REFRESH = { refreshOnUnauthorized: false } as const;
+
+/**
+ * The same user-management calls work for three audiences, differing only by base path:
+ * internal staff (/admin/users), one client's users (/admin/orgs/:id/users) and the client
+ * admin's own team (/client/users).
+ */
+function usersApi(http: Http, base: string) {
+  return {
+    list: (query: Partial<ListUsersQuery> = {}) =>
+      http.request<Page<UserListItem>>('GET', base, undefined, { query }),
+    invite: (body: InviteUserRequest | InviteClientUserRequest) =>
+      http.request<UserListItem>('POST', base, body),
+    update: (id: string, body: UpdateUserRequest) =>
+      http.request<UserListItem>('PATCH', `${base}/${id}`, body),
+    resendInvite: (id: string) => http.request<void>('POST', `${base}/${id}/resend-invite`),
+    resetMfa: (id: string) => http.request<void>('POST', `${base}/${id}/reset-mfa`),
+  };
+}
+
+export type UsersApi = ReturnType<typeof usersApi>;
 
 /** Typed calls to the auth and settings endpoints. Request/response types come from contracts. */
 export function createApiClient(options: HttpOptions) {
@@ -55,7 +90,31 @@ export function createApiClient(options: HttpOptions) {
       verifyCode: (body: OtpVerifyRequest) =>
         http.request<AuthResult>('POST', '/public/auth/otp/verify', body, NO_REFRESH),
     },
+    client: {
+      users: usersApi(http, '/client/users'),
+    },
     admin: {
+      users: usersApi(http, '/admin/users'),
+      orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
+      roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      orgs: {
+        list: (query: Partial<ListOrgsQuery> = {}) =>
+          http.request<Page<OrgListItem>>('GET', '/admin/orgs', undefined, {
+            query: query,
+          }),
+        get: (id: string) => http.request<OrgDetail>('GET', `/admin/orgs/${id}`),
+        create: (body: CreateOrgRequest) => http.request<OrgDetail>('POST', '/admin/orgs', body),
+        update: (id: string, body: UpdateOrgRequest) =>
+          http.request<OrgDetail>('PATCH', `/admin/orgs/${id}`, body),
+      },
+      teams: {
+        list: () => http.request<TeamListItem[]>('GET', '/admin/teams'),
+        create: (body: CreateTeamRequest) =>
+          http.request<TeamListItem>('POST', '/admin/teams', body),
+        update: (id: string, body: UpdateTeamRequest) =>
+          http.request<TeamListItem>('PATCH', `/admin/teams/${id}`, body),
+        remove: (id: string) => http.request<void>('DELETE', `/admin/teams/${id}`),
+      },
       candidateLogin: () =>
         http.request<CandidateLoginSettings>('GET', '/admin/settings/candidate-login'),
       updateCandidateLogin: (body: CandidateLoginSettings) =>

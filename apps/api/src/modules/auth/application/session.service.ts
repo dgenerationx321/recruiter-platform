@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { type AuthenticatedUser, type AuthResult, newId, type UserType } from '@recruit/contracts';
 import type { DbClient } from '@recruit/db';
 import { randomToken, RequestContext, sha256Hex } from '@recruit/server-core';
 import { AuditService } from '../../activity-audit';
+import { AuthErrors } from '../domain/auth-errors';
 import { SESSION_POLICY } from '../domain/auth-policy';
+import { ORG_ACCESS_POLICY, type OrgAccessPolicy } from '../domain/org-access.port';
 import { nextRefreshExpiry } from '../domain/refresh-rotation';
 import { AuthRepository, type UserRecord } from '../infra/auth.repository';
 import { RevokedSessions } from '../infra/revoked-sessions';
@@ -46,10 +48,18 @@ export class SessionService {
     private readonly signer: TokenSigner,
     private readonly revoked: RevokedSessions,
     private readonly audit: AuditService,
+    @Optional() @Inject(ORG_ACCESS_POLICY) private readonly orgAccess?: OrgAccessPolicy,
   ) {}
+
+  /** Client users of an archived organization may not sign in or refresh (FR-ADM-01). */
+  async assertOrgAllowsSignIn(user: Pick<UserRecord, 'userType' | 'orgId'>): Promise<void> {
+    if (user.userType !== 'client' || !user.orgId || !this.orgAccess) return;
+    if (!(await this.orgAccess.canSignIn(user.orgId))) throw AuthErrors.invalidCredentials();
+  }
 
   /** Creates a session with its first refresh token and records the sign-in. */
   async issue(user: UserRecord, method: SignInMethod, db?: DbClient): Promise<IssuedSession> {
+    await this.assertOrgAllowsSignIn(user);
     const run = async (tx: DbClient): Promise<IssuedSession> => {
       const now = new Date();
       const context = RequestContext.current();

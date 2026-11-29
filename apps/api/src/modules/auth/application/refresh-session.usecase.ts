@@ -40,6 +40,9 @@ export class RefreshSessionUseCase {
 
     const { session } = record;
     const user = session.user;
+    await this.sessions.assertOrgAllowsSignIn(user).catch(() => {
+      throw AuthErrors.sessionExpired();
+    });
 
     if (decision === 'reuse') {
       const revoked = await this.repository.transaction(async (tx) => {

@@ -51,6 +51,12 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
+    },
+    "@recruit/db#lint": {
+      "dependsOn": ["^build", "@recruit/db#build"]
+    },
+    "@recruit/db#typecheck": {
+      "dependsOn": ["^build", "@recruit/db#build"]
     }
   }
 }

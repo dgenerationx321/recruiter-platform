@@ -9,3 +9,5 @@ export { AuthShell, Showcase } from './layout/auth-shell';
 export { FormHeader } from './layout/form-header';
 export { AcceptInviteForm, ForgotPasswordForm, ResetPasswordForm } from './staff/password-flows';
 export { StaffSignIn } from './staff/staff-sign-in';
+export { attemptsLeft, describeError, errorCode } from './lib/errors';
+export { describeDevice, initials, relativeTime } from './lib/format';

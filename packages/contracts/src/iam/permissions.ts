@@ -48,6 +48,8 @@ export const PERMISSIONS = {
   'iam.role.manage': 'Create and edit custom roles',
   'organizations.org.read': 'View organizations',
   'organizations.org.manage': 'Create and edit organizations',
+  'organizations.team.read': 'View recruiter teams',
+  'organizations.team.manage': 'Create and edit recruiter teams',
   'masters.master.manage': 'Edit master data',
   'settings.setting.manage': 'Change platform settings',
   'audit.log.read': 'View audit logs',

@@ -1,8 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { CommonErrorCode } from '@recruit/contracts';
 import { AppError } from '@recruit/server-core';
 import { AuditService } from '../../activity-audit';
 import { LINK_POLICY } from '../domain/auth-policy';
+import { inAudience, type UserAudience, userNotFound } from '../domain/user-audience';
 import { AuthRepository } from '../infra/auth.repository';
 import { LinkChallengeService } from './link-challenge.service';
 
@@ -15,13 +15,9 @@ export class ResendInviteUseCase {
     private readonly audit: AuditService,
   ) {}
 
-  async execute(userId: string): Promise<void> {
+  async execute(userId: string, audience: UserAudience): Promise<void> {
     const user = await this.repository.findUserById(userId);
-    if (!user || user.userType !== 'internal') {
-      throw new AppError(CommonErrorCode.NOT_FOUND, 'User not found', {
-        status: HttpStatus.NOT_FOUND,
-      });
-    }
+    if (!user || !inAudience(user, audience)) throw userNotFound();
     if (user.status !== 'invited') {
       throw new AppError('USER_NOT_INVITED', 'This user has already accepted the invite', {
         status: HttpStatus.CONFLICT,

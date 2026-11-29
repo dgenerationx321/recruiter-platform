@@ -27,6 +27,7 @@ import { ListUsersUseCase } from '../application/list-users.usecase';
 import { ResendInviteUseCase } from '../application/resend-invite.usecase';
 import { ResetUserMfaUseCase } from '../application/reset-user-mfa.usecase';
 import { UpdateUserUseCase } from '../application/update-user.usecase';
+import { INTERNAL_AUDIENCE } from '../domain/user-audience';
 
 /**
  * FR-ADM-03: internal user management. Platform-wide scope is required, so a client admin
@@ -47,7 +48,7 @@ export class AdminUsersController {
   list(
     @Query(new ZodPipe(ListUsersQuerySchema)) query: ListUsersQuery,
   ): Promise<Page<UserListItem>> {
-    return this.listUsers.execute(query);
+    return this.listUsers.execute(query, INTERNAL_AUDIENCE);
   }
 
   @Post()
@@ -55,7 +56,7 @@ export class AdminUsersController {
   invite(
     @Body(new ZodPipe(InviteUserRequestSchema)) body: InviteUserRequest,
   ): Promise<UserListItem> {
-    return this.inviteUser.execute(body);
+    return this.inviteUser.execute(body, INTERNAL_AUDIENCE);
   }
 
   @Patch(':id')
@@ -64,20 +65,20 @@ export class AdminUsersController {
     @Param('id', new ZodPipe(UlidSchema)) id: string,
     @Body(new ZodPipe(UpdateUserRequestSchema)) body: UpdateUserRequest,
   ): Promise<UserListItem> {
-    return this.updateUser.execute(id, body);
+    return this.updateUser.execute(id, body, INTERNAL_AUDIENCE);
   }
 
   @Post(':id/resend-invite')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('iam.user.manage', { minScope: 'all' })
   async resend(@Param('id', new ZodPipe(UlidSchema)) id: string): Promise<void> {
-    await this.resendInvite.execute(id);
+    await this.resendInvite.execute(id, INTERNAL_AUDIENCE);
   }
 
   @Post(':id/reset-mfa')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('iam.user.manage', { minScope: 'all' })
   async resetMfa(@Param('id', new ZodPipe(UlidSchema)) id: string): Promise<void> {
-    await this.resetUserMfa.execute(id);
+    await this.resetUserMfa.execute(id, INTERNAL_AUDIENCE);
   }
 }

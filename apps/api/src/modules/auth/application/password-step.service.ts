@@ -18,6 +18,8 @@ export class PasswordStepService {
   ) {}
 
   async next(user: UserRecord, method: SignInMethod): Promise<AuthOutcome> {
+    // Refuse users of archived clients before asking for a 2FA code.
+    await this.sessions.assertOrgAllowsSignIn(user);
     if (user.mfaEnabledAt && user.mfaSecretEnc) {
       const challengeToken = await this.signer.signStep('mfa_challenge', { userId: user.id });
       return { kind: 'step', result: { status: 'mfa_required', challengeToken } };

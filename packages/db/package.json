@@ -20,7 +20,7 @@
     "db:seed": "prisma db seed",
     "db:validate": "prisma validate",
     "build": "prisma generate && tsc -p tsconfig.build.json",
-    "typecheck": "prisma generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
   "dependencies": {

@@ -54,12 +54,16 @@ Run the contrast check again whenever a token changes. Showcase panels use `#0C4
 - Mobile first. Supported down to **360 px** with no horizontal scroll (the screenshot test enforces it).
 - Breakpoints: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. Content max width 72 rem (`max-w-6xl`); forms 400 px.
 - Spacing on a 4 px grid; sections 24–40 px apart; cards pad 20–24 px.
+- Grid wrappers use `grid-cols-1` (Tailwind v4: `minmax(0, 1fr)`). A bare `grid` sizes its column to the widest
+  child's min-content, so one long name or toolbar can push a 360 px page into horizontal scroll.
 - Radius: controls 8 px, cards 12 px. Elevation: hairline border plus `shadow-card`; popovers use `shadow-pop`.
 
 ## Components
 
 Use what exists in `@recruit/ui` before adding anything:
 
+`DataTable` (table from 768 px, one card per row below), `EmptyState`, `Dialog` (bottom sheet on phones,
+centred from 640 px), `Select` (native, styled), `Checkbox`, `ChoiceRow`, `Textarea`,
 `Button` (default, secondary, outline, ghost, link, destructive; `loading`), `Input`, `PasswordInput`,
 `CodeInput` (one-time codes), `Field` / `FieldLabel` / `FieldDescription` / `FieldError`, `Card`, `Alert`,
 `Badge`, `Switch`, `Tabs`, `DropdownMenu`, `Skeleton`, `Separator`, `Toaster` / `toast`, `Wordmark`.

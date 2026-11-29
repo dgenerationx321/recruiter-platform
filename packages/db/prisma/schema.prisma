@@ -17,22 +17,73 @@ datasource db {
 
 /// Our company (type=platform) and each client company (type=client).
 model Organization {
-  id        String    @id @db.Char(26)
-  type      String    @db.VarChar(20)
-  name      String    @db.VarChar(200)
-  status    String    @default("active") @db.VarChar(20)
-  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
-  createdBy String?   @map("created_by") @db.Char(26)
-  updatedBy String?   @map("updated_by") @db.Char(26)
-  deletedAt DateTime? @map("deleted_at") @db.DateTime(3)
-  version   Int       @default(1)
+  id               String    @id @db.Char(26)
+  type             String    @db.VarChar(20)
+  /// Display name, e.g. "Acme Technologies"
+  name             String    @db.VarChar(200)
+  /// Registered name for invoices, e.g. "Acme Technologies Private Limited"
+  legalName        String?   @map("legal_name") @db.VarChar(200)
+  /// 15-character GST identification number, upper case, checksum-validated in code.
+  gstin            String?   @unique @db.Char(15)
+  website          String?   @db.VarChar(255)
+  /// { line1, line2?, city, state, pincode }
+  billingAddress   Json?     @map("billing_address")
+  /// active | on_hold | archived. Archived clients cannot sign in.
+  status           String    @default("active") @db.VarChar(20)
+  accountManagerId String?   @map("account_manager_id") @db.Char(26)
+  settings         Json?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy        String?   @map("created_by") @db.Char(26)
+  updatedBy        String?   @map("updated_by") @db.Char(26)
+  deletedAt        DateTime? @map("deleted_at") @db.DateTime(3)
+  version          Int       @default(1)
 
-  users User[]
-  roles Role[]
+  users          User[] @relation("OrgUsers")
+  roles          Role[]
+  accountManager User?  @relation("OrgAccountManager", fields: [accountManagerId], references: [id], onDelete: SetNull)
+  teams          Team[]
 
   @@index([type, status])
+  @@index([accountManagerId])
   @@map("organizations")
+}
+
+/// Recruiter teams under a lead (docs/lld-schema.md); the basis of the "team" permission scope.
+model Team {
+  id          String    @id @db.Char(26)
+  orgId       String    @map("org_id") @db.Char(26)
+  name        String    @db.VarChar(100)
+  description String?   @db.VarChar(500)
+  leadUserId  String?   @map("lead_user_id") @db.Char(26)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy   String?   @map("created_by") @db.Char(26)
+  updatedBy   String?   @map("updated_by") @db.Char(26)
+  deletedAt   DateTime? @map("deleted_at") @db.DateTime(3)
+  version     Int       @default(1)
+
+  org     Organization @relation(fields: [orgId], references: [id], onDelete: Restrict)
+  lead    User?        @relation("TeamLead", fields: [leadUserId], references: [id], onDelete: SetNull)
+  members TeamMember[]
+
+  @@unique([orgId, name])
+  @@index([leadUserId])
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId  String   @map("team_id") @db.Char(26)
+  userId  String   @map("user_id") @db.Char(26)
+  addedAt DateTime @default(now()) @map("added_at") @db.DateTime(3)
+  addedBy String?  @map("added_by") @db.Char(26)
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
 }
 
 /// Every login: internal staff, client users and candidates (org_id is null for candidates).
@@ -64,10 +115,13 @@ model User {
   deletedAt       DateTime? @map("deleted_at") @db.DateTime(3)
   version         Int       @default(1)
 
-  org        Organization?   @relation(fields: [orgId], references: [id], onDelete: Restrict)
-  roles      UserRole[]
-  sessions   UserSession[]
-  challenges AuthChallenge[]
+  org             Organization?   @relation("OrgUsers", fields: [orgId], references: [id], onDelete: Restrict)
+  roles           UserRole[]
+  sessions        UserSession[]
+  challenges      AuthChallenge[]
+  managedOrgs     Organization[]  @relation("OrgAccountManager")
+  ledTeams        Team[]          @relation("TeamLead")
+  teamMemberships TeamMember[]
 
   @@unique([userType, email])
   @@unique([userType, phone])

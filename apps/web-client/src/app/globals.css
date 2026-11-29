@@ -2,3 +2,4 @@
 @import '@recruit/ui/styles.css';
 @source '../../../../packages/ui/src';
 @source '../../../../packages/auth-ui/src';
+@source '../../../../packages/admin-ui/src';
