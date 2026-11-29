@@ -51,6 +51,7 @@ export function createNextConfig({ appDir }) {
       '@recruit/auth-ui',
       '@recruit/auth-client',
       '@recruit/admin-ui',
+      '@recruit/jobs-ui',
     ],
     env: publicEnvFromWorkspace(workspaceRoot),
     async headers() {

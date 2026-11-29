@@ -1,5 +1,6 @@
 export { AdminShell, type AdminNavItem } from './layout/admin-shell';
 export { ConfirmDialog } from './layout/confirm-dialog';
+export { type FieldIssue, fieldIssues } from './lib/server-errors';
 export { OrgDetailView } from './orgs/org-detail';
 export { EditOrgPage, NewOrgPage } from './orgs/org-pages';
 export { OrgsList } from './orgs/orgs-list';

@@ -2,14 +2,22 @@
 
 import { useCan } from '@recruit/auth-client/react';
 import { Welcome } from '@recruit/auth-ui';
-import { ShieldCheck, UsersRound } from 'lucide-react';
+import { BriefcaseBusiness, ShieldCheck, UsersRound } from 'lucide-react';
 
 export default function HomePage() {
   const canSeeTeam = useCan('iam.user.read', 'org');
+  const canSeeJobs = useCan('jobs.job.read', 'org');
   return (
     <Welcome
-      comingNext="Your requisitions, submitted profiles waiting for a decision and interview schedule will appear here as those features ship."
+      comingNext="Submitted profiles waiting for a decision and your interview schedule will appear here as those features ship."
       links={[
+        {
+          href: '/jobs',
+          title: 'Jobs',
+          description: 'Post a requisition and follow it from review to live.',
+          icon: <BriefcaseBusiness />,
+          visible: canSeeJobs,
+        },
         {
           href: '/team',
           title: 'Your team',

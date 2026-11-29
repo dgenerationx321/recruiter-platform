@@ -2,7 +2,23 @@ import type {
   AcceptInviteRequest,
   AuditLogItem,
   AuthResult,
+  AssigneeOption,
+  AssignmentRole,
   CandidateLoginSettings,
+  JobClientOption,
+  ClientJobDetail,
+  ClientJobListItem,
+  CloseJobRequest,
+  CreateClientJobInput,
+  CreateInternalJobInput,
+  InternalJobDetail,
+  InternalJobListItem,
+  JobTransitionRequest,
+  JobWorkloadItem,
+  RequestJobChangesRequest,
+  SetJobAssignmentsRequest,
+  UpdateClientJobInput,
+  UpdateInternalJobInput,
   ForgotPasswordRequest,
   LoginMethodsResponse,
   LoginRequest,
@@ -43,6 +59,36 @@ import type {
 import { Http, type HttpOptions } from './http';
 
 const NO_REFRESH = { refreshOnUnauthorized: false } as const;
+
+/** Job list filters as sent on the wire: `status` is comma-separated, e.g. "live,on_hold". */
+export interface JobsListParams {
+  q?: string;
+  status?: string;
+  clientOrgId?: string;
+  assigned?: 'me';
+  priority?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+/** Calls shared by the client portal (/client/jobs) and the workspace (/internal/jobs). */
+function jobsApi<Item, Detail, Create, Update>(http: Http, base: string) {
+  const action = (name: string) => (id: string, body: JobTransitionRequest) =>
+    http.request<Detail>('POST', `${base}/${id}/${name}`, body);
+  return {
+    list: (query: JobsListParams = {}) =>
+      http.request<Page<Item>>('GET', base, undefined, { query: { ...query } }),
+    get: (id: string) => http.request<Detail>('GET', `${base}/${id}`),
+    create: (body: Create) => http.request<Detail>('POST', base, body),
+    update: (id: string, body: Update) => http.request<Detail>('PATCH', `${base}/${id}`, body),
+    submit: action('submit'),
+    pause: action('pause'),
+    resume: action('resume'),
+    close: (id: string, body: CloseJobRequest) =>
+      http.request<Detail>('POST', `${base}/${id}/close`, body),
+    clone: (id: string) => http.request<Detail>('POST', `${base}/${id}/clone`),
+  };
+}
 
 /**
  * The same user-management calls work for three audiences, differing only by base path:
@@ -101,6 +147,33 @@ export function createApiClient(options: HttpOptions) {
     },
     client: {
       users: usersApi(http, '/client/users'),
+      jobs: jobsApi<ClientJobListItem, ClientJobDetail, CreateClientJobInput, UpdateClientJobInput>(
+        http,
+        '/client/jobs',
+      ),
+    },
+    internal: {
+      jobs: {
+        ...jobsApi<
+          InternalJobListItem,
+          InternalJobDetail,
+          CreateInternalJobInput,
+          UpdateInternalJobInput
+        >(http, '/internal/jobs'),
+        approve: (id: string, body: JobTransitionRequest) =>
+          http.request<InternalJobDetail>('POST', `/internal/jobs/${id}/approve`, body),
+        publish: (id: string, body: JobTransitionRequest) =>
+          http.request<InternalJobDetail>('POST', `/internal/jobs/${id}/publish`, body),
+        requestChanges: (id: string, body: RequestJobChangesRequest) =>
+          http.request<InternalJobDetail>('POST', `/internal/jobs/${id}/request-changes`, body),
+        assign: (id: string, body: SetJobAssignmentsRequest) =>
+          http.request<InternalJobDetail>('PUT', `/internal/jobs/${id}/assignments`, body),
+        workload: () => http.request<JobWorkloadItem[]>('GET', '/internal/jobs/workload'),
+        clients: (query: { q?: string; limit?: number } = {}) =>
+          http.request<JobClientOption[]>('GET', '/internal/jobs/clients', undefined, { query }),
+        assignees: (query: { role: AssignmentRole; q?: string; limit?: number }) =>
+          http.request<AssigneeOption[]>('GET', '/internal/jobs/assignees', undefined, { query }),
+      },
     },
     /** Typeahead for pickers; any signed-in user. */
     masters: {

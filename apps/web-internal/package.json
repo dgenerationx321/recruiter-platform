@@ -14,6 +14,7 @@
     "@recruit/auth-client": "workspace:*",
     "@recruit/auth-ui": "workspace:*",
     "@recruit/contracts": "workspace:*",
+    "@recruit/jobs-ui": "workspace:*",
     "@recruit/ui": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "lucide-react": "1.84.0",

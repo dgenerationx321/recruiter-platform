@@ -23,6 +23,7 @@ describe('Jobs (e2e)', () => {
   let recruiterUser: TestUser;
   let recruiter: CookieJar;
   let screenerUser: TestUser;
+  let screener: CookieJar;
   let outsider: CookieJar;
   let hiringManagerUser: TestUser;
   let hiringManager: CookieJar;
@@ -67,6 +68,7 @@ describe('Jobs (e2e)', () => {
     recruiterUser = await ctx.createUser({ roleKey: 'recruiter' });
     recruiter = await ctx.signIn(recruiterUser);
     screenerUser = await ctx.createUser({ roleKey: 'screener' });
+    screener = await ctx.signIn(screenerUser);
     outsider = await ctx.signIn(await ctx.createUser({ roleKey: 'recruiter' }));
     await ctx.prisma.team.create({
       data: {
@@ -371,6 +373,15 @@ describe('Jobs (e2e)', () => {
       ]);
     });
 
+    it('lets recruiters pick any open client for a new job', async () => {
+      await ctx.prisma.organization.create({
+        data: { id: newId(), type: 'client', name: 'Acme Archived', status: 'archived' },
+      });
+      const res = await get(recruiter, '/internal/jobs/clients', { q: 'Acme' }).expect(200);
+      expect(res.body).toEqual([{ id: clientId, name: 'Acme Payments' }]);
+      await get(screener, '/internal/jobs/clients').expect(403);
+    });
+
     it('refuses to skip approval', async () => {
       const job = await clientDraft();
       const res = await post(kam, `/internal/jobs/${job.id}/approve`, {
@@ -432,6 +443,27 @@ describe('Jobs (e2e)', () => {
       expect(jobs.body.items).toEqual([]);
       const team = await get(lead, '/internal/jobs', { status: 'live' }).expect(200);
       expect(team.body.items.length).toBeGreaterThanOrEqual(2);
+    });
+    it('offers people who can take each role, limited to the team for leads', async () => {
+      const ids = (body: { user: { id: string } }[]) => body.map((option) => option.user.id);
+      const recruiters = await get(kam, '/internal/jobs/assignees', { role: 'recruiter' }).expect(
+        200,
+      );
+      expect(ids(recruiters.body)).toEqual(expect.arrayContaining([recruiterUser.id]));
+      expect(ids(recruiters.body)).not.toContain(screenerUser.id);
+
+      const teamScreeners = await get(lead, '/internal/jobs/assignees', {
+        role: 'screener',
+      }).expect(200);
+      expect(ids(teamScreeners.body)).toContain(screenerUser.id);
+      const teamRecruiters = await get(lead, '/internal/jobs/assignees', {
+        role: 'recruiter',
+        q: 'recruiter',
+      }).expect(200);
+      // The outsider recruiter is not in the lead's team.
+      expect(ids(teamRecruiters.body)).toEqual([recruiterUser.id]);
+
+      await get(recruiter, '/internal/jobs/assignees', { role: 'recruiter' }).expect(403);
     });
   });
 

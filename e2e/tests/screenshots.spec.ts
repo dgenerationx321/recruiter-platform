@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
-import { createUser, PASSWORD, setCandidateMethods, totp, URLS } from '../support/stack';
+import {
+  createClient,
+  createUser,
+  PASSWORD,
+  setCandidateMethods,
+  signInThroughUi,
+  totp,
+  URLS,
+} from '../support/stack';
 
 /**
  * Design review captures: every auth screen at phone, tablet and desktop widths, saved to
@@ -182,4 +190,139 @@ test('capture auth screens', async ({ page }) => {
   await shoot(page, 'candidate-code');
 
   await setCandidateMethods({ smsOtp: false, emailOtp: true });
+});
+
+test('capture job screens', async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const run = Date.now().toString(36);
+  const clientId = await createClient(`Orion Fintech ${run}`);
+  const admin = await createUser({ roleKey: 'super_admin', fullName: 'Aarav Mehta' });
+  const recruiter = await createUser({ roleKey: 'recruiter', fullName: 'Rohan Iyer' });
+  const screener = await createUser({ roleKey: 'screener', fullName: 'Priya Nair' });
+  const manager = await createUser({
+    roleKey: 'client_admin',
+    userType: 'client',
+    orgId: clientId,
+    fullName: 'Kavya Rao',
+  });
+  await signInThroughUi(page, URLS.internal, admin);
+
+  const api = page.request;
+  const csrf = (await page.context().cookies()).find((c) => c.name === 'rp_csrf')?.value ?? '';
+  const headers = { 'x-csrf-token': csrf };
+  const lookup = async (type: string, q: string) =>
+    (
+      (await (await api.get(`${URLS.api}/masters/${type}?q=${encodeURIComponent(q)}`)).json()) as {
+        id: string;
+      }[]
+    )[0]?.id;
+  const description =
+    '<h2>About the role</h2><p>Own payment APIs used by millions of merchants across India. ' +
+    'You will design services, review code and mentor two engineers.</p><h3>What you will do</h3>' +
+    '<ul><li>Build services in Java and Spring Boot</li><li>Run them on Kubernetes</li>' +
+    '<li>Work with product on the roadmap</li></ul>';
+  const specs = [
+    ['Senior Java Developer', 'java', 'pune', 'urgent', true],
+    ['Frontend Engineer (React)', 'react', 'bengaluru', 'high', true],
+    ['Accounts Executive', 'tally', 'mumbai', 'normal', false],
+    ['Store Operations Manager', 'retail', 'hyderabad', 'normal', false],
+  ] as const;
+  for (const [title, skill, city, priority, publish] of specs) {
+    const job = await (
+      await api.post(`${URLS.api}/internal/jobs`, {
+        headers,
+        data: {
+          clientOrgId: clientId,
+          title,
+          description,
+          minExpMonths: 48,
+          maxExpMonths: 96,
+          minCtcPaise: 18_00_000_00,
+          maxCtcPaise: 28_00_000_00,
+          openings: 2,
+          workMode: 'hybrid',
+          priority,
+          slaHours: 48,
+          skills: [{ skillId: await lookup('skills', skill), isMustHave: true, weight: 5 }],
+          locationIds: [await lookup('locations', city)],
+          questions: [
+            {
+              prompt: 'Can you join within 30 days?',
+              type: 'yes_no',
+              isKnockout: true,
+              expectedAnswer: 'yes',
+            },
+          ],
+        },
+      })
+    ).json();
+    if (publish) {
+      const live = await (
+        await api.post(`${URLS.api}/internal/jobs/${job.id}/publish`, {
+          headers,
+          data: { version: job.version },
+        })
+      ).json();
+      await api.put(`${URLS.api}/internal/jobs/${job.id}/assignments`, {
+        headers,
+        data: {
+          version: live.version,
+          assignments: [
+            { userId: recruiter.id, role: 'recruiter' },
+            { userId: screener.id, role: 'screener' },
+          ],
+        },
+      });
+    } else {
+      await api.post(`${URLS.api}/internal/jobs/${job.id}/submit`, {
+        headers,
+        data: { version: job.version },
+      });
+    }
+  }
+
+  await page.goto(`${URLS.internal}/jobs`);
+  await expect(page.getByRole('link', { name: /Senior Java Developer/ }).first()).toBeVisible();
+  await shoot(page, 'jobs-internal-list');
+  await page.goto(`${URLS.internal}/jobs/approvals`);
+  await expect(page.getByText('Accounts Executive').first()).toBeVisible();
+  await shoot(page, 'jobs-approvals');
+  await page.goto(`${URLS.internal}/jobs/workload`);
+  await expect(page.getByText('Rohan Iyer').first()).toBeVisible();
+  await shoot(page, 'jobs-workload');
+  await page.goto(`${URLS.internal}/jobs`);
+  await page
+    .getByRole('link', { name: /Senior Java Developer/ })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Senior Java Developer' })).toBeVisible();
+  await shoot(page, 'jobs-internal-detail');
+  await page.getByRole('button', { name: 'Assign' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await shoot(page, 'jobs-assign-dialog');
+  await page.keyboard.press('Escape');
+  await page.goto(`${URLS.internal}/jobs/new`);
+  await expect(page.getByLabel('Job title')).toBeVisible();
+  await shoot(page, 'jobs-internal-new');
+
+  const client = await browser.newPage();
+  await signInThroughUi(client, URLS.client, manager);
+  await client.goto(`${URLS.client}/jobs`);
+  await expect(client.getByRole('link', { name: /Senior Java Developer/ }).first()).toBeVisible();
+  await shoot(client, 'jobs-client-list');
+  await client
+    .getByRole('link', { name: /Accounts Executive/ })
+    .first()
+    .click();
+  await expect(client.getByText('Waiting for approval')).toBeVisible();
+  await shoot(client, 'jobs-client-detail');
+  await client.goto(`${URLS.client}/jobs/new`);
+  await client.getByLabel('Job title').fill('Data Analyst');
+  await client.getByRole('button', { name: 'Add question' }).click();
+  await client.getByLabel('Question', { exact: true }).fill('Which city do you prefer?');
+  await client.getByLabel('Answer type').selectOption('choice');
+  await client.getByLabel('Choices').fill('Pune, Mumbai, ');
+  await client.getByText('Knockout question').click();
+  await shoot(client, 'jobs-client-new');
+  await client.close();
 });

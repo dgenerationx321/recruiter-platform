@@ -62,6 +62,30 @@ export class AuthRepository {
     });
   }
 
+  /** Active or invited internal users holding any of the roles, by name. */
+  findInternalByRoles(roleKeys: string[], q: string | undefined, limit: number) {
+    return this.db.user.findMany({
+      where: {
+        userType: 'internal',
+        deletedAt: null,
+        status: { in: ['active', 'invited'] },
+        roles: { some: { role: { key: { in: roleKeys }, orgId: null } } },
+        ...(q ? { OR: [{ email: { contains: q } }, { fullName: { contains: q } }] } : {}),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        userType: true,
+        orgId: true,
+        status: true,
+        roles: { select: { role: { select: { key: true } } } },
+      },
+      orderBy: [{ fullName: 'asc' }, { email: 'asc' }],
+      take: limit,
+    });
+  }
+
   /** Every account with this email across user types, deleted ones too (for audit search). */
   async userIdsByEmail(email: string, db: DbClient = this.db): Promise<string[]> {
     const rows = await db.user.findMany({ where: { email }, select: { id: true } });

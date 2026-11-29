@@ -56,6 +56,21 @@ export class OrganizationsRepository {
     });
   }
 
+  /** Clients that can take new jobs (not archived), by name, for pickers. */
+  searchOpenClients(q: string | undefined, limit: number) {
+    return this.db.organization.findMany({
+      where: {
+        type: 'client',
+        deletedAt: null,
+        status: { not: 'archived' },
+        ...(q ? { name: { contains: q } } : {}),
+      },
+      select: { id: true, name: true, status: true, accountManagerId: true, deletedAt: true },
+      orderBy: { name: 'asc' },
+      take: limit,
+    });
+  }
+
   async clientIdsManagedBy(userIds: string[]): Promise<string[]> {
     const rows = await this.db.organization.findMany({
       where: { type: 'client', deletedAt: null, accountManagerId: { in: userIds } },

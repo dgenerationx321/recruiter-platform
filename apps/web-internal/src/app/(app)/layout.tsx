@@ -14,6 +14,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     useCan('masters.master.manage', 'all'),
     useCan('audit.log.read', 'all'),
   ].some(Boolean);
+  const canSeeJobs = useCan('jobs.job.read');
   return (
     <div className="min-h-dvh">
       <AppHeader
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         signInHref="/login"
         nav={[
           { href: '/', label: 'Home' },
+          { href: '/jobs', label: 'Jobs', visible: canSeeJobs },
           { href: '/admin', label: 'Admin', visible: canAdmin },
         ]}
       />

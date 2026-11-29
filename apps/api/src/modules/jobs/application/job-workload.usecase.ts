@@ -4,13 +4,14 @@ import { RequestContext } from '@recruit/server-core';
 import { UserDirectory } from '../../auth';
 import { currentScope } from '../../iam';
 import { TeamDirectory } from '../../organizations';
+import { WORKLOAD_ROLES } from '../domain/assignment-rules';
 import { JobsRepository } from '../infra/jobs.repository';
 import { JobAccess } from './job-access.service';
 
 /**
  * FR-REC-04 workload: open (live or on-hold) jobs per person, so leads can balance assignments.
- * Team leads see their team, including people with nothing assigned; platform admins see
- * everyone who holds an assignment.
+ * Team leads see their team and platform admins everyone who can work a job, including people
+ * with nothing assigned.
  */
 @Injectable()
 export class JobWorkloadUseCase {
@@ -34,7 +35,11 @@ export class JobWorkloadUseCase {
     const rows = await this.repository.workload(await this.access.tenantId(), people);
     const totals = new Map<string, Omit<JobWorkloadItem, 'user'>>();
     const empty = () => ({ recruiter: 0, screener: 0, lead: 0, live: 0, onHold: 0, openings: 0 });
-    for (const id of people ?? []) totals.set(id, empty());
+    // Show people with nothing assigned too: they are who a lead assigns to next.
+    const everyone =
+      people ??
+      (await this.directory.internalWithRoles(WORKLOAD_ROLES, { limit: 200 })).map((u) => u.id);
+    for (const id of everyone) totals.set(id, empty());
     for (const row of rows) {
       const total = totals.get(row.userId) ?? empty();
       total[row.role as AssignmentRole] += 1;

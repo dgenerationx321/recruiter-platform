@@ -120,3 +120,69 @@
     }
   }
 }
+
+/*
+ * Long-form text from the job-description editor (and, later, the public job page). The HTML is
+ * sanitised by the API to these tags only: p, h2, h3, ul, ol, li, blockquote, strong, em, u, a.
+ */
+@layer components {
+  .jd-prose {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+  }
+  .jd-prose > * + * {
+    margin-top: 0.75em;
+  }
+  .jd-prose h2 {
+    margin-top: 1.4em;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .jd-prose h3 {
+    margin-top: 1.2em;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .jd-prose > :first-child {
+    margin-top: 0;
+  }
+  .jd-prose ul,
+  .jd-prose ol {
+    padding-left: 1.4em;
+  }
+  .jd-prose ul {
+    list-style: disc;
+  }
+  .jd-prose ol {
+    list-style: decimal;
+  }
+  .jd-prose li + li {
+    margin-top: 0.3em;
+  }
+  .jd-prose li > p {
+    margin: 0;
+  }
+  .jd-prose li::marker {
+    color: var(--color-muted-foreground);
+  }
+  .jd-prose blockquote {
+    border-left: 3px solid var(--color-border);
+    padding-left: 1em;
+    color: var(--color-muted-foreground);
+  }
+  .jd-prose a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* Editor placeholder: shown while the document is empty. */
+  .jd-empty .ProseMirror::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    pointer-events: none;
+    color: color-mix(in srgb, var(--color-muted-foreground) 80%, transparent);
+  }
+}
