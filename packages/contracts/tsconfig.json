@@ -1,0 +1,7 @@
+{
+  "extends": "@recruit/config/tsconfig/library.json",
+  "compilerOptions": {
+    "types": ["node", "jest"]
+  },
+  "include": ["src"]
+}

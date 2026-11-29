@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 10
+    groups:
+      nestjs:
+        patterns: ['@nestjs/*']
+      nextjs-react:
+        patterns: ['next', 'react', 'react-dom', '@types/react*', 'eslint-config-next']
+      prisma:
+        patterns: ['prisma', '@prisma/*']
+      lint-test:
+        patterns:
+          [
+            'eslint*',
+            '@eslint/*',
+            'typescript-eslint',
+            'prettier',
+            'jest',
+            'ts-jest',
+            '@types/jest',
+          ]
+    ignore:
+      # Deliberately held back; see docs/adr/0001-foundation-tooling.md before upgrading.
+      - dependency-name: '@nestjs/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@elastic/elasticsearch'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: docker
+    directory: /infra
+    schedule:
+      interval: monthly

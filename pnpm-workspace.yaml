@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  '@parcel/watcher': true
+  '@prisma/engines': true
+  '@scarf/scarf': false
+  esbuild: true
+  msgpackr-extract: true
+  prisma: true
+overrides:
+  # GHSA-7589-6fvf-x4pw (ReDoS) in a transitive dependency of the Prisma CLI; patched within 3.x.
+  effect: ^3.22.1
