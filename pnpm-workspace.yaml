@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - e2e
 allowBuilds:
   '@parcel/watcher': true
   '@prisma/engines': true
@@ -8,6 +9,8 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
   prisma: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.84.0
 overrides:
   # GHSA-7589-6fvf-x4pw (ReDoS) in a transitive dependency of the Prisma CLI; patched within 3.x.
   effect: ^3.22.1

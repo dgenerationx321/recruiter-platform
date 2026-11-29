@@ -26,11 +26,25 @@ export class StartMfaSetupUseCase {
     const user = await this.repository.findUserById(claims.userId);
     if (!user || user.status !== 'active' || user.mfaEnabledAt) throw AuthErrors.invalidToken();
 
+    // Idempotent: a repeated call (double click, page reload, two tabs) returns the secret that
+    // is already pending instead of replacing it, so the QR code on screen always matches.
+    if (user.mfaPendingEnc) {
+      const pending = this.secretBox.decrypt(user.mfaPendingEnc);
+      return { secret: pending, otpauthUrl: this.totp.uri(pending, user.email ?? user.id) };
+    }
+
     const secret = this.totp.generateSecret();
-    await this.repository.db.user.update({
-      where: { id: user.id },
+    const stored = await this.repository.db.user.updateMany({
+      where: { id: user.id, mfaPendingEnc: null, mfaEnabledAt: null },
       data: { mfaPendingEnc: this.secretBox.encrypt(secret) },
     });
+    if (stored.count === 0) {
+      // A parallel call stored its secret first; use that one.
+      const current = await this.repository.findUserById(user.id);
+      if (!current?.mfaPendingEnc) throw AuthErrors.invalidToken();
+      const pending = this.secretBox.decrypt(current.mfaPendingEnc);
+      return { secret: pending, otpauthUrl: this.totp.uri(pending, user.email ?? user.id) };
+    }
     return { secret, otpauthUrl: this.totp.uri(secret, user.email ?? user.id) };
   }
 }

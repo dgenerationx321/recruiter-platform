@@ -1,0 +1,24 @@
+{
+  "name": "@recruit/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test:ui": "playwright test",
+    "screenshots": "playwright test --project=screenshots",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "@playwright/test": "1.65.1",
+    "@recruit/config": "workspace:*",
+    "@recruit/contracts": "workspace:*",
+    "@recruit/db": "workspace:*",
+    "@recruit/server-core": "workspace:*",
+    "@types/node": "24.19.4",
+    "eslint": "9.39.5",
+    "ioredis": "5.11.1",
+    "otplib": "13.6.0",
+    "typescript": "5.9.3"
+  }
+}

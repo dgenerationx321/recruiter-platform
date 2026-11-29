@@ -1,0 +1,97 @@
+import { hash } from '@node-rs/argon2';
+import { newId, type UserType } from '@recruit/contracts';
+import { createPrismaClient, type PrismaClient } from '@recruit/db';
+import { loadWorkspaceEnv, SecretBox } from '@recruit/server-core';
+import Redis from 'ioredis';
+import { generateSecret, generateSync } from 'otplib';
+
+loadWorkspaceEnv();
+
+export const URLS = {
+  api: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000',
+  candidate: process.env.CANDIDATE_APP_URL ?? 'http://localhost:3000',
+  client: process.env.CLIENT_APP_URL ?? 'http://localhost:3001',
+  internal: process.env.INTERNAL_APP_URL ?? 'http://localhost:3002',
+  mailpit: process.env.TEST_MAILPIT_URL ?? 'http://localhost:8026',
+};
+
+export const PASSWORD = 'Browser-Test-Pass-42';
+
+let prisma: PrismaClient | undefined;
+export function db(): PrismaClient {
+  prisma ??= createPrismaClient({ url: process.env.DATABASE_URL as string, connectionLimit: 2 });
+  return prisma;
+}
+
+export interface StackUser {
+  id: string;
+  email: string;
+  totpSecret: string | null;
+}
+
+/** Creates an active user straight in the database, optionally with 2FA already enrolled. */
+export async function createUser(options: {
+  roleKey: string;
+  userType?: UserType;
+  fullName?: string;
+  mfa?: boolean;
+}): Promise<StackUser> {
+  const userType = options.userType ?? 'internal';
+  const org =
+    userType === 'client'
+      ? await db().organization.findFirstOrThrow({ where: { type: 'client' } })
+      : await db().organization.findFirstOrThrow({ where: { type: 'platform' } });
+  const role = await db().role.findFirstOrThrow({ where: { orgId: null, key: options.roleKey } });
+  const totpSecret = options.mfa === false ? null : generateSecret();
+  const box = new SecretBox(process.env.APP_ENCRYPTION_KEY as string);
+  const id = newId();
+  const email = `pw.${options.roleKey}.${id.slice(-6).toLowerCase()}@talentbridge.test`;
+  await db().user.create({
+    data: {
+      id,
+      orgId: org.id,
+      userType,
+      email,
+      fullName: options.fullName ?? 'Meera Pillai',
+      passwordHash: await hash(PASSWORD, { algorithm: 2 }),
+      status: 'active',
+      ...(totpSecret ? { mfaSecretEnc: box.encrypt(totpSecret), mfaEnabledAt: new Date() } : {}),
+      roles: { create: { roleId: role.id } },
+    },
+  });
+  return { id, email, totpSecret };
+}
+
+/** A TOTP code; `stepOffset` 1 gives the next 30 s window (codes are single-use). */
+export function totp(secret: string, stepOffset = 0): string {
+  return generateSync({ secret, epoch: Math.floor(Date.now() / 1000) + stepOffset * 30 });
+}
+
+/** Waits for an email to `address` in Mailpit and returns its subject. */
+export async function waitForMail(address: string, timeoutMs = 20_000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const res = await fetch(
+      `${URLS.mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+    );
+    const body = (await res.json()) as { messages: { Subject: string }[] };
+    const first = body.messages[0];
+    if (first) return first.Subject;
+    if (Date.now() > deadline) throw new Error(`No email for ${address}`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+}
+
+export async function setCandidateMethods(value: {
+  smsOtp: boolean;
+  emailOtp: boolean;
+}): Promise<void> {
+  await db().setting.update({
+    where: { scope_key: { scope: 'platform', key: 'auth.candidate_login' } },
+    data: { value },
+  });
+  // The API caches settings briefly; drop the cached copy so the change shows at once.
+  const redis = new Redis(process.env.REDIS_URL as string);
+  await redis.del('settings:platform:auth.candidate_login');
+  await redis.quit();
+}
