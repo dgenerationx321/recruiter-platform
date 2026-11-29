@@ -11,6 +11,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     useCan('iam.user.read', 'all'),
     useCan('organizations.team.read'),
     useCan('settings.setting.manage', 'all'),
+    useCan('masters.master.manage', 'all'),
+    useCan('audit.log.read', 'all'),
   ].some(Boolean);
   return (
     <div className="min-h-dvh">

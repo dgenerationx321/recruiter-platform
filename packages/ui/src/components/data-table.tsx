@@ -48,7 +48,7 @@ export function DataTable<T>({
   const [first, ...rest] = columns;
   return (
     <>
-      <div className="hidden overflow-hidden rounded-xl border bg-card shadow-card md:block">
+      <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-card md:block">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>

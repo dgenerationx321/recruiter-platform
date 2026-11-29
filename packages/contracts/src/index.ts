@@ -11,3 +11,5 @@ export * from './organizations/gstin';
 export * from './organizations/indian-states';
 export * from './organizations/organizations';
 export * from './organizations/teams';
+export * from './audit/audit-logs';
+export * from './masters/masters';

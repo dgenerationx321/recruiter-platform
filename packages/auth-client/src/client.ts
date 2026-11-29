@@ -1,5 +1,6 @@
 import type {
   AcceptInviteRequest,
+  AuditLogItem,
   AuthResult,
   CandidateLoginSettings,
   ForgotPasswordRequest,
@@ -15,17 +16,25 @@ import type {
   OtpVerifyRequest,
   ResetPasswordRequest,
   SessionSummary,
+  CreateMasterInput,
   CreateOrgRequest,
   CreateTeamRequest,
   InviteClientUserRequest,
   InviteUserRequest,
+  ListAuditLogsQuery,
+  ListMastersQuery,
   ListOrgsQuery,
   ListUsersQuery,
+  MasterItem,
+  MasterLookupQuery,
+  MasterOption,
+  MasterType,
   OrgDetail,
   OrgListItem,
   Page,
   RoleListItem,
   TeamListItem,
+  UpdateMasterInput,
   UpdateOrgRequest,
   UpdateTeamRequest,
   UpdateUserRequest,
@@ -93,6 +102,11 @@ export function createApiClient(options: HttpOptions) {
     client: {
       users: usersApi(http, '/client/users'),
     },
+    /** Typeahead for pickers; any signed-in user. */
+    masters: {
+      lookup: (type: MasterType, query: Partial<MasterLookupQuery> = {}) =>
+        http.request<MasterOption[]>('GET', `/masters/${type}`, undefined, { query }),
+    },
     admin: {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
@@ -115,6 +129,16 @@ export function createApiClient(options: HttpOptions) {
           http.request<TeamListItem>('PATCH', `/admin/teams/${id}`, body),
         remove: (id: string) => http.request<void>('DELETE', `/admin/teams/${id}`),
       },
+      masters: {
+        list: (type: MasterType, query: Partial<ListMastersQuery> = {}) =>
+          http.request<Page<MasterItem>>('GET', `/admin/masters/${type}`, undefined, { query }),
+        create: (type: MasterType, body: CreateMasterInput) =>
+          http.request<MasterItem>('POST', `/admin/masters/${type}`, body),
+        update: (type: MasterType, id: string, body: UpdateMasterInput) =>
+          http.request<MasterItem>('PATCH', `/admin/masters/${type}/${id}`, body),
+      },
+      auditLogs: (query: Partial<ListAuditLogsQuery> = {}) =>
+        http.request<Page<AuditLogItem>>('GET', '/admin/audit-logs', undefined, { query }),
       candidateLogin: () =>
         http.request<CandidateLoginSettings>('GET', '/admin/settings/candidate-login'),
       updateCandidateLogin: (body: CandidateLoginSettings) =>

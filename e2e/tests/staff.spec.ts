@@ -169,8 +169,9 @@ test.describe('One session, three portals', () => {
 
     // Candidate site: the visitor is not a signed-in candidate.
     await page.goto(`${URLS.candidate}/`);
-    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'My account' })).toHaveCount(0);
+    const account = page.getByRole('navigation', { name: 'Account' });
+    await expect(account.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(account.getByRole('link', { name: 'My account' })).toHaveCount(0);
 
     await page.goto(`${URLS.internal}/`);
     await page.getByRole('button', { name: 'Sign out and continue' }).click();

@@ -30,6 +30,11 @@ export class UserDirectory {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
+  /** IDs of the accounts that use an email, e.g. to filter the audit log by actor. */
+  idsByEmail(email: string): Promise<string[]> {
+    return this.repository.userIdsByEmail(email);
+  }
+
   /** Number of non-deleted users per organization. */
   countByOrg(orgIds: string[]): Promise<Map<string, number>> {
     return this.repository.countUsersByOrg(orgIds);

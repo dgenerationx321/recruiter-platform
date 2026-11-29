@@ -316,3 +316,165 @@ model Setting {
   @@unique([scope, key])
   @@map("settings")
 }
+
+// ───────────────────────────── Masters (FR-ADM-05) ─────────────────────────────
+// Reference data used by jobs, candidates and filters. Rows are deactivated, never deleted,
+// because jobs and profiles keep pointing at them.
+
+/// Skills for jobs and candidate profiles.
+model Skill {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  @@unique([slug])
+  @@index([isActive, name])
+  @@map("skills")
+}
+
+/// Job titles, e.g. Senior Software Engineer.
+model Designation {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  @@unique([slug])
+  @@index([isActive, name])
+  @@map("designations")
+}
+
+/// Industries of client companies and candidates' employers.
+model Industry {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  @@unique([slug])
+  @@index([isActive, name])
+  @@map("industries")
+}
+
+/// Job functions, e.g. Engineering, Sales.
+model FunctionalArea {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  @@unique([slug])
+  @@index([isActive, name])
+  @@map("functional_areas")
+}
+
+/// Degrees and certifications, e.g. B.Tech, MBA, CA.
+model Qualification {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  @@unique([slug])
+  @@index([isActive, name])
+  @@map("qualifications")
+}
+
+/// States/UTs (kind=state) and cities (kind=city, parent = state).
+model Location {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  /// state | city
+  kind      String   @db.VarChar(10)
+  parentId  BigInt?  @map("parent_id") @db.UnsignedBigInt
+  /// GST state code for states, e.g. "27" for Maharashtra.
+  stateCode String?  @map("state_code") @db.Char(2)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  parent   Location?  @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Location[] @relation("LocationTree")
+
+  @@unique([slug])
+  @@index([kind, isActive, name])
+  @@index([parentId])
+  @@map("locations")
+}
+
+/// Reasons recorded with decisions, grouped by category (client rejection, candidate drop, ...).
+model ReasonCode {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(120)
+  /// URL-safe unique key derived from the name (masterSlug in @recruit/contracts).
+  slug      String   @db.VarChar(160)
+  /// Other spellings matched by search, e.g. ["js", "ecmascript"] for JavaScript.
+  aliases   Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  /// client_rejection | candidate_drop | qc_send_back | job_closure
+  category  String   @db.VarChar(30)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  version   Int      @default(1)
+
+  @@unique([category, slug])
+  @@index([category, isActive])
+  @@map("reason_codes")
+}
