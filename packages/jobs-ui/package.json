@@ -1,0 +1,42 @@
+{
+  "name": "@recruit/jobs-ui",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.9",
+    "@recruit/admin-ui": "workspace:*",
+    "@recruit/auth-client": "workspace:*",
+    "@recruit/auth-ui": "workspace:*",
+    "@recruit/contracts": "workspace:*",
+    "@recruit/ui": "workspace:*",
+    "@tiptap/pm": "3.33.1",
+    "@tiptap/react": "3.33.1",
+    "@tiptap/starter-kit": "3.33.1",
+    "lucide-react": "1.84.0",
+    "react-hook-form": "7.92.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "next": "^16.0.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@recruit/config": "workspace:*",
+    "@tanstack/react-query": "5.108.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}

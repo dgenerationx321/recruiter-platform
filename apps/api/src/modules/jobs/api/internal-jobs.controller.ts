@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  type AssigneeOption,
   type CloseJobRequest,
   CloseJobRequestSchema,
   type CreateInternalJobRequest,
@@ -20,6 +21,11 @@ import {
   type JobTransitionRequest,
   JobTransitionRequestSchema,
   type JobWorkloadItem,
+  type JobClientOption,
+  type ListAssigneesQuery,
+  type ListJobClientsQuery,
+  ListJobClientsQuerySchema,
+  ListAssigneesQuerySchema,
   type ListInternalJobsQuery,
   ListInternalJobsQuerySchema,
   type Page,
@@ -33,10 +39,12 @@ import {
 } from '@recruit/contracts';
 import { ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
+import { ClientDirectory } from '../../organizations';
 import { CloneJobUseCase } from '../application/clone-job.usecase';
 import { CreateJobUseCase } from '../application/create-job.usecase';
 import { JobLoader } from '../application/job-loader.service';
 import { JobWorkloadUseCase } from '../application/job-workload.usecase';
+import { ListAssigneesUseCase } from '../application/list-assignees.usecase';
 import { ListJobsUseCase } from '../application/list-jobs.usecase';
 import { SetJobAssignmentsUseCase } from '../application/set-job-assignments.usecase';
 import { TransitionJobUseCase } from '../application/transition-job.usecase';
@@ -61,6 +69,8 @@ export class InternalJobsController {
     private readonly cloneJob: CloneJobUseCase,
     private readonly setAssignments: SetJobAssignmentsUseCase,
     private readonly workload: JobWorkloadUseCase,
+    private readonly assignees: ListAssigneesUseCase,
+    private readonly clientDirectory: ClientDirectory,
   ) {}
 
   @Get()
@@ -75,6 +85,24 @@ export class InternalJobsController {
   @RequirePermission('jobs.assignment.manage')
   getWorkload(): Promise<JobWorkloadItem[]> {
     return this.workload.execute();
+  }
+
+  /** Recruiters can raise jobs without client-admin rights, so they get their own picker. */
+  @Get('clients')
+  @RequirePermission('jobs.job.create')
+  async listClients(
+    @Query(new ZodPipe(ListJobClientsQuerySchema)) query: ListJobClientsQuery,
+  ): Promise<JobClientOption[]> {
+    const clients = await this.clientDirectory.search(query.q, query.limit);
+    return clients.map((client) => ({ id: client.id, name: client.name }));
+  }
+
+  @Get('assignees')
+  @RequirePermission('jobs.assignment.manage')
+  listAssignees(
+    @Query(new ZodPipe(ListAssigneesQuerySchema)) query: ListAssigneesQuery,
+  ): Promise<AssigneeOption[]> {
+    return this.assignees.execute(query);
   }
 
   @Post()

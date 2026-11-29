@@ -35,10 +35,13 @@ export async function createUser(options: {
   userType?: UserType;
   fullName?: string;
   mfa?: boolean;
+  /** A specific client organization; defaults to any client (client users) or the platform. */
+  orgId?: string;
 }): Promise<StackUser> {
   const userType = options.userType ?? 'internal';
-  const org =
-    userType === 'client'
+  const org = options.orgId
+    ? { id: options.orgId }
+    : userType === 'client'
       ? await db().organization.findFirstOrThrow({ where: { type: 'client' } })
       : await db().organization.findFirstOrThrow({ where: { type: 'platform' } });
   const role = await db().role.findFirstOrThrow({ where: { orgId: null, key: options.roleKey } });
@@ -60,6 +63,13 @@ export async function createUser(options: {
     },
   });
   return { id, email, totpSecret };
+}
+
+/** A client company straight in the database. */
+export async function createClient(name: string): Promise<string> {
+  const id = newId();
+  await db().organization.create({ data: { id, type: 'client', name } });
+  return id;
 }
 
 /** A TOTP code; `stepOffset` 1 gives the next 30 s window (codes are single-use). */

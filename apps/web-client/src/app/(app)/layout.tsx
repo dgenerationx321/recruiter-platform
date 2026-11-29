@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const canSeeTeam = useCan('iam.user.read', 'org');
+  const canSeeJobs = useCan('jobs.job.read', 'org');
   return (
     <div className="min-h-dvh">
       <AppHeader
@@ -14,6 +15,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         signInHref="/login"
         nav={[
           { href: '/', label: 'Home' },
+          { href: '/jobs', label: 'Jobs', visible: canSeeJobs },
           { href: '/team', label: 'Team', visible: canSeeTeam },
         ]}
       />

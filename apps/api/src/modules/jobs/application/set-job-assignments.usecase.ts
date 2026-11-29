@@ -1,25 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  AssignmentRole,
-  InternalJobDetail,
-  JobStatus,
-  SetJobAssignmentsRequest,
-} from '@recruit/contracts';
+import type { InternalJobDetail, JobStatus, SetJobAssignmentsRequest } from '@recruit/contracts';
 import { AuditService } from '../../activity-audit';
 import { UserDirectory } from '../../auth';
 import { PermissionService } from '../../iam';
 import { OutboxService } from '../../../infra/outbox.service';
+import { canTakeRole } from '../domain/assignment-rules';
 import { JobErrors } from '../domain/job-errors';
 import { isTerminal } from '../domain/job-state-machine';
 import { JobsRepository } from '../infra/jobs.repository';
 import { JobLoader } from './job-loader.service';
-
-/** Which system roles may take each job role. Super admins may take any. */
-export const ASSIGNABLE_ROLES: Record<AssignmentRole, string[]> = {
-  recruiter: ['recruiter', 'team_lead'],
-  screener: ['screener', 'team_lead'],
-  lead: ['team_lead', 'account_manager'],
-};
 
 /**
  * FR-REC-04: set who works a job. The request is the full list, so reassigning is one call;
@@ -91,10 +80,7 @@ export class SetJobAssignmentsUseCase {
         throw JobErrors.invalidField('assignments', 'Some selected people cannot be assigned');
       }
       const held = (roles.get(userId) ?? []).map((r) => r.key);
-      if (
-        !held.includes('super_admin') &&
-        !held.some((key) => ASSIGNABLE_ROLES[role].includes(key))
-      ) {
+      if (!canTakeRole(role, held)) {
         throw JobErrors.invalidField(
           'assignments',
           `${user.fullName ?? user.email} cannot be the ${role} on a job`,

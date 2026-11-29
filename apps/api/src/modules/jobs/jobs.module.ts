@@ -12,6 +12,7 @@ import { JobInputs } from './application/job-inputs.service';
 import { JobLoader } from './application/job-loader.service';
 import { JobViews } from './application/job-views.service';
 import { JobWorkloadUseCase } from './application/job-workload.usecase';
+import { ListAssigneesUseCase } from './application/list-assignees.usecase';
 import { ListJobsUseCase } from './application/list-jobs.usecase';
 import { SetJobAssignmentsUseCase } from './application/set-job-assignments.usecase';
 import { TransitionJobUseCase } from './application/transition-job.usecase';
@@ -39,6 +40,7 @@ import { JobsRepository } from './infra/jobs.repository';
     CloneJobUseCase,
     SetJobAssignmentsUseCase,
     JobWorkloadUseCase,
+    ListAssigneesUseCase,
   ],
 })
 export class JobsModule {}

@@ -430,6 +430,32 @@ export const SetJobAssignmentsRequestSchema = z.object({
 });
 export type SetJobAssignmentsRequest = z.output<typeof SetJobAssignmentsRequestSchema>;
 
+/** People who can take a job role, for the assignment picker. */
+export const ListAssigneesQuerySchema = z.object({
+  role: z.enum(ASSIGNMENT_ROLES),
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type ListAssigneesQuery = z.output<typeof ListAssigneesQuerySchema>;
+
+export interface AssigneeOption {
+  user: PersonRef;
+  /** System role keys, e.g. ["recruiter"], shown as a hint. */
+  roles: string[];
+}
+
+/** Clients a job can be raised for, for the client picker on internal jobs. */
+export const ListJobClientsQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type ListJobClientsQuery = z.output<typeof ListJobClientsQuerySchema>;
+
+export interface JobClientOption {
+  id: string;
+  name: string;
+}
+
 // ── Lists ──
 
 /** Comma-separated statuses, e.g. ?status=live,on_hold */

@@ -2,17 +2,41 @@
 
 import { useCan } from '@recruit/auth-client/react';
 import { Welcome } from '@recruit/auth-ui';
-import { Building2, ShieldCheck, SlidersHorizontal, UserCog, UsersRound } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  Building2,
+  ClipboardCheck,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCog,
+  UsersRound,
+} from 'lucide-react';
 
 export default function HomePage() {
   const canManageSettings = useCan('settings.setting.manage', 'all');
   const canReadOrgs = useCan('organizations.org.read');
   const canReadUsers = useCan('iam.user.read', 'all');
   const canReadTeams = useCan('organizations.team.read');
+  const canSeeJobs = useCan('jobs.job.read');
+  const canApprove = useCan('jobs.job.approve');
   return (
     <Welcome
-      comingNext="Your jobs, pipeline kanban, AI screening and QC queue will appear here as those modules ship. Sign-in and permissions are already in place for them."
+      comingNext="Pipeline kanban, AI screening and the QC queue will appear here as those modules ship."
       links={[
+        {
+          href: '/jobs',
+          title: 'Jobs',
+          description: 'Requisitions you work on, raise or approve.',
+          icon: <BriefcaseBusiness />,
+          visible: canSeeJobs,
+        },
+        {
+          href: '/jobs/approvals',
+          title: 'Approvals',
+          description: 'Jobs waiting for your review before they go live.',
+          icon: <ClipboardCheck />,
+          visible: canApprove,
+        },
         {
           href: '/admin/orgs',
           title: 'Clients',

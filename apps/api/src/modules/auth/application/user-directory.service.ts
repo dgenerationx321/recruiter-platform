@@ -30,6 +30,18 @@ export class UserDirectory {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
+  /** Internal people holding any of `roleKeys` (system roles), e.g. assignable recruiters. */
+  async internalWithRoles(
+    roleKeys: string[],
+    options: { q?: string | undefined; limit: number },
+  ): Promise<(DirectoryUser & { roleKeys: string[] })[]> {
+    const rows = await this.repository.findInternalByRoles(roleKeys, options.q, options.limit);
+    return rows.map(({ roles, ...user }) => ({
+      ...user,
+      roleKeys: roles.map((r) => r.role.key),
+    }));
+  }
+
   /** IDs of the accounts that use an email, e.g. to filter the audit log by actor. */
   idsByEmail(email: string): Promise<string[]> {
     return this.repository.userIdsByEmail(email);

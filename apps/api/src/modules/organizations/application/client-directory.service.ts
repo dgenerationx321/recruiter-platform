@@ -42,6 +42,18 @@ export class ClientDirectory {
     );
   }
 
+  /** Clients a job can be raised for, by name (archived clients are left out). */
+  async search(q: string | undefined, limit: number): Promise<ClientRef[]> {
+    const rows = await this.repository.searchOpenClients(q, limit);
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      status: row.status as OrgStatus,
+      accountManagerId: row.accountManagerId,
+      deleted: false,
+    }));
+  }
+
   /** Clients whose account manager is one of `userIds` (the "own"/"team" scope for jobs). */
   idsManagedBy(userIds: string[]): Promise<string[]> {
     return userIds.length === 0 ? Promise.resolve([]) : this.repository.clientIdsManagedBy(userIds);
