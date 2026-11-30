@@ -22,6 +22,11 @@ export const apiEnvSchema = z
     DATABASE_URL: urlWithProtocol('mysql'),
     REDIS_URL: urlWithProtocol('redis', 'rediss'),
     ELASTICSEARCH_URL: urlWithProtocol('http', 'https'),
+    /** Same as the worker's: prepended to index and alias names (e2e runs use their own). */
+    ELASTICSEARCH_INDEX_PREFIX: z
+      .string()
+      .regex(/^[a-z0-9_-]*$/, 'lower-case letters, digits, - and _ only')
+      .default(''),
 
     S3_ENDPOINT: urlWithProtocol('http', 'https'),
     S3_REGION: z.string().min(1),

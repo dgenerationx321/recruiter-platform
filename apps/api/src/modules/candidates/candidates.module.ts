@@ -4,6 +4,7 @@ import { AuthModule } from '../auth';
 import { FilesModule } from '../files';
 import { IamModule } from '../iam';
 import { MastersModule } from '../masters';
+import { CandidateImportsController } from './api/candidate-imports.controller';
 import { CandidateProfileController } from './api/candidate-profile.controller';
 import { InternalCandidatesController } from './api/internal-candidates.controller';
 import { CandidateAccess } from './application/candidate-access.service';
@@ -14,23 +15,34 @@ import { CandidateWriter } from './application/candidate-writer.service';
 import { CreateCandidateUseCase } from './application/create-candidate.usecase';
 import { DownloadResumeUseCase } from './application/download-resume.usecase';
 import { GetResumeSuggestionUseCase } from './application/get-resume-suggestion.usecase';
+import { ImportViews } from './application/import-views.service';
 import { ListCandidatesUseCase } from './application/list-candidates.usecase';
 import { MyCandidate } from './application/my-candidate.service';
+import { ReadImportsUseCase } from './application/read-imports.usecase';
 import { RevealContactUseCase } from './application/reveal-contact.usecase';
 import { ReviewResumeUseCase } from './application/review-resume.usecase';
+import { SearchCandidatesUseCase } from './application/search-candidates.usecase';
+import { StartImportUseCase } from './application/start-import.usecase';
 import { UpdateCandidateUseCase } from './application/update-candidate.usecase';
 import { UpdateMyProfileUseCase } from './application/update-my-profile.usecase';
 import { UploadResumeUseCase } from './application/upload-resume.usecase';
+import { CandidateSearch } from './infra/candidate-search';
 import { CandidatesRepository } from './infra/candidates.repository';
+import { ImportsRepository } from './infra/imports.repository';
 
 /**
- * Candidate profiles and resumes (FR-CAN-02, FR-CAN-03, FR-REC-07): the candidate's own profile,
- * the candidate database for our team, dedupe and contact masking. Parsing and indexing run in
+ * Candidate profiles and resumes (FR-CAN-02, FR-CAN-03, FR-REC-05, FR-REC-07): the candidate's
+ * own profile, the candidate database for our team with search and bulk import, dedupe and
+ * contact masking. Parsing and indexing run in
  * the worker from this module's outbox events.
  */
 @Module({
   imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule, FilesModule],
-  controllers: [CandidateProfileController, InternalCandidatesController],
+  controllers: [
+    CandidateProfileController,
+    InternalCandidatesController,
+    CandidateImportsController,
+  ],
   providers: [
     CandidatesRepository,
     CandidateAccess,
@@ -48,6 +60,12 @@ import { CandidatesRepository } from './infra/candidates.repository';
     UpdateCandidateUseCase,
     RevealContactUseCase,
     ListCandidatesUseCase,
+    CandidateSearch,
+    SearchCandidatesUseCase,
+    ImportsRepository,
+    ImportViews,
+    StartImportUseCase,
+    ReadImportsUseCase,
   ],
 })
 export class CandidatesModule {}

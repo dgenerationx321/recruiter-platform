@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { FileScanner } from './application/file-scanner.service';
+import { FileWriter } from './application/file-writer.service';
 import { ObjectStore } from './infra/object-store';
 
-/** Reading uploads from object storage and scanning them for viruses. */
+/** Reading, scanning and writing files in object storage. */
 @Module({
-  providers: [ObjectStore, FileScanner],
-  exports: [FileScanner],
+  providers: [ObjectStore, FileScanner, FileWriter],
+  exports: [FileScanner, FileWriter],
 })
 export class FilesModule {}

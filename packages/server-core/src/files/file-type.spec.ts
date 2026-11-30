@@ -1,4 +1,4 @@
-import { detectResumeType, safeFileName } from './file-type';
+import { detectImportType, detectResumeType, safeFileName } from './file-type';
 
 const zip = (entries: string) =>
   Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(entries)]);
@@ -26,5 +26,15 @@ describe('safeFileName', () => {
     expect(safeFileName('../../etc/passwd', 'docx')).toBe('passwd.docx');
     expect(safeFileName('a"b\u0007c.pdf', 'pdf')).toBe('abc.pdf');
     expect(safeFileName('.pdf', 'pdf')).toBe('resume.pdf');
+  });
+});
+
+describe('detectImportType', () => {
+  it('needs zip bytes and the matching extension', () => {
+    expect(detectImportType(zip('...xl/workbook.xml...'), 'Candidates.XLSX')).toBe('spreadsheet');
+    expect(detectImportType(zip('riya.pdf'), 'resumes.zip')).toBe('resumes');
+    expect(detectImportType(zip('riya.pdf'), 'sheet.xlsx')).toBeNull();
+    expect(detectImportType(Buffer.from('a,b,c'), 'list.zip')).toBeNull();
+    expect(detectImportType(zip('...xl/workbook.xml...'), 'book.xls')).toBeNull();
   });
 });

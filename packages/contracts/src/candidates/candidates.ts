@@ -541,10 +541,15 @@ export interface CandidateListItem {
   currentCompany: string | null;
   totalExpMonths: number | null;
   noticeDays: number | null;
+  currentCtcPaise: number | null;
+  expectedCtcPaise: number | null;
   currentLocation: JobPlace | null;
   skills: string[];
   profileScore: number;
   source: CandidateSource;
+  /** Another profile that may be the same person (dedupe rule 2). */
+  possibleDuplicateOfId: string | null;
+  lastActiveAt: string | null;
   updatedAt: string;
 }
 

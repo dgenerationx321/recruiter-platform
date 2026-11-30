@@ -10,6 +10,7 @@ import { OutboxRepository } from './infra/outbox.repository';
       { name: QUEUES.notifications },
       { name: QUEUES.searchIndex },
       { name: QUEUES.resumeParse },
+      { name: QUEUES.importsExports },
     ),
   ],
   providers: [OutboxRepository, OutboxRelayService],

@@ -1,4 +1,4 @@
-import { RESUME_MIME_TYPES, type ResumeExtension } from '@recruit/contracts';
+import { type ImportKind, RESUME_MIME_TYPES, type ResumeExtension } from '@recruit/contracts';
 
 export interface DetectedType {
   ext: ResumeExtension;
@@ -10,6 +10,13 @@ const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 const OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 /** Entry names sit uncompressed in a zip, so a Word document always contains this text. */
 const WORD_ENTRY = Buffer.from('word/document.xml');
+/** ...and an Excel workbook this. */
+const WORKBOOK_ENTRY = Buffer.from('xl/workbook.xml');
+
+export const IMPORT_MIME_TYPES: Record<ImportKind, string> = {
+  resumes: 'application/zip',
+  spreadsheet: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
 
 function extension(name: string): string {
   const dot = name.lastIndexOf('.');
@@ -33,6 +40,18 @@ export function detectResumeType(bytes: Buffer, fileName: string): DetectedType 
   if (bytes.subarray(0, OLE.length).equals(OLE) && extension(fileName) === 'doc') {
     return { ext: 'doc', mime: RESUME_MIME_TYPES.doc };
   }
+  return null;
+}
+
+/**
+ * What a bulk-import upload is, from its bytes and its extension together: an .xlsx workbook, or
+ * a .zip (of resumes). Null for anything else, including old .xls files.
+ */
+export function detectImportType(bytes: Buffer, fileName: string): ImportKind | null {
+  if (!bytes.subarray(0, ZIP.length).equals(ZIP)) return null;
+  const ext = extension(fileName);
+  if (ext === 'xlsx' && bytes.includes(WORKBOOK_ENTRY)) return 'spreadsheet';
+  if (ext === 'zip') return 'resumes';
   return null;
 }
 

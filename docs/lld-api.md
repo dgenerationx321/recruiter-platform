@@ -135,7 +135,7 @@ One REST API (`/api/v1`) split into **5 audience surfaces** so permissions and r
 | PUT    | `/internal/jobs/:id/assignments`                                                          | Assign recruiters/screeners                   | jobs.assignment.manage              |
 | PUT    | `/internal/jobs/:id/rubric`                                                               | Edit and lock AI rubric                       | screening.rubric.manage             |
 | POST   | `/internal/candidates/search`                                                             | DB search (ES)                                | candidates.candidate.search         |
-| POST   | `/internal/candidates/bulk-import`                                                        | Zip/Excel import (async job)                  | candidates.candidate.import         |
+| POST   | `/internal/candidate-imports` (+ `GET /`, `/:id`, `/:id/rows`, `/template`)               | Zip/Excel import (async job) and its report   | candidates.candidate.import         |
 | POST   | `/internal/jobs/:id/applications`                                                         | Tag candidates to a job                       | applications.application.create     |
 | POST   | `/internal/applications/:id/move`                                                         | Change stage with reason                      | applications.application.move       |
 | POST   | `/internal/jobs/:id/ai-screen`                                                            | Screen all / selected (async)                 | screening.ai.run                    |

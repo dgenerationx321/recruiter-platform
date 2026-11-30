@@ -121,6 +121,8 @@ export class CandidateViews {
       currentCompany: row.currentCompany,
       totalExpMonths: row.totalExpMonths,
       noticeDays: row.noticeDays,
+      currentCtcPaise: paise(row.currentCtcPaise),
+      expectedCtcPaise: paise(row.expectedCtcPaise),
       currentLocation: place(locations, row.currentLocationId),
       skills: row.skills.flatMap((s) => {
         const ref = skills.get(s.skillId.toString());
@@ -128,6 +130,8 @@ export class CandidateViews {
       }),
       profileScore: row.profileScore,
       source: row.source as CandidateSource,
+      possibleDuplicateOfId: row.possibleDuplicateOfId,
+      lastActiveAt: row.lastActiveAt?.toISOString() ?? null,
       updatedAt: row.updatedAt.toISOString(),
     }));
   }

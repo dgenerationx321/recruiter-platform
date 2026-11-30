@@ -1,0 +1,42 @@
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
+import { type OutboxJobData, QUEUES } from '@recruit/contracts';
+import { RequestContext } from '@recruit/server-core';
+import type { Job } from 'bullmq';
+import { type ImportOutcome, RunImportUseCase } from '../application/run-import.usecase';
+
+/**
+ * Consumer for the imports-exports queue (docs/lld-api.md §11.6: concurrency 2, 2 tries). A
+ * retry carries on after the rows the failed attempt finished; after the last try the import
+ * is marked failed.
+ */
+@Processor(QUEUES.importsExports, { concurrency: 2 })
+export class ImportsProcessor extends WorkerHost {
+  private readonly logger = new Logger(ImportsProcessor.name);
+
+  constructor(private readonly runImport: RunImportUseCase) {
+    super();
+  }
+
+  async process(job: Job<OutboxJobData<'import.requested'>>): Promise<ImportOutcome> {
+    const requestId = job.data.requestId ?? `job-${job.id ?? 'unknown'}`;
+    return RequestContext.run({ requestId }, async () => {
+      if (job.data.eventType !== 'import.requested') {
+        throw new Error(`No handler for ${String(job.data.eventType)}`);
+      }
+      const { importId } = job.data.payload;
+      try {
+        const outcome = await this.runImport.execute(importId);
+        this.logger.log({ requestId, importId, outcome }, 'Import processed');
+        return outcome;
+      } catch (error) {
+        if (job.attemptsMade + 1 >= (job.opts.attempts ?? 1)) {
+          this.logger.error({ requestId, importId, err: error }, 'Import gave up');
+          await this.runImport.giveUp(importId);
+          return 'failed';
+        }
+        throw error;
+      }
+    });
+  }
+}

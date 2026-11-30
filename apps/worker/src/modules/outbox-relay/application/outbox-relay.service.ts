@@ -34,8 +34,14 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
     @InjectQueue(QUEUES.notifications) notifications: Queue,
     @InjectQueue(QUEUES.searchIndex) searchIndex: Queue,
     @InjectQueue(QUEUES.resumeParse) resumeParse: Queue,
+    @InjectQueue(QUEUES.importsExports) importsExports: Queue,
   ) {
-    this.queues = { notifications, 'search-index': searchIndex, 'resume-parse': resumeParse };
+    this.queues = {
+      notifications,
+      'search-index': searchIndex,
+      'resume-parse': resumeParse,
+      'imports-exports': importsExports,
+    };
   }
 
   onApplicationBootstrap(): void {

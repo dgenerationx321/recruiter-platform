@@ -14,6 +14,7 @@ import {
 import {
   type CandidateDocumentItem,
   type CandidateListItem,
+  type CandidateSearchResult,
   type CreateCandidateRequest,
   CreateCandidateRequestSchema,
   type FileDownload,
@@ -22,6 +23,8 @@ import {
   ListCandidatesQuerySchema,
   type Page,
   type RevealedContact,
+  type SearchCandidatesRequest,
+  SearchCandidatesRequestSchema,
   UlidSchema,
   type UpdateCandidateRequest,
   UpdateCandidateRequestSchema,
@@ -36,6 +39,7 @@ import { CreateCandidateUseCase } from '../application/create-candidate.usecase'
 import { DownloadResumeUseCase } from '../application/download-resume.usecase';
 import { ListCandidatesUseCase } from '../application/list-candidates.usecase';
 import { RevealContactUseCase } from '../application/reveal-contact.usecase';
+import { SearchCandidatesUseCase } from '../application/search-candidates.usecase';
 import { UpdateCandidateUseCase } from '../application/update-candidate.usecase';
 import { UploadResumeUseCase } from '../application/upload-resume.usecase';
 import { ResumeUpload } from './resume-upload';
@@ -55,6 +59,7 @@ export class InternalCandidatesController {
     private readonly revealContact: RevealContactUseCase,
     private readonly uploadResume: UploadResumeUseCase,
     private readonly downloadResume: DownloadResumeUseCase,
+    private readonly searchCandidates: SearchCandidatesUseCase,
   ) {}
 
   @Get()
@@ -63,6 +68,16 @@ export class InternalCandidatesController {
     @Query(new ZodPipe(ListCandidatesQuerySchema)) query: ListCandidatesQuery,
   ): Promise<Page<CandidateListItem>> {
     return this.listCandidates.execute(query);
+  }
+
+  /** FR-REC-05: keywords (AND, OR, NOT, "phrases") with skill, experience, CTC and other filters. */
+  @Post('search')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('candidates.candidate.search')
+  search(
+    @Body(new ZodPipe(SearchCandidatesRequestSchema)) body: SearchCandidatesRequest,
+  ): Promise<CandidateSearchResult> {
+    return this.searchCandidates.execute(body);
   }
 
   /** 409 CANDIDATE_DUPLICATE with the existing candidate's id when the email or phone is taken. */

@@ -677,6 +677,7 @@ model StoredFile {
   deletedAt    DateTime? @map("deleted_at") @db.DateTime(3)
 
   candidateDocument CandidateDocument?
+  importJob         ImportJob?
 
   @@unique([key])
   @@index([ownerType, ownerId])
@@ -871,4 +872,58 @@ model AiRun {
   @@index([feature, createdAt])
   @@index([entityType, entityId])
   @@map("ai_runs")
+}
+
+/// Bulk candidate import (FR-REC-07): a zip of resumes or an Excel sheet, run by the worker.
+model ImportJob {
+  id             String    @id @db.Char(26)
+  orgId          String    @map("org_id") @db.Char(26)
+  /// resumes | spreadsheet
+  kind           String    @db.VarChar(20)
+  fileId         String    @map("file_id") @db.Char(26)
+  /// queued | running | completed | failed
+  status         String    @default("queued") @db.VarChar(20)
+  /// Rows or resumes found; null until the file has been read.
+  totalRows      Int?      @map("total_rows") @db.UnsignedInt
+  processedRows  Int       @default(0) @map("processed_rows") @db.UnsignedInt
+  createdCount   Int       @default(0) @map("created_count") @db.UnsignedInt
+  duplicateCount Int       @default(0) @map("duplicate_count") @db.UnsignedInt
+  failedCount    Int       @default(0) @map("failed_count") @db.UnsignedInt
+  skippedCount   Int       @default(0) @map("skipped_count") @db.UnsignedInt
+  /// Why the whole import failed, worded for people.
+  error          String?   @db.VarChar(500)
+  createdBy      String?   @map("created_by") @db.Char(26)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  startedAt      DateTime? @map("started_at") @db.DateTime(3)
+  finishedAt     DateTime? @map("finished_at") @db.DateTime(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  file StoredFile  @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  rows ImportRow[]
+
+  @@unique([fileId])
+  @@index([orgId, createdAt])
+  @@map("import_jobs")
+}
+
+/// One resume or sheet row of an import and what became of it. Written once per row, so a
+/// retried import continues after the last finished row.
+model ImportRow {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  importJobId String   @map("import_job_id") @db.Char(26)
+  /// 1-based: the sheet's row number, or the resume's position in the zip.
+  rowNo       Int      @map("row_no") @db.UnsignedInt
+  /// The resume's file name, or the row's name.
+  label       String   @db.VarChar(255)
+  /// created | duplicate | failed | skipped
+  outcome     String   @db.VarChar(20)
+  candidateId String?  @map("candidate_id") @db.Char(26)
+  message     String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  importJob ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+
+  @@unique([importJobId, rowNo])
+  @@index([importJobId, outcome, rowNo])
+  @@map("import_rows")
 }

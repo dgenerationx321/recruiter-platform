@@ -102,9 +102,13 @@ export class ResumeRepository {
   }
 
   /** An earlier parse of the very same text, so the AI is not paid twice for one resume. */
-  async parsedByHash(hash: string, excludeId: string): Promise<StoredResumeParse | null> {
+  async parsedByHash(hash: string, excludeId?: string): Promise<StoredResumeParse | null> {
     const row = await this.db.candidateDocument.findFirst({
-      where: { textHash: hash, parseStatus: 'parsed', id: { not: excludeId } },
+      where: {
+        textHash: hash,
+        parseStatus: 'parsed',
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
       orderBy: { parsedAt: 'desc' },
       select: { parsedData: true },
     });
