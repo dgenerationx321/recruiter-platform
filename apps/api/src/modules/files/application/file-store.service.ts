@@ -5,12 +5,19 @@ import {
   DOWNLOADABLE_SCAN_STATUSES,
   type FileDownload,
   type FileScanStatus,
+  IMPORT_LIMITS,
+  type ImportKind,
   newId,
 } from '@recruit/contracts';
 import type { DbClient } from '@recruit/db';
-import { RequestContext } from '@recruit/server-core';
 import { FileErrors } from '../domain/file-errors';
-import { detectResumeType, safeFileName } from '../domain/file-type';
+import {
+  detectImportType,
+  detectResumeType,
+  IMPORT_MIME_TYPES,
+  RequestContext,
+  safeFileName,
+} from '@recruit/server-core';
 import { FilesRepository } from '../infra/files.repository';
 import { ObjectStorage } from '../infra/object-storage';
 
@@ -79,6 +86,36 @@ export class FileStore {
       mime: type.mime,
       size: file.size,
       checksum,
+    };
+  }
+
+  /** A bulk-import file: a .zip of resumes or an .xlsx sheet, told apart by its bytes. */
+  async uploadImport(
+    file: IncomingFile | undefined,
+    orgId: string,
+  ): Promise<UploadedFile & { kind: ImportKind }> {
+    if (!file || file.size === 0) throw FileErrors.missing();
+    const kind = detectImportType(file.buffer, file.originalname);
+    if (!kind) throw FileErrors.unsupportedType('Upload a .zip of resumes or an .xlsx sheet');
+    const max = kind === 'resumes' ? IMPORT_LIMITS.zipBytes : IMPORT_LIMITS.spreadsheetBytes;
+    if (file.size > max) throw FileErrors.tooLarge(max);
+
+    const id = newId();
+    const ext = kind === 'resumes' ? 'zip' : 'xlsx';
+    const mime = IMPORT_MIME_TYPES[kind];
+    const checksum = createHash('sha256').update(file.buffer).digest('hex');
+    const key = `imports/${id}.${ext}`;
+    await this.storage.put(key, file.buffer, mime, checksum);
+    return {
+      id,
+      orgId,
+      key,
+      bucket: this.storage.bucket,
+      originalName: safeFileName(file.originalname, ext),
+      mime,
+      size: file.size,
+      checksum,
+      kind,
     };
   }
 

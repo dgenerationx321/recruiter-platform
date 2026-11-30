@@ -1,11 +1,11 @@
 import { Client } from '@elastic/elasticsearch';
 import type { estypes } from '@elastic/elasticsearch';
 import { Inject, Injectable } from '@nestjs/common';
-import { InjectEnv } from '@recruit/server-core';
+import { FIELD, InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
 import type { JobDocument } from '../domain/job-document';
 import { ELASTICSEARCH } from './elasticsearch';
-import { FIELD, VersionedIndex } from './versioned-index';
+import { VersionedIndex } from './versioned-index';
 
 const { keyword, text, textWithKeyword, date, integer, long } = FIELD;
 

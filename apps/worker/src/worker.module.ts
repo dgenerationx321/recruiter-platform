@@ -9,6 +9,7 @@ import {
 import type { WorkerEnv } from './config/env';
 import { InfraModule } from './infra/infra.module';
 import { HealthModule } from './modules/health/health.module';
+import { ImportsModule } from './modules/imports';
 import { NotificationsModule } from './modules/notifications';
 import { OutboxRelayModule } from './modules/outbox-relay';
 import { ResumesModule } from './modules/resumes';
@@ -31,6 +32,7 @@ export class WorkerModule {
         NotificationsModule,
         SearchModule,
         ResumesModule,
+        ImportsModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };

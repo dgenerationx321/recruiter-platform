@@ -25,6 +25,7 @@
     "@recruit/db": "workspace:*",
     "@recruit/server-core": "workspace:*",
     "cookie-parser": "1.4.7",
+    "exceljs": "4.4.0",
     "express": "5.2.1",
     "helmet": "8.3.0",
     "ioredis": "5.11.1",

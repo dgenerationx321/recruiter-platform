@@ -87,12 +87,3 @@ export abstract class VersionedIndex<
     }
   }
 }
-
-export const FIELD = {
-  keyword: { type: 'keyword' },
-  text: { type: 'text' },
-  textWithKeyword: { type: 'text', fields: { raw: { type: 'keyword', ignore_above: 256 } } },
-  date: { type: 'date' },
-  integer: { type: 'integer' },
-  long: { type: 'long' },
-} as const;

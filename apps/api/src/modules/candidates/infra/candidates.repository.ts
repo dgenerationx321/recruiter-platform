@@ -206,6 +206,15 @@ export class CandidatesRepository {
     });
   }
 
+  /** Search hits as list rows; the caller restores the search order. Hidden profiles drop out. */
+  listByIds(orgId: string, ids: string[]) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.candidate.findMany({
+      where: { orgId, id: { in: ids }, deletedAt: null, visibility: { not: 'hidden' } },
+      include: WITH_LIST,
+    });
+  }
+
   addDocument(data: Prisma.CandidateDocumentUncheckedCreateInput, db: DbClient) {
     return db.candidateDocument.create({ data });
   }

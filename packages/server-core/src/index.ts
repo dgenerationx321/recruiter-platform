@@ -6,3 +6,5 @@ export * from './errors';
 export * from './health';
 export * from './logging';
 export * from './validation';
+export * from './files';
+export * from './search';
