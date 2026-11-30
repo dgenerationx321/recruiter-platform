@@ -7,5 +7,11 @@ export { EditJobPage, NewJobPage } from './form/job-pages';
 export { ApprovalQueue } from './list/approval-queue';
 export { JobsList } from './list/jobs-list';
 export { WorkloadView } from './list/workload-view';
-export { deadlineLabel, formatCtc, formatExperience } from './lib/format';
+export {
+  deadlineLabel,
+  formatCtc,
+  formatExperience,
+  lakhsToPaise,
+  paiseToLakhs,
+} from './lib/format';
 export { type JobsTab, JobsTabs } from './list/jobs-tabs';

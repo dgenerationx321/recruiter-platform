@@ -109,6 +109,16 @@ export class Http {
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
+  /** A file response (e.g. a template) as a Blob, with the same session handling. */
+  async download(path: string, options: RequestOptions = {}): Promise<Blob> {
+    let res = await this.send('GET', path, undefined, options);
+    if (res.status === 401 && this.hasSession() && (await this.refresh())) {
+      res = await this.send('GET', path, undefined, options);
+    }
+    if (!res.ok) throw await toApiError(res);
+    return res.blob();
+  }
+
   /** Whether this browser holds a session (signed in now or until recently). */
   hasSession(): boolean {
     return Boolean(this.readCookie(CSRF_COOKIE));
@@ -143,7 +153,9 @@ export class Http {
       if (value !== undefined && value !== '') url.searchParams.set(key, String(value));
     }
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    // Multipart uploads: the browser sets the Content-Type with its boundary.
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (UNSAFE.has(method)) {
       const csrf = this.readCookie(CSRF_COOKIE);
       if (csrf) headers[CSRF_HEADER] = csrf;
@@ -152,7 +164,7 @@ export class Http {
       method,
       headers,
       credentials: 'include',
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(body !== undefined ? { body: isForm ? body : JSON.stringify(body) } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
     });
   }

@@ -326,3 +326,152 @@ test('capture job screens', async ({ page, browser }) => {
   await shoot(client, 'jobs-client-new');
   await client.close();
 });
+
+test('capture candidate screens', async ({ page }) => {
+  test.setTimeout(240_000);
+  const run = Date.now().toString(36);
+  const recruiter = await createUser({ roleKey: 'recruiter', fullName: 'Rohan Iyer' });
+  await signInThroughUi(page, URLS.internal, recruiter);
+
+  const api = page.request;
+  const csrf = (await page.context().cookies()).find((c) => c.name === 'rp_csrf')?.value ?? '';
+  const headers = { 'x-csrf-token': csrf };
+  const lookup = async (type: string, q: string) =>
+    (
+      (await (await api.get(`${URLS.api}/masters/${type}?q=${encodeURIComponent(q)}`)).json()) as {
+        id: string;
+      }[]
+    )[0]?.id ?? '';
+  const [java, spring, kafka, react, pune, bengaluru] = await Promise.all([
+    lookup('skills', 'java'),
+    lookup('skills', 'spring'),
+    lookup('skills', 'kafka'),
+    lookup('skills', 'react'),
+    lookup('locations', 'pune'),
+    lookup('locations', 'bengaluru'),
+  ]);
+  // A fresh number each run: dedupe refuses a phone that is already on file.
+  const mobile = () => `9${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+  const people = [
+    {
+      fullName: `Riya Sharma ${run}`,
+      email: `riya.${run}@example.com`,
+      phone: mobile(),
+      headline: 'Senior Java developer, payments and lending',
+      currentTitle: 'Senior Software Engineer',
+      currentCompany: 'Paytm',
+      totalExpMonths: 78,
+      currentCtcPaise: 24_00_000_00,
+      expectedCtcPaise: 32_00_000_00,
+      noticeDays: 30,
+      currentLocationId: pune,
+      preferredLocationIds: [pune, bengaluru],
+      workModes: ['hybrid', 'remote'],
+      summary:
+        'Builds payment services in Java and Spring Boot. Led the move to Kafka-based settlement.',
+      skills: [
+        { skillId: java, years: 6 },
+        { skillId: spring, years: 5 },
+        { skillId: kafka, years: 3 },
+      ],
+      experiences: [
+        {
+          title: 'Senior Software Engineer',
+          company: 'Paytm',
+          startMonth: '2022-04',
+          isCurrent: true,
+          description: 'Owns the settlement service: 2M transactions a day.',
+        },
+        {
+          title: 'Software Engineer',
+          company: 'Infosys',
+          startMonth: '2019-07',
+          endMonth: '2022-03',
+        },
+      ],
+      educations: [
+        {
+          degree: 'B.Tech',
+          institution: 'College of Engineering, Pune',
+          specialization: 'Computer Engineering',
+          endYear: 2019,
+          grade: '8.4 CGPA',
+        },
+      ],
+    },
+    {
+      fullName: `Arjun Nair ${run}`,
+      email: `arjun.${run}@example.com`,
+      currentTitle: 'Frontend Engineer',
+      currentCompany: 'Swiggy',
+      totalExpMonths: 42,
+      currentCtcPaise: 16_00_000_00,
+      noticeDays: 60,
+      currentLocationId: bengaluru,
+      skills: [{ skillId: react, years: 3 }],
+    },
+    {
+      fullName: `Meera Kulkarni ${run}`,
+      phone: mobile(),
+      currentTitle: 'Java Developer',
+      currentCompany: 'TCS',
+      totalExpMonths: 30,
+      noticeDays: 0,
+      currentLocationId: pune,
+      skills: [{ skillId: java, years: 2 }],
+    },
+  ];
+  const ids: string[] = [];
+  for (const person of people) {
+    const res = await api.post(`${URLS.api}/internal/candidates`, { headers, data: person });
+    expect(res.status(), await res.text()).toBe(201);
+    ids.push(((await res.json()) as { id: string }).id);
+  }
+
+  await page.goto(`${URLS.internal}/candidates`);
+  await expect(async () => {
+    await page.getByRole('searchbox', { name: 'Keywords' }).fill(run);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('link', { name: `Riya Sharma ${run}` })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 30_000 });
+  await page.getByRole('searchbox', { name: 'Keywords' }).fill(`java ${run}`);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByText('2 candidates')).toBeVisible();
+  await shoot(page, 'candidates-search');
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'screenshots/candidates-filters-mobile.png' });
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.goto(`${URLS.internal}/candidates/${ids[0] ?? ''}`);
+  await expect(page.getByRole('heading', { name: `Riya Sharma ${run}` })).toBeVisible();
+  await shoot(page, 'candidates-detail');
+  await page.getByRole('button', { name: 'Reveal contact' }).click();
+  await expect(page.getByText('Revealed.')).toBeVisible();
+  await page.screenshot({ path: 'screenshots/candidates-detail-revealed-desktop.png' });
+
+  await page.goto(`${URLS.internal}/candidates/${ids[0] ?? ''}/edit`);
+  await expect(page.getByLabel('Full name')).toHaveValue(`Riya Sharma ${run}`);
+  await shoot(page, 'candidates-edit');
+
+  await page.goto(`${URLS.internal}/candidates/new`);
+  await page.getByRole('button', { name: 'Add candidate' }).click();
+  await expect(page.getByText('Some details need attention')).toBeVisible();
+  await shoot(page, 'candidates-new-errors');
+
+  await page.goto(`${URLS.internal}/candidates/imports`);
+  await expect(page.getByRole('heading', { name: 'Import candidates' })).toBeVisible();
+  await shoot(page, 'candidates-imports');
+  const first = page.getByRole('listitem').getByRole('link').first();
+  if (await first.isVisible()) {
+    await first.click();
+    await expect(page.getByRole('heading', { name: 'Report' })).toBeVisible();
+    await shoot(page, 'candidates-import-detail');
+  }
+});

@@ -83,9 +83,27 @@
   so they never collide with the worker's `test_` indices.
 - **No index yet.** A missing index (a fresh install) returns an empty result.
 
-## Follow-ups
+## Workspace screens (`@recruit/candidates-ui`)
 
-- **4b UI:** the workspace Candidates screens (search, profile, add/edit, imports).
+- **`/candidates`: search.**
+  - Keywords run when submitted. Submitting the same words again searches again.
+  - Filters apply as they change. They sit in a side panel on wide screens and in a dialog on
+    phones.
+  - The last search is kept in `sessionStorage`, so going back from a profile lands on the same
+    results. The screen therefore renders on the client only.
+- **`/candidates/:id`: profile.**
+  - Contacts are masked until "Reveal contact", and every reveal is logged.
+  - Resumes can be uploaded and downloaded here. The page polls while a resume is being read.
+  - A banner flags a possible duplicate.
+- **`/candidates/new` and `/:id/edit`: the shared `ProfileForm`.**
+  - The form checks values with the API's schemas before saving.
+  - A duplicate email or phone links to the existing profile.
+  - The candidate portal (4c) reuses the form, without contact fields.
+- **`/candidates/imports` and `/imports/:id`: imports.**
+  - Upload by drag-and-drop or file picker, and download the template.
+  - The import page polls its progress and has a report filtered by result.
+
+## Follow-ups
 - **Later:**
   - Saved searches and alerts.
   - AI match for a job (FR-REC-06).
