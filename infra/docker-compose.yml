@@ -111,6 +111,23 @@ services:
         mc anonymous set none "local/$$S3_BUCKET"
     restart: 'no'
 
+  # Virus scanner for uploads (FILE_SCAN_MODE=clamav). Opt-in locally because it needs about
+  # 1.5 GB of RAM and downloads signatures on first start: --profile scan up -d clamav
+  clamav:
+    image: clamav/clamav:1.5.5
+    profiles: ['scan']
+    restart: unless-stopped
+    ports:
+      - '${CLAMAV_PORT:-3310}:3310'
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+
   mailpit:
     image: axllent/mailpit:v1.34.0
     restart: unless-stopped
@@ -126,3 +143,4 @@ volumes:
   redis-data:
   es-data:
   minio-data:
+  clamav-data:

@@ -1,0 +1,53 @@
+import { RESUME_MIME_TYPES, type ResumeExtension } from '@recruit/contracts';
+
+export interface DetectedType {
+  ext: ResumeExtension;
+  mime: string;
+}
+
+const PDF = Buffer.from('%PDF-');
+const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+const OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+/** Entry names sit uncompressed in a zip, so a Word document always contains this text. */
+const WORD_ENTRY = Buffer.from('word/document.xml');
+
+function extension(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+}
+
+/**
+ * The resume format of an upload, read from its bytes rather than the browser's MIME type or
+ * the file name, which anyone can fake. Null when it is not a PDF, DOCX or DOC.
+ *
+ * An OLE container is also what old Excel and PowerPoint files use, so it is accepted only with
+ * a .doc name; the parser rejects it later if there is no Word text inside.
+ */
+export function detectResumeType(bytes: Buffer, fileName: string): DetectedType | null {
+  if (bytes.subarray(0, PDF.length).equals(PDF)) {
+    return { ext: 'pdf', mime: RESUME_MIME_TYPES.pdf };
+  }
+  if (bytes.subarray(0, ZIP.length).equals(ZIP) && bytes.includes(WORD_ENTRY)) {
+    return { ext: 'docx', mime: RESUME_MIME_TYPES.docx };
+  }
+  if (bytes.subarray(0, OLE.length).equals(OLE) && extension(fileName) === 'doc') {
+    return { ext: 'doc', mime: RESUME_MIME_TYPES.doc };
+  }
+  return null;
+}
+
+/**
+ * A file name safe to store and to put in a Content-Disposition header: no path, no control
+ * characters, at most 200 characters, keeping the extension we detected.
+ */
+export function safeFileName(original: string, ext: string): string {
+  const base = original
+    .replace(/^.*[\\/]/, '')
+    .replace(/\.[^.]*$/, '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f"\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+  return `${base || 'resume'}.${ext}`;
+}

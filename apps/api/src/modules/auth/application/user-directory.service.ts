@@ -42,6 +42,22 @@ export class UserDirectory {
     }));
   }
 
+  /**
+   * The email and phone a user has proved they own (by one-time code or invite link), e.g. to
+   * link a candidate login to the profile our team already holds for that person.
+   */
+  async verifiedContact(
+    userId: string,
+  ): Promise<{ fullName: string | null; email: string | null; phone: string | null } | null> {
+    const row = await this.repository.findVerifiedContact(userId);
+    if (!row) return null;
+    return {
+      fullName: row.fullName,
+      email: row.emailVerifiedAt ? row.email : null,
+      phone: row.phoneVerifiedAt ? row.phone : null,
+    };
+  }
+
   /** IDs of the accounts that use an email, e.g. to filter the audit log by actor. */
   idsByEmail(email: string): Promise<string[]> {
     return this.repository.userIdsByEmail(email);

@@ -18,6 +18,11 @@ export const EventSchemas = {
   }),
   /** Content, visibility or assignments changed; consumers re-read the job. */
   'job.updated': z.object({ v: z.literal(1), jobId: z.string() }),
+  'candidate.created': z.object({ v: z.literal(1), candidateId: z.string() }),
+  /** Profile, visibility or documents changed; consumers re-read the candidate. */
+  'candidate.updated': z.object({ v: z.literal(1), candidateId: z.string() }),
+  'resume.uploaded': z.object({ v: z.literal(1), documentId: z.string(), candidateId: z.string() }),
+  'resume.parsed': z.object({ v: z.literal(1), documentId: z.string(), candidateId: z.string() }),
 } as const;
 
 export type EventType = keyof typeof EventSchemas;
@@ -27,6 +32,7 @@ export type EventPayload<T extends EventType> = z.infer<(typeof EventSchemas)[T]
 export const QUEUES = {
   notifications: 'notifications',
   searchIndex: 'search-index',
+  resumeParse: 'resume-parse',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -42,6 +48,11 @@ export const EVENT_ROUTES: Record<EventType, QueueName> = {
   'job.published': QUEUES.searchIndex,
   'job.status_changed': QUEUES.searchIndex,
   'job.updated': QUEUES.searchIndex,
+  'candidate.created': QUEUES.searchIndex,
+  'candidate.updated': QUEUES.searchIndex,
+  'resume.uploaded': QUEUES.resumeParse,
+  // The parse already applied what it found; the index picks up the resume text.
+  'resume.parsed': QUEUES.searchIndex,
 };
 
 /** The BullMQ job data for an outbox event. */

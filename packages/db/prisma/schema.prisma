@@ -124,6 +124,7 @@ model User {
   ledTeams        Team[]          @relation("TeamLead")
   teamMemberships TeamMember[]
   jobAssignments  JobAssignment[]
+  candidate       Candidate?
 
   @@unique([userType, email])
   @@unique([userType, phone])
@@ -339,7 +340,8 @@ model Skill {
   updatedBy String?  @map("updated_by") @db.Char(26)
   version   Int      @default(1)
 
-  jobs JobSkill[]
+  jobs       JobSkill[]
+  candidates CandidateSkill[]
 
   @@unique([slug])
   @@index([isActive, name])
@@ -425,6 +427,8 @@ model Qualification {
   updatedBy String?  @map("updated_by") @db.Char(26)
   version   Int      @default(1)
 
+  educations CandidateEducation[]
+
   @@unique([slug])
   @@index([isActive, name])
   @@map("qualifications")
@@ -451,9 +455,11 @@ model Location {
   updatedBy String?  @map("updated_by") @db.Char(26)
   version   Int      @default(1)
 
-  parent   Location?     @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children Location[]    @relation("LocationTree")
-  jobs     JobLocation[]
+  parent         Location?                    @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children       Location[]                   @relation("LocationTree")
+  jobs           JobLocation[]
+  candidatesHere Candidate[]                  @relation("CandidateCurrentLocation")
+  preferredBy    CandidatePreferredLocation[]
 
   @@unique([slug])
   @@index([kind, isActive, name])
@@ -642,4 +648,227 @@ model JobStatusHistory {
 
   @@index([jobId, id])
   @@map("job_status_history")
+}
+
+// ───────────────────────────── Files (FR-PLT-03) ─────────────────────────────
+
+/// Object-storage metadata. Objects live in a private bucket and are served only through
+/// short-lived signed URLs, and only once the virus scan has passed.
+model StoredFile {
+  id           String    @id @db.Char(26)
+  orgId        String    @map("org_id") @db.Char(26)
+  bucket       String    @db.VarChar(63)
+  key          String    @db.VarChar(500)
+  /// The uploader's file name, shown in the UI and used for downloads.
+  originalName String    @map("original_name") @db.VarChar(255)
+  /// Detected from the file's content, not the browser's claim.
+  mime         String    @db.VarChar(100)
+  size         Int       @db.UnsignedInt
+  /// SHA-256, hex.
+  checksum     String    @db.Char(64)
+  /// pending | clean | infected | skipped (scanning off, never in production) | failed
+  scanStatus   String    @default("pending") @map("scan_status") @db.VarChar(20)
+  scannedAt    DateTime? @map("scanned_at") @db.DateTime(3)
+  /// e.g. candidate_document
+  ownerType    String    @map("owner_type") @db.VarChar(40)
+  ownerId      String?   @map("owner_id") @db.VarChar(40)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy    String?   @map("created_by") @db.Char(26)
+  deletedAt    DateTime? @map("deleted_at") @db.DateTime(3)
+
+  candidateDocument CandidateDocument?
+
+  @@unique([key])
+  @@index([ownerType, ownerId])
+  @@index([checksum])
+  @@map("files")
+}
+
+// ───────────────────────────── Candidates (FR-CAN-02, FR-CAN-03, FR-REC-07) ─────────────────────────────
+// A candidate is a talent profile owned by the agency (org_id = platform org). It exists with or
+// without a login: user_id links the candidate's own account once they sign up or claim it.
+
+model Candidate {
+  id                    String    @id @db.Char(26)
+  orgId                 String    @map("org_id") @db.Char(26)
+  userId                String?   @map("user_id") @db.Char(26)
+  fullName              String?   @map("full_name") @db.VarChar(150)
+  /// Lower-cased; unique per org (dedupe rule 1).
+  email                 String?   @db.VarChar(254)
+  /// E.164; unique per org (dedupe rule 1).
+  phone                 String?   @db.VarChar(20)
+  dob                   DateTime? @db.Date
+  headline              String?   @db.VarChar(200)
+  currentTitle          String?   @map("current_title") @db.VarChar(150)
+  currentCompany        String?   @map("current_company") @db.VarChar(150)
+  totalExpMonths        Int?      @map("total_exp_months") @db.UnsignedSmallInt
+  /// Annual CTC in paise.
+  currentCtcPaise       BigInt?   @map("current_ctc_paise") @db.UnsignedBigInt
+  expectedCtcPaise      BigInt?   @map("expected_ctc_paise") @db.UnsignedBigInt
+  noticeDays            Int?      @map("notice_days") @db.UnsignedSmallInt
+  currentLocationId     BigInt?   @map("current_location_id") @db.UnsignedBigInt
+  /// JSON array of work modes: onsite | hybrid | remote
+  workModes             Json?     @map("work_modes")
+  summary               String?   @db.Text
+  /// self | manual | import
+  source                String    @db.VarChar(20)
+  /// public | recruiters | hidden (FR-CAN-16)
+  visibility            String    @default("recruiters") @db.VarChar(20)
+  /// 0-100 completeness, recomputed on every change.
+  profileScore          Int       @default(0) @map("profile_score") @db.UnsignedTinyInt
+  /// SHA-256 of name + date of birth (dedupe rule 2: a match only flags a possible duplicate).
+  dedupeKey             String?   @map("dedupe_key") @db.Char(64)
+  possibleDuplicateOfId String?   @map("possible_duplicate_of_id") @db.Char(26)
+  lastActiveAt          DateTime? @map("last_active_at") @db.DateTime(3)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  createdBy             String?   @map("created_by") @db.Char(26)
+  updatedBy             String?   @map("updated_by") @db.Char(26)
+  deletedAt             DateTime? @map("deleted_at") @db.DateTime(3)
+  version               Int       @default(1)
+
+  user               User?                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  currentLocation    Location?                    @relation("CandidateCurrentLocation", fields: [currentLocationId], references: [id], onDelete: Restrict)
+  experiences        CandidateExperience[]
+  educations         CandidateEducation[]
+  skills             CandidateSkill[]
+  preferredLocations CandidatePreferredLocation[]
+  documents          CandidateDocument[]
+
+  @@unique([userId])
+  @@unique([orgId, email])
+  @@unique([orgId, phone])
+  @@index([orgId, dedupeKey])
+  @@index([orgId, updatedAt])
+  @@map("candidates")
+}
+
+model CandidateExperience {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  candidateId String    @map("candidate_id") @db.Char(26)
+  position    Int       @db.UnsignedSmallInt
+  title       String    @db.VarChar(150)
+  company     String    @db.VarChar(150)
+  /// First day of the start month.
+  startDate   DateTime? @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  isCurrent   Boolean   @default(false) @map("is_current")
+  description String?   @db.Text
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, position])
+  @@map("candidate_experiences")
+}
+
+model CandidateEducation {
+  id              BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  candidateId     String  @map("candidate_id") @db.Char(26)
+  position        Int     @db.UnsignedSmallInt
+  qualificationId BigInt? @map("qualification_id") @db.UnsignedBigInt
+  degree          String  @db.VarChar(150)
+  institution     String? @db.VarChar(200)
+  specialization  String? @db.VarChar(150)
+  startYear       Int?    @map("start_year") @db.UnsignedSmallInt
+  endYear         Int?    @map("end_year") @db.UnsignedSmallInt
+  grade           String? @db.VarChar(30)
+
+  candidate     Candidate      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  qualification Qualification? @relation(fields: [qualificationId], references: [id], onDelete: Restrict)
+
+  @@index([candidateId, position])
+  @@map("candidate_educations")
+}
+
+model CandidateSkill {
+  candidateId String @map("candidate_id") @db.Char(26)
+  skillId     BigInt @map("skill_id") @db.UnsignedBigInt
+  years       Int?   @db.UnsignedTinyInt
+  position    Int    @default(0) @db.UnsignedSmallInt
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  skill     Skill     @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([candidateId, skillId])
+  @@index([skillId])
+  @@map("candidate_skills")
+}
+
+model CandidatePreferredLocation {
+  candidateId String @map("candidate_id") @db.Char(26)
+  locationId  BigInt @map("location_id") @db.UnsignedBigInt
+  position    Int    @default(0) @db.UnsignedSmallInt
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  location  Location  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@id([candidateId, locationId])
+  @@index([locationId])
+  @@map("candidate_preferred_locations")
+}
+
+/// Resumes and other documents. The parser fills parsed_data; for uploads by our team it also
+/// fills the profile's empty fields, for the candidate's own uploads it waits for them to confirm.
+model CandidateDocument {
+  id          String    @id @db.Char(26)
+  candidateId String    @map("candidate_id") @db.Char(26)
+  fileId      String    @map("file_id") @db.Char(26)
+  /// resume
+  docType     String    @default("resume") @map("doc_type") @db.VarChar(20)
+  isPrimary   Boolean   @default(false) @map("is_primary")
+  /// fill (apply to empty profile fields) | suggest (the candidate confirms)
+  applyMode   String    @map("apply_mode") @db.VarChar(10)
+  /// queued | parsed | failed | rejected
+  parseStatus String    @default("queued") @map("parse_status") @db.VarChar(20)
+  parseError  String?   @map("parse_error") @db.VarChar(500)
+  parsedAt    DateTime? @map("parsed_at") @db.DateTime(3)
+  /// StoredResumeParse in @recruit/contracts.
+  parsedData  Json?     @map("parsed_data")
+  /// Extracted plain text, for search and re-parsing.
+  textContent String?   @map("text_content") @db.MediumText
+  /// SHA-256 of the normalised text; an identical resume reuses an earlier parse.
+  textHash    String?   @map("text_hash") @db.Char(64)
+  reviewedAt  DateTime? @map("reviewed_at") @db.DateTime(3)
+  uploadedBy  String?   @map("uploaded_by") @db.Char(26)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  deletedAt   DateTime? @map("deleted_at") @db.DateTime(3)
+
+  candidate Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@unique([fileId])
+  @@index([candidateId, createdAt])
+  @@index([textHash])
+  @@map("candidate_documents")
+}
+
+// ───────────────────────────── AI (docs/prd.md §6) ─────────────────────────────
+
+/// One row per AI call (or rules fallback), so any result can be traced and costed.
+model AiRun {
+  id            BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  orgId         String?  @map("org_id") @db.Char(26)
+  /// e.g. resume_parse
+  feature       String   @db.VarChar(40)
+  /// anthropic | rules
+  provider      String   @db.VarChar(20)
+  model         String   @db.VarChar(80)
+  promptVersion String   @map("prompt_version") @db.VarChar(40)
+  /// SHA-256 of the exact input sent.
+  inputHash     String   @map("input_hash") @db.Char(64)
+  /// succeeded | failed | invalid_output | refused
+  status        String   @db.VarChar(20)
+  inputTokens   Int      @default(0) @map("input_tokens") @db.UnsignedInt
+  outputTokens  Int      @default(0) @map("output_tokens") @db.UnsignedInt
+  /// Cost in millionths of a US dollar.
+  costMicroUsd  BigInt   @default(0) @map("cost_micro_usd") @db.UnsignedBigInt
+  latencyMs     Int      @default(0) @map("latency_ms") @db.UnsignedInt
+  error         String?  @db.VarChar(1000)
+  entityType    String?  @map("entity_type") @db.VarChar(40)
+  entityId      String?  @map("entity_id") @db.VarChar(40)
+  createdAt     DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([feature, createdAt])
+  @@index([entityType, entityId])
+  @@map("ai_runs")
 }

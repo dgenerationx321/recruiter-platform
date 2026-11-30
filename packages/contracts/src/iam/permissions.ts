@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   'candidates.self.manage': 'Candidate self-service: own profile, applications, consents',
   'candidates.candidate.search': 'Search the full candidate database',
   'candidates.candidate.read': 'View candidate profiles',
+  'candidates.candidate.manage': 'Add and edit candidate profiles and resumes',
   'candidates.candidate.import': 'Bulk-import candidates',
   'candidates.contact.reveal': 'See candidate phone and email',
   // Screening

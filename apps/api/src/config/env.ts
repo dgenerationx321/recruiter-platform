@@ -29,6 +29,12 @@ export const apiEnvSchema = z
     S3_SECRET_KEY: z.string().min(1),
     S3_BUCKET: z.string().min(3),
     S3_FORCE_PATH_STYLE: booleanFlagSchema.default(false),
+    /** Host the browser uses for signed download links, when it differs from S3_ENDPOINT. */
+    S3_PUBLIC_ENDPOINT: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined))
+      .pipe(urlWithProtocol('http', 'https').optional()),
 
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
     APP_ENCRYPTION_KEY: z

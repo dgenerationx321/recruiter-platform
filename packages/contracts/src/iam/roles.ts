@@ -17,6 +17,7 @@ const all = (codes: PermissionCode[], scope: Scope) =>
 const CANDIDATE_DB: PermissionCode[] = [
   'candidates.candidate.search',
   'candidates.candidate.read',
+  'candidates.candidate.manage',
   'candidates.contact.reveal',
 ];
 
