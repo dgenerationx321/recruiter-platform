@@ -4,7 +4,19 @@ import type {
   AuthResult,
   AssigneeOption,
   AssignmentRole,
+  CandidateDocumentItem,
+  CandidateListItem,
   CandidateLoginSettings,
+  CandidateSearchResult,
+  CreateCandidateInput,
+  FileDownload,
+  ImportJobItem,
+  ImportRowItem,
+  InternalCandidateDetail,
+  ListImportRowsQuery,
+  RevealedContact,
+  SearchCandidatesInput,
+  UpdateCandidateInput,
   JobClientOption,
   ClientJobDetail,
   ClientJobListItem,
@@ -59,6 +71,13 @@ import type {
 import { Http, type HttpOptions } from './http';
 
 const NO_REFRESH = { refreshOnUnauthorized: false } as const;
+
+/** One file in the `file` field of a multipart body. */
+function formWith(file: File): FormData {
+  const form = new FormData();
+  form.append('file', file);
+  return form;
+}
 
 /** Job list filters as sent on the wire: `status` is comma-separated, e.g. "live,on_hold". */
 export interface JobsListParams {
@@ -173,6 +192,51 @@ export function createApiClient(options: HttpOptions) {
           http.request<JobClientOption[]>('GET', '/internal/jobs/clients', undefined, { query }),
         assignees: (query: { role: AssignmentRole; q?: string; limit?: number }) =>
           http.request<AssigneeOption[]>('GET', '/internal/jobs/assignees', undefined, { query }),
+      },
+      candidates: {
+        search: (body: SearchCandidatesInput) =>
+          http.request<CandidateSearchResult>('POST', '/internal/candidates/search', body),
+        list: (query: { q?: string; cursor?: string; limit?: number } = {}) =>
+          http.request<Page<CandidateListItem>>('GET', '/internal/candidates', undefined, {
+            query,
+          }),
+        get: (id: string) =>
+          http.request<InternalCandidateDetail>('GET', `/internal/candidates/${id}`),
+        create: (body: CreateCandidateInput) =>
+          http.request<InternalCandidateDetail>('POST', '/internal/candidates', body),
+        update: (id: string, body: UpdateCandidateInput) =>
+          http.request<InternalCandidateDetail>('PATCH', `/internal/candidates/${id}`, body),
+        revealContact: (id: string) =>
+          http.request<RevealedContact>('POST', `/internal/candidates/${id}/reveal-contact`),
+        uploadResume: (id: string, file: File) =>
+          http.request<CandidateDocumentItem>(
+            'POST',
+            `/internal/candidates/${id}/resumes`,
+            formWith(file),
+          ),
+        downloadResume: (id: string, documentId: string) =>
+          http.request<FileDownload>(
+            'GET',
+            `/internal/candidates/${id}/resumes/${documentId}/download`,
+          ),
+      },
+      imports: {
+        start: (file: File) =>
+          http.request<ImportJobItem>('POST', '/internal/candidate-imports', formWith(file)),
+        list: (query: { cursor?: string; limit?: number } = {}) =>
+          http.request<Page<ImportJobItem>>('GET', '/internal/candidate-imports', undefined, {
+            query,
+          }),
+        get: (id: string) =>
+          http.request<ImportJobItem>('GET', `/internal/candidate-imports/${id}`),
+        rows: (id: string, query: Partial<ListImportRowsQuery> = {}) =>
+          http.request<Page<ImportRowItem>>(
+            'GET',
+            `/internal/candidate-imports/${id}/rows`,
+            undefined,
+            { query },
+          ),
+        template: () => http.download('/internal/candidate-imports/template'),
       },
     },
     /** Typeahead for pickers; any signed-in user. */
