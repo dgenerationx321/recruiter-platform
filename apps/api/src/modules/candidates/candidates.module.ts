@@ -8,6 +8,7 @@ import { CandidateImportsController } from './api/candidate-imports.controller';
 import { CandidateProfileController } from './api/candidate-profile.controller';
 import { InternalCandidatesController } from './api/internal-candidates.controller';
 import { CandidateAccess } from './application/candidate-access.service';
+import { CandidateDirectory } from './application/candidate-directory.service';
 import { CandidateInputs } from './application/candidate-inputs.service';
 import { CandidateLoader } from './application/candidate-loader.service';
 import { CandidateViews } from './application/candidate-views.service';
@@ -66,6 +67,8 @@ import { ImportsRepository } from './infra/imports.repository';
     ImportViews,
     StartImportUseCase,
     ReadImportsUseCase,
+    CandidateDirectory,
   ],
+  exports: [CandidateDirectory],
 })
 export class CandidatesModule {}

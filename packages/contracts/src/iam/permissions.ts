@@ -26,6 +26,7 @@ export const PERMISSIONS = {
   'applications.application.create': 'Tag candidates to jobs',
   'applications.application.read': 'View applications and pipelines',
   'applications.application.move': 'Move applications between stages',
+  'applications.application.skip_stage': 'Skip pipeline stages and reopen closed applications',
   // Submissions
   'submissions.submission.create': 'Submit candidates to clients',
   'submissions.submission.read': 'View submitted profiles',

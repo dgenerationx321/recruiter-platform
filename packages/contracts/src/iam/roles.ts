@@ -145,6 +145,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
           'applications.application.create',
           'applications.application.read',
           'applications.application.move',
+          'applications.application.skip_stage',
           'submissions.submission.create',
           'submissions.submission.read',
           'interviews.interview.manage',
