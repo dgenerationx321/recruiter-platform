@@ -7,6 +7,7 @@ import type {
   CandidateDocumentItem,
   CandidateListItem,
   CandidateLoginSettings,
+  CandidateProfile,
   CandidateSearchResult,
   CreateCandidateInput,
   FileDownload,
@@ -14,9 +15,12 @@ import type {
   ImportRowItem,
   InternalCandidateDetail,
   ListImportRowsQuery,
+  ResumeSuggestion,
   RevealedContact,
+  ReviewResumeRequest,
   SearchCandidatesInput,
   UpdateCandidateInput,
+  UpdateCandidateProfileInput,
   JobClientOption,
   ClientJobDetail,
   ClientJobListItem,
@@ -163,6 +167,23 @@ export function createApiClient(options: HttpOptions) {
         http.request<OtpSendResponse>('POST', '/public/auth/otp/send', body, NO_REFRESH),
       verifyCode: (body: OtpVerifyRequest) =>
         http.request<AuthResult>('POST', '/public/auth/otp/verify', body, NO_REFRESH),
+      profile: {
+        get: () => http.request<CandidateProfile>('GET', '/candidate/profile'),
+        update: (body: UpdateCandidateProfileInput) =>
+          http.request<CandidateProfile>('PATCH', '/candidate/profile', body),
+        uploadResume: (file: File) =>
+          http.request<CandidateDocumentItem>('POST', '/candidate/resumes', formWith(file)),
+        suggestion: (documentId: string) =>
+          http.request<ResumeSuggestion>('GET', `/candidate/resumes/${documentId}/suggestion`),
+        review: (documentId: string, body: ReviewResumeRequest) =>
+          http.request<CandidateDocumentItem>(
+            'POST',
+            `/candidate/resumes/${documentId}/review`,
+            body,
+          ),
+        downloadResume: (documentId: string) =>
+          http.request<FileDownload>('GET', `/candidate/resumes/${documentId}/download`),
+      },
     },
     client: {
       users: usersApi(http, '/client/users'),

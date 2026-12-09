@@ -21,29 +21,11 @@ import {
   toast,
 } from '@recruit/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  BriefcaseBusiness,
-  Clock3,
-  Copy,
-  Eye,
-  GraduationCap,
-  IndianRupee,
-  Mail,
-  MapPin,
-  Pencil,
-  Phone,
-  Target,
-} from 'lucide-react';
+import { ArrowLeft, Copy, Eye, Mail, Pencil, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
-import {
-  candidateKey,
-  formatExpMonths,
-  formatLakhs,
-  formatMonth,
-  formatNotice,
-} from '../lib/format';
+import { candidateKey } from '../lib/format';
+import { ProfileFacts, ProfileSections } from './profile-sections';
 import { ResumesCard } from './resumes-card';
 
 /** A recruiter's view of one candidate (FR-REC-07): profile, masked contacts and resumes. */
@@ -118,21 +100,7 @@ export function CandidateDetailView({ id, basePath }: { id: string; basePath: st
 
         <ContactRow candidate={c} />
 
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-          <Fact
-            icon={<BriefcaseBusiness />}
-            label="Experience"
-            value={formatExpMonths(c.totalExpMonths)}
-          />
-          <Fact icon={<IndianRupee />} label="Current CTC" value={formatLakhs(c.currentCtcPaise)} />
-          <Fact icon={<Target />} label="Expected CTC" value={formatLakhs(c.expectedCtcPaise)} />
-          <Fact icon={<Clock3 />} label="Notice" value={formatNotice(c.noticeDays)} />
-          <Fact
-            icon={<MapPin />}
-            label="Location"
-            value={c.currentLocation ? c.currentLocation.name : '—'}
-          />
-        </dl>
+        <ProfileFacts profile={c} />
       </header>
 
       {c.possibleDuplicate ? (
@@ -150,121 +118,17 @@ export function CandidateDetailView({ id, basePath }: { id: string; basePath: st
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="grid min-w-0 gap-6">
-          {c.summary ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Summary</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-[15px] leading-relaxed whitespace-pre-line">{c.summary}</p>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Skills</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {c.skills.length === 0 ? (
-                <Empty>No skills yet.</Empty>
-              ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {c.skills.map((s) => (
-                    <li
-                      key={s.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border bg-subtle px-3 py-1.5 text-sm font-medium"
-                    >
-                      {s.name}
-                      {s.years !== null ? (
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {s.years} yr{s.years === 1 ? '' : 's'}
-                        </span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Work history</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {c.experiences.length === 0 ? (
-                <Empty>No work history yet.</Empty>
-              ) : (
-                <ol className="relative grid gap-5 border-l pl-5">
-                  {c.experiences.map((e) => (
-                    <li key={e.id} className="relative grid gap-0.5">
-                      <span
-                        aria-hidden
-                        className={`absolute top-1.5 -left-[25px] size-2.5 rounded-full border-2 border-card ring-1 ring-border ${e.isCurrent ? 'bg-primary' : 'bg-muted-foreground/40'}`}
-                      />
-                      <p className="font-semibold">{e.title}</p>
-                      <p className="text-sm">{e.company}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {period(e.startMonth, e.endMonth, e.isCurrent)}
-                      </p>
-                      {e.description ? (
-                        <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                          {e.description}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Education</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {c.educations.length === 0 ? (
-                <Empty>No education yet.</Empty>
-              ) : (
-                <ul className="grid gap-4">
-                  {c.educations.map((e) => (
-                    <li key={e.id} className="flex gap-3">
-                      <GraduationCap
-                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                        aria-hidden
-                      />
-                      <div className="grid gap-0.5">
-                        <p className="font-semibold">
-                          {e.degree}
-                          {e.specialization ? `, ${e.specialization}` : ''}
-                        </p>
-                        {e.institution ? <p className="text-sm">{e.institution}</p> : null}
-                        <p className="text-xs text-muted-foreground">
-                          {[
-                            e.startYear && e.endYear
-                              ? `${e.startYear}–${e.endYear}`
-                              : (e.endYear ?? e.startYear),
-                            e.grade,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <ProfileSections profile={c} />
         </div>
 
         <aside className="grid gap-6">
           <ResumesCard
-            candidateId={c.id}
             documents={c.documents}
-            canUpload={c.can.edit}
+            {...(c.can.edit
+              ? { upload: (file: File) => api.internal.candidates.uploadResume(c.id, file) }
+              : {})}
+            download={(documentId) => api.internal.candidates.downloadResume(c.id, documentId)}
+            uploadedMessage="Resume uploaded. Empty profile fields fill in once it has been read."
             onUploaded={refresh}
           />
 
@@ -411,27 +275,6 @@ function ContactValue({
   );
 }
 
-function period(start: string | null, end: string | null, current: boolean): string {
-  const from = formatMonth(start);
-  const to = current ? 'Present' : formatMonth(end);
-  if (!from && !to) return '';
-  return `${from || '?'} – ${to || '?'}`;
-}
-
-function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return (
-    <div className="grid gap-1 bg-card px-4 py-3">
-      <dt className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase [&_svg]:size-3.5">
-        <span aria-hidden>{icon}</span>
-        {label}
-      </dt>
-      <dd className="truncate text-sm font-semibold tabular-nums" title={value}>
-        {value}
-      </dd>
-    </div>
-  );
-}
-
 function Pref({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid gap-0.5">
@@ -439,10 +282,6 @@ function Pref({ label, children }: { label: string; children: ReactNode }) {
       <p>{children}</p>
     </div>
   );
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 function BackLink({ href }: { href: string }) {

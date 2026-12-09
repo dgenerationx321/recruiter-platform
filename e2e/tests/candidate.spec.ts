@@ -27,7 +27,7 @@ test.describe('Candidate sign-in', () => {
     await page.getByLabel('6-digit code').fill(code);
 
     await expect(page).toHaveURL(`${URLS.candidate}/account`);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start with your resume' })).toBeVisible();
     await expect(page.getByText(email)).toBeVisible();
   });
 

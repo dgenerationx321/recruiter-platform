@@ -51,6 +51,7 @@ export function ProfileForm({
   onSubmit,
   onCancel,
   renderError,
+  audience = 'team',
 }: {
   initial?: Parameters<typeof profileDefaults>[0];
   contactMode: ContactMode;
@@ -61,7 +62,10 @@ export function ProfileForm({
   onCancel: () => void;
   /** A richer message for errors the page knows about (e.g. a duplicate, with a link). */
   renderError?: (error: unknown) => ReactNode | null;
+  /** team: our recruiters editing someone's profile. self: the candidate editing their own. */
+  audience?: 'team' | 'self';
 }) {
+  const self = audience === 'self';
   const api = useApiClient();
   const form = useForm<ProfileFormValues>({ defaultValues: profileDefaults(initial) });
   const { register, control, setValue } = form;
@@ -166,7 +170,10 @@ export function ProfileForm({
             className: 'sm:col-span-2',
             placeholder: 'e.g. Java backend engineer, payments',
           })}
-          {field('dob', 'Date of birth', { type: 'date', hint: 'Helps spot duplicate profiles.' })}
+          {field('dob', 'Date of birth', {
+            type: 'date',
+            hint: self ? 'Optional. Not shown to employers.' : 'Helps spot duplicate profiles.',
+          })}
         </div>
       </Section>
 
@@ -282,7 +289,11 @@ export function ProfileForm({
           disabled={skills.fields.length >= CANDIDATE_LIMITS.skills}
           placeholder="Search skills, e.g. Java, Tally, AutoCAD"
           ariaLabel="Add a skill"
-          emptyText="No matching skill. Ask an admin to add it to master data."
+          emptyText={
+            self
+              ? 'No matching skill. Try a shorter or more common name.'
+              : 'No matching skill. Ask an admin to add it to master data.'
+          }
         />
         <FieldError>{err('skills')}</FieldError>
         {skills.fields.length > 0 ? (
@@ -370,7 +381,7 @@ export function ProfileForm({
                   </label>
                   <TextField
                     id={`profile-experiences.${i}.description`}
-                    label="What they did"
+                    label={self ? 'What you did' : 'What they did'}
                     error={err(`experiences.${i}.description`)}
                     className="sm:col-span-2"
                     input={

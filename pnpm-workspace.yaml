@@ -14,3 +14,7 @@ minimumReleaseAgeExclude:
 overrides:
   # GHSA-7589-6fvf-x4pw (ReDoS) in a transitive dependency of the Prisma CLI; patched within 3.x.
   effect: ^3.22.1
+  # GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (command injection on Windows) via eslint and the Prisma CLI.
+  cross-spawn: ^7.1.1
+  # GHSA-2756-j7rr-9464 (zip slip) via exceljs. We only read xlsx from memory, but patch anyway.
+  unzipper: ^0.12.4

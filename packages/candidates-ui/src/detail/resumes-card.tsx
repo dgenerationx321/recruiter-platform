@@ -1,11 +1,10 @@
 'use client';
 
-import { useApiClient } from '@recruit/auth-client/react';
 import { describeError, formatIstDateTime, relativeTime } from '@recruit/auth-ui';
-import type { CandidateDocumentItem, ParseStatus } from '@recruit/contracts';
+import type { CandidateDocumentItem, FileDownload, ParseStatus } from '@recruit/contracts';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, toast } from '@recruit/ui';
 import { Download, FileText, Loader2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { formatBytes } from '../lib/format';
 
 const STATUS: Record<ParseStatus, { label: string; tone: 'neutral' | 'success' | 'danger' }> = {
@@ -16,21 +15,30 @@ const STATUS: Record<ParseStatus, { label: string; tone: 'neutral' | 'success' |
 };
 
 /**
- * The candidate's resumes, newest (primary) first. Uploading here fills the profile's empty
- * fields once the worker has read the file; downloads open a short-lived signed link.
+ * A candidate's resumes, newest (primary) first, for our team and for the candidate. Downloads
+ * open a short-lived signed link. The caller supplies the API calls and what to say after an
+ * upload, since our team's uploads fill the profile and the candidate's wait for review.
  */
 export function ResumesCard({
-  candidateId,
   documents,
-  canUpload,
+  upload: send,
+  download: link,
+  uploadedMessage,
   onUploaded,
+  renderAction,
+  title = 'Resumes',
 }: {
-  candidateId: string;
   documents: CandidateDocumentItem[];
-  canUpload: boolean;
+  /** Omitted when the viewer cannot upload. */
+  upload?: (file: File) => Promise<unknown>;
+  download: (documentId: string) => Promise<FileDownload>;
+  uploadedMessage: string;
   onUploaded: () => void;
+  /** An extra action under a document, e.g. "Review details". */
+  renderAction?: (doc: CandidateDocumentItem) => ReactNode;
+  title?: string;
 }) {
-  const api = useApiClient();
+  const canUpload = Boolean(send);
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -38,8 +46,8 @@ export function ResumesCard({
   async function upload(file: File) {
     setUploading(true);
     try {
-      await api.internal.candidates.uploadResume(candidateId, file);
-      toast.success('Resume uploaded. Empty profile fields fill in once it has been read.');
+      await send?.(file);
+      toast.success(uploadedMessage);
       onUploaded();
     } catch (e) {
       toast.error(describeError(e));
@@ -52,8 +60,8 @@ export function ResumesCard({
   async function download(doc: CandidateDocumentItem) {
     setDownloading(doc.id);
     try {
-      const link = await api.internal.candidates.downloadResume(candidateId, doc.id);
-      window.location.assign(link.url);
+      const { url } = await link(doc.id);
+      window.location.assign(url);
     } catch (e) {
       toast.error(describeError(e));
     } finally {
@@ -64,7 +72,7 @@ export function ResumesCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-base">Resumes</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
         {canUpload ? (
           <>
             <input
@@ -142,6 +150,7 @@ export function ResumesCard({
                   {doc.parseError ? (
                     <p className="text-xs text-muted-foreground">{doc.parseError}</p>
                   ) : null}
+                  {renderAction?.(doc)}
                 </li>
               );
             })}
