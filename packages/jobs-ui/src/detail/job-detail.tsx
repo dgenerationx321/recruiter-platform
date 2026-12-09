@@ -37,6 +37,7 @@ import {
   CalendarClock,
   CircleCheck,
   Clock3,
+  Columns3,
   Copy,
   IndianRupee,
   MapPin,
@@ -73,12 +74,15 @@ export function JobDetailView({
   jobId,
   basePath,
   canPublish = false,
+  pipelineHref,
 }: {
   mode: 'client' | 'internal';
   jobId: string;
   basePath: string;
   /** Approvers can take their own draft live in one step. */
   canPublish?: boolean;
+  /** Our team's link to the job's candidates, when the viewer may see them. */
+  pipelineHref?: string | undefined;
 }) {
   const api = useApiClient();
   const router = useRouter();
@@ -262,6 +266,13 @@ export function JobDetailView({
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {pipelineHref ? (
+              <Button asChild>
+                <Link href={pipelineHref}>
+                  <Columns3 aria-hidden /> Candidates
+                </Link>
+              </Button>
+            ) : null}
             {can.edit ? (
               <Button variant="outline" asChild>
                 <Link href={`${basePath}/${job.id}/edit`}>

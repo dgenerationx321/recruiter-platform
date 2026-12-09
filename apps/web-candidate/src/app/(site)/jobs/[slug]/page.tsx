@@ -5,8 +5,9 @@ import {
   scriptJson,
   WORK_MODE_LABEL,
 } from '@recruit/contracts';
+import { ApplyButton } from '@recruit/applications-ui';
 import { deadlineLabel, formatCtc, formatExperience, JobDescription } from '@recruit/jobs-ui';
-import { BRAND_NAME, Button } from '@recruit/ui';
+import { BRAND_NAME } from '@recruit/ui';
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -47,7 +48,6 @@ export default async function JobPage({ params }: { params: Params }) {
   if (!job) notFound();
   const url = siteUrl(`/jobs/${job.slug}`);
   const deadline = deadlineLabel(job.closesAt);
-  const applyHref = `/jobs/${job.slug}/apply`;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 pb-28 sm:px-6 sm:py-10 lg:pb-10">
@@ -78,9 +78,7 @@ export default async function JobPage({ params }: { params: Params }) {
               {postedLabel(job.postedAt).toLowerCase()}
             </p>
           </div>
-          <Button asChild size="lg" className="hidden sm:inline-flex">
-            <Link href={applyHref}>Apply now</Link>
-          </Button>
+          <ApplyButton jobId={job.id} slug={job.slug} className="hidden sm:inline-flex" />
         </div>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           <Fact icon={<BriefcaseBusiness />} label="Experience">
@@ -181,9 +179,7 @@ export default async function JobPage({ params }: { params: Params }) {
 
       {/* On phones the apply button stays in reach while reading the description. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur sm:hidden">
-        <Button asChild size="lg" className="w-full">
-          <Link href={applyHref}>Apply now</Link>
-        </Button>
+        <ApplyButton jobId={job.id} slug={job.slug} className="w-full" />
       </div>
     </div>
   );

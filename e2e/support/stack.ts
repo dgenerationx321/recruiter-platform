@@ -161,6 +161,8 @@ export async function createLiveJob(options: {
   workMode?: 'onsite' | 'hybrid' | 'remote';
   skillSlug?: string;
   city?: string;
+  /** A recruiter assigned to the job, so it is in their scope. */
+  recruiterId?: string;
 }): Promise<{ id: string; slug: string }> {
   const prismaClient = db();
   const platform = await prismaClient.organization.findFirstOrThrow({
@@ -201,6 +203,9 @@ export async function createLiveJob(options: {
         questions: {
           create: [{ position: 0, prompt: 'Can you join within 30 days?', type: 'yes_no' }],
         },
+        ...(options.recruiterId
+          ? { assignments: { create: { userId: options.recruiterId, role: 'recruiter' } } }
+          : {}),
       },
     }),
     prismaClient.outboxEvent.create({

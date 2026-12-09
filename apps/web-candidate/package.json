@@ -10,6 +10,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@recruit/applications-ui": "workspace:*",
     "@recruit/auth-client": "workspace:*",
     "@recruit/auth-ui": "workspace:*",
     "@recruit/candidates-ui": "workspace:*",

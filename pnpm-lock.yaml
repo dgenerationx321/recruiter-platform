@@ -253,6 +253,9 @@ importers:
 
   apps/web-candidate:
     dependencies:
+      '@recruit/applications-ui':
+        specifier: workspace:*
+        version: link:../../packages/applications-ui
       '@recruit/auth-client':
         specifier: workspace:*
         version: link:../../packages/auth-client
@@ -384,6 +387,9 @@ importers:
       '@recruit/admin-ui':
         specifier: workspace:*
         version: link:../../packages/admin-ui
+      '@recruit/applications-ui':
+        specifier: workspace:*
+        version: link:../../packages/applications-ui
       '@recruit/auth-client':
         specifier: workspace:*
         version: link:../../packages/auth-client
@@ -639,6 +645,58 @@ importers:
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
+      next:
+        specifier: 16.4.6
+        version: 16.4.6(@babel/core@7.29.16(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/applications-ui:
+    dependencies:
+      '@recruit/auth-client':
+        specifier: workspace:*
+        version: link:../auth-client
+      '@recruit/auth-ui':
+        specifier: workspace:*
+        version: link:../auth-ui
+      '@recruit/candidates-ui':
+        specifier: workspace:*
+        version: link:../candidates-ui
+      '@recruit/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@recruit/jobs-ui':
+        specifier: workspace:*
+        version: link:../jobs-ui
+      '@recruit/ui':
+        specifier: workspace:*
+        version: link:../ui
+      lucide-react:
+        specifier: 1.84.0
+        version: 1.84.0(@types/react@19.3.3)(react@19.3.1)
+    devDependencies:
+      '@recruit/config':
+        specifier: workspace:*
+        version: link:../config
+      '@tanstack/react-query':
+        specifier: 5.108.4
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
