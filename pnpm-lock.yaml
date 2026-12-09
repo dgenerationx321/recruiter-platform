@@ -257,6 +257,9 @@ importers:
       '@recruit/auth-ui':
         specifier: workspace:*
         version: link:../../packages/auth-ui
+      '@recruit/candidates-ui':
+        specifier: workspace:*
+        version: link:../../packages/candidates-ui
       '@recruit/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

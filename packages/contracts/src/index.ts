@@ -17,3 +17,4 @@ export * from './jobs/jobs';
 export * from './candidates/candidates';
 export * from './candidates/imports';
 export * from './candidates/search';
+export * from './candidates/suggestion';
