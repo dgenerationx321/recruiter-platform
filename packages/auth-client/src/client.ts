@@ -1,5 +1,10 @@
 import type {
   AcceptInviteRequest,
+  ApplicationScreening,
+  OverrideScoreRequest,
+  ScreeningState,
+  ScreenJobRequest,
+  ScreenJobResult,
   JobRubric,
   JobRubricState,
   UpdateRubricInput,
@@ -287,6 +292,23 @@ export function createApiClient(options: HttpOptions) {
         get: (id: string) => http.request<ApplicationDetail>('GET', `/internal/applications/${id}`),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      screening: {
+        get: (applicationId: string) =>
+          http.request<ScreeningState>('GET', `/internal/applications/${applicationId}/screening`),
+        rerun: (applicationId: string) =>
+          http.request<ScreeningState>(
+            'POST',
+            `/internal/applications/${applicationId}/screening/rerun`,
+          ),
+        override: (applicationId: string, body: OverrideScoreRequest) =>
+          http.request<ApplicationScreening>(
+            'POST',
+            `/internal/applications/${applicationId}/screening/override`,
+            body,
+          ),
+        screenJob: (jobId: string, body: Partial<ScreenJobRequest> = {}) =>
+          http.request<ScreenJobResult>('POST', `/internal/jobs/${jobId}/screen`, body),
       },
       rubric: {
         get: (jobId: string) =>

@@ -6,6 +6,7 @@ import {
   type ApplicationCard as Card,
   type ApplicationStage,
   MANUAL_STAGES,
+  SCORE_BUCKET_LABEL,
   STAGE_DEFINITIONS,
 } from '@recruit/contracts';
 import {
@@ -19,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@recruit/ui';
 import { MoreVertical, TriangleAlert } from 'lucide-react';
+import { BUCKET_TONE } from './screening-section';
 
 /**
  * One application on the board. Draggable onto a manual stage; "Move to…" in its menu does the
@@ -103,6 +105,15 @@ export function ApplicationCard({
         <p className="text-xs text-muted-foreground tabular-nums">{facts.join(' · ')}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-1">
+        {card.score !== null && card.bucket ? (
+          <Badge
+            tone={BUCKET_TONE[card.bucket]}
+            className="text-[11px] tabular-nums"
+            title={SCORE_BUCKET_LABEL[card.bucket]}
+          >
+            AI {card.score}
+          </Badge>
+        ) : null}
         <Badge className="text-[11px]">{APPLICATION_SOURCE_LABEL[card.source]}</Badge>
         {card.knockoutFailed ? (
           <Badge tone="danger" className="text-[11px]" title="Missed a knockout question">

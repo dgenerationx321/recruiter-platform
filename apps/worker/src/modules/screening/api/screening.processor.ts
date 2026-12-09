@@ -3,32 +3,69 @@ import { Logger } from '@nestjs/common';
 import { type OutboxJobData, QUEUES } from '@recruit/contracts';
 import { RequestContext } from '@recruit/server-core';
 import type { Job } from 'bullmq';
+import { AiError } from '../../ai-gateway';
 import { GenerateRubricUseCase, type RubricOutcome } from '../application/generate-rubric.usecase';
+import {
+  ScoreApplicationUseCase,
+  type ScoreOutcome,
+} from '../application/score-application.usecase';
 
-type ScreeningEvent = OutboxJobData<'job.published'> | OutboxJobData<'rubric.requested'>;
+type ScreeningEvent =
+  | OutboxJobData<'job.published'>
+  | OutboxJobData<'rubric.requested'>
+  | OutboxJobData<'application.created'>
+  | OutboxJobData<'screening.requested'>;
 
 /**
- * Consumer for the screening queue: rubrics now, application scoring in phase 6b. Model calls
- * are slow and rate-limited, so concurrency stays low.
+ * Consumer for the screening queue: rubrics from JDs and application scores. Model calls are
+ * slow and rate-limited, so concurrency stays low. A score that cannot be produced after the
+ * last try is marked for a person to review (docs/prd.md §6.3).
  */
 @Processor(QUEUES.screening, { concurrency: 3 })
 export class ScreeningProcessor extends WorkerHost {
   private readonly logger = new Logger(ScreeningProcessor.name);
 
-  constructor(private readonly generateRubric: GenerateRubricUseCase) {
+  constructor(
+    private readonly generateRubric: GenerateRubricUseCase,
+    private readonly scoreApplication: ScoreApplicationUseCase,
+  ) {
     super();
   }
 
-  async process(job: Job<ScreeningEvent>): Promise<RubricOutcome> {
+  async process(job: Job<ScreeningEvent>): Promise<RubricOutcome | ScoreOutcome | 'needs_review'> {
     const requestId = job.data.requestId ?? `job-${job.id ?? 'unknown'}`;
     return RequestContext.run({ requestId }, async () => {
-      const { eventType, payload } = job.data;
-      if (eventType !== 'job.published' && eventType !== 'rubric.requested') {
-        throw new Error(`No handler for ${String(eventType)}`);
+      const data = job.data;
+      switch (data.eventType) {
+        case 'job.published':
+        case 'rubric.requested': {
+          const outcome = await this.generateRubric.execute(data.payload.jobId);
+          this.logger.log({ requestId, jobId: data.payload.jobId, outcome }, 'Rubric processed');
+          return outcome;
+        }
+        case 'application.created':
+        case 'screening.requested': {
+          const { applicationId } = data.payload;
+          try {
+            const outcome = await this.scoreApplication.execute(applicationId);
+            this.logger.log({ requestId, applicationId, outcome }, 'Application screened');
+            return outcome;
+          } catch (error) {
+            const lastTry = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+            if (lastTry || (error instanceof AiError && !error.retryable)) {
+              this.logger.warn({ requestId, applicationId, err: error }, 'Screening gave up');
+              await this.scoreApplication.giveUp(
+                applicationId,
+                error instanceof Error ? error.message : String(error),
+              );
+              return 'needs_review';
+            }
+            throw error;
+          }
+        }
+        default:
+          throw new Error(`No handler for ${String((data as { eventType: string }).eventType)}`);
       }
-      const outcome = await this.generateRubric.execute(payload.jobId);
-      this.logger.log({ requestId, jobId: payload.jobId, outcome }, 'Rubric processed');
-      return outcome;
     });
   }
 }

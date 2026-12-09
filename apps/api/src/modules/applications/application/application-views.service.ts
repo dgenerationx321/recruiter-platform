@@ -146,6 +146,8 @@ export class ApplicationViews {
       stage: row.stage as ApplicationStage,
       status: row.status as ApplicationStatus,
       knockoutFailed: row.knockoutFailed,
+      score: row.aiScore,
+      bucket: row.aiBucket as ApplicationCard['bucket'],
       appliedAt: row.appliedAt.toISOString(),
       lastStageChangeAt: row.lastStageChangeAt.toISOString(),
       version: row.version,

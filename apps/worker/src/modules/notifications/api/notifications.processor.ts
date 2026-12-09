@@ -19,7 +19,11 @@ const AUTH_EVENTS = new Set<string>([
  * Events with no message yet: the communications module will email candidates and recruiters
  * about them. Acknowledged so the outbox drains.
  */
-const PENDING_EVENTS = new Set<string>(['application.created', 'application.stage_changed']);
+const PENDING_EVENTS = new Set<string>([
+  'application.created',
+  'application.stage_changed',
+  'screening.completed',
+]);
 
 function isAuthEvent(data: OutboxJobData): data is OutboxJobData<AuthEvent> {
   return AUTH_EVENTS.has(data.eventType);

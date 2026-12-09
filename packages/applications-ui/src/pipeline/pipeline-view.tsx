@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiClient } from '@recruit/auth-client/react';
+import { useApiClient, useCan } from '@recruit/auth-client/react';
 import { describeError, relativeTime } from '@recruit/auth-ui';
 import {
   APPLICATION_STATUS_LABEL,
@@ -14,7 +14,7 @@ import {
 } from '@recruit/contracts';
 import { Alert, Badge, Button, cn, Select, Skeleton, toast } from '@recruit/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, TriangleAlert, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Lock, Sparkles, TriangleAlert, UserPlus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PIPELINE_KEY, pipelineKey } from '../lib/keys';
@@ -46,6 +46,8 @@ export function PipelineView({
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const canScreen = useCan('screening.ai.run');
+  const [screening, setScreening] = useState(false);
   const summary = useQuery({
     queryKey: [...pipelineKey(jobId), 'summary'],
     queryFn: () => api.internal.applications.pipeline(jobId),
@@ -113,11 +115,36 @@ export function PipelineView({
             {s.statuses.active === 1 ? '' : 's'}
           </p>
         </div>
-        {s.can.tag ? (
-          <Button onClick={() => setAdding(true)} className="self-start">
-            <UserPlus aria-hidden /> Add candidates
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2 self-start">
+          {canScreen ? (
+            <Button
+              variant="outline"
+              loading={screening}
+              onClick={() => {
+                setScreening(true);
+                api.internal.screening
+                  .screenJob(jobId, { scope: 'unscored' })
+                  .then((r) => {
+                    toast.success(
+                      r.queued === 0
+                        ? 'Everyone is already scored'
+                        : `Scoring ${r.queued} application${r.queued === 1 ? '' : 's'}`,
+                    );
+                    setTimeout(refresh, 4_000);
+                  })
+                  .catch((e: unknown) => toast.error(describeError(e)))
+                  .finally(() => setScreening(false));
+              }}
+            >
+              <Sparkles aria-hidden /> Screen unscored
+            </Button>
+          ) : null}
+          {s.can.tag ? (
+            <Button onClick={() => setAdding(true)}>
+              <UserPlus aria-hidden /> Add candidates
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <RubricPanel jobId={jobId} />
@@ -221,7 +248,9 @@ function Board({
   // Manual stages always show; workflow stages once something is in them.
   const columns = summary.stages.filter((st) => st.entry === 'manual' || st.count > 0);
   const byStage = new Map<ApplicationStage, Card[]>();
-  for (const card of cards) byStage.set(card.stage, [...(byStage.get(card.stage) ?? []), card]);
+  // Best-ranked first; unscored after, newest first as listed.
+  const ranked = [...cards].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  for (const card of ranked) byStage.set(card.stage, [...(byStage.get(card.stage) ?? []), card]);
 
   if (cards.length === 0) {
     return (

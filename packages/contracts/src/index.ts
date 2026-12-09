@@ -22,3 +22,4 @@ export * from './candidates/search';
 export * from './candidates/suggestion';
 export * from './applications/applications';
 export * from './screening/rubric';
+export * from './screening/scores';

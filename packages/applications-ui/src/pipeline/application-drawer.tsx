@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { applicationKey, PIPELINE_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
+import { ScreeningSection } from './screening-section';
 
 /** One application: who, where it is, what they answered, what happened, and what can happen next. */
 export function ApplicationDrawer({
@@ -122,6 +123,8 @@ function Detail({
       </section>
 
       <Actions detail={d} />
+
+      <ScreeningSection applicationId={d.id} />
 
       {d.answers.length > 0 ? (
         <section className="grid gap-2">

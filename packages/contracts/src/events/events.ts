@@ -33,6 +33,9 @@ export const EventSchemas = {
   }),
   /** Someone asked for a fresh AI rubric (the job's text changed, or the first one failed). */
   'rubric.requested': z.object({ v: z.literal(1), jobId: z.string() }),
+  /** Score (or score again) one application against the job's locked rubric. */
+  'screening.requested': z.object({ v: z.literal(1), applicationId: z.string() }),
+  'screening.completed': z.object({ v: z.literal(1), applicationId: z.string() }),
   'application.stage_changed': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -77,9 +80,12 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'resume.parsed': [QUEUES.searchIndex],
   'import.requested': [QUEUES.importsExports],
   'rubric.requested': [QUEUES.screening],
+  'screening.requested': [QUEUES.screening],
   // Screening, notifications and reports subscribe as those modules arrive; until then the
   // notifications worker acknowledges them.
-  'application.created': [QUEUES.notifications],
+  // New applications are scored at once (docs/prd.md §6.2 step 2).
+  'application.created': [QUEUES.notifications, QUEUES.screening],
+  'screening.completed': [QUEUES.notifications],
   'application.stage_changed': [QUEUES.notifications],
 };
 

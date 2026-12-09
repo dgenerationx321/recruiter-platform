@@ -8,6 +8,7 @@ import { MastersModule } from '../masters';
 import { CandidateApplicationsController } from './api/candidate-applications.controller';
 import { InternalApplicationsController } from './api/internal-applications.controller';
 import { ApplicationAccess } from './application/application-access.service';
+import { ApplicationDirectory } from './application/application-directory.service';
 import { ApplicationMover } from './application/application-mover.service';
 import { ApplicationViews } from './application/application-views.service';
 import { ApplyUseCase } from './application/apply.usecase';
@@ -42,6 +43,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     TagCandidatesUseCase,
     ReadPipelineUseCase,
     MoveApplicationUseCase,
+    ApplicationDirectory,
   ],
+  exports: [ApplicationDirectory],
 })
 export class ApplicationsModule {}
