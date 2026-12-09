@@ -488,6 +488,7 @@ model ReasonCode {
   jobClosures        Job[]                     @relation("JobCloseReason")
   statusChanges      JobStatusHistory[]
   applicationChanges ApplicationStageHistory[]
+  qcSendBacks        QcReview[]
 
   @@unique([category, slug])
   @@index([category, isActive])
@@ -971,6 +972,8 @@ model Application {
   history   ApplicationStageHistory[]
   answers   ScreeningAnswer[]
   screening AiScreening?
+  calls     ScreeningCall[]
+  qcReviews QcReview[]
 
   @@unique([jobId, candidateId])
   @@index([jobId, status, stage])
@@ -1084,4 +1087,54 @@ model AiScreening {
 
   @@index([jobId, status])
   @@map("ai_screenings")
+}
+
+/// A recruiter's call with the candidate (FR-REC-11): the L1 screening facts as confirmed by phone.
+model ScreeningCall {
+  id                  String   @id @db.Char(26)
+  orgId               String   @map("org_id") @db.Char(26)
+  applicationId       String   @map("application_id") @db.Char(26)
+  recruiterId         String   @map("recruiter_id") @db.Char(26)
+  /// interested | not_interested | no_answer | call_back
+  outcome             String   @db.VarChar(20)
+  currentCtcPaise     BigInt?  @map("current_ctc_paise") @db.UnsignedBigInt
+  expectedCtcPaise    BigInt?  @map("expected_ctc_paise") @db.UnsignedBigInt
+  noticeDays          Int?     @map("notice_days") @db.UnsignedSmallInt
+  reasonForChange     String?  @map("reason_for_change") @db.VarChar(500)
+  /// 1 (poor) to 5 (excellent).
+  communicationRating Int?     @map("communication_rating") @db.UnsignedTinyInt
+  notes               String?  @db.Text
+  calledAt            DateTime @default(now()) @map("called_at") @db.DateTime(3)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, calledAt])
+  @@map("screening_calls")
+}
+
+/// The screener's quality gate before a profile reaches the client (FR-REC-12).
+model QcReview {
+  id            String    @id @db.Char(26)
+  orgId         String    @map("org_id") @db.Char(26)
+  applicationId String    @map("application_id") @db.Char(26)
+  jobId         String    @map("job_id") @db.Char(26)
+  /// pending | passed | sent_back
+  status        String    @default("pending") @db.VarChar(20)
+  note          String?   @db.VarChar(1000)
+  requestedBy   String    @map("requested_by") @db.Char(26)
+  requestedAt   DateTime  @default(now()) @map("requested_at") @db.DateTime(3)
+  /// Partial<Record<QcCheck, boolean>> from @recruit/contracts.
+  checklist     Json?
+  comment       String?   @db.VarChar(1000)
+  reasonCodeId  BigInt?   @map("reason_code_id") @db.UnsignedBigInt
+  screenerId    String?   @map("screener_id") @db.Char(26)
+  decidedAt     DateTime? @map("decided_at") @db.DateTime(3)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reasonCode  ReasonCode? @relation(fields: [reasonCodeId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, requestedAt])
+  @@index([jobId, status])
+  @@index([orgId, status, requestedAt])
+  @@map("qc_reviews")
 }

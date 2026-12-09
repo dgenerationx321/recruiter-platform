@@ -142,3 +142,29 @@ export function allowedActions(state: MachineState, ctx: MachineContext) {
   const stages = MANUAL_STAGES.filter((s) => decide(state, 'move', ctx, s).ok);
   return { actions, stages };
 }
+
+/**
+ * Workflow stages and the stages their owning step may set them from (docs/lld-api.md §11.2).
+ * AI screened is set by the worker from New; the rest by the steps in this API.
+ */
+export const WORKFLOW_ENTRY: Partial<Record<ApplicationStage, readonly ApplicationStage[]>> = {
+  ai_screened: ['new'],
+  consent_pending: ['l1_done'],
+  qc_passed: ['l1_done', 'consent_pending'],
+  submitted: ['qc_passed'],
+};
+
+/** May a workflow step move an active application into `target` now? */
+export function decideWorkflow(state: MachineState, target: ApplicationStage): Decision {
+  if (state.status !== 'active') {
+    return fail('APPLICATION_INVALID_MOVE', 'Only an active application can move on');
+  }
+  const from = WORKFLOW_ENTRY[target];
+  if (!from?.includes(state.stage)) {
+    return fail(
+      'APPLICATION_INVALID_MOVE',
+      `${STAGE_DEFINITIONS[target].name} cannot follow ${STAGE_DEFINITIONS[state.stage].name}`,
+    );
+  }
+  return { ok: true, next: { stage: target, status: 'active' } };
+}

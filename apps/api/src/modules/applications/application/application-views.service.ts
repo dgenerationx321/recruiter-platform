@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type {
   ApplicationCard,
+  CallOutcome,
+  QcCheck,
+  QcStatus,
   ApplicationDetail,
   ApplicationHistoryItem,
   ApplicationSource,
@@ -41,15 +44,20 @@ export class ApplicationViews {
   async detail(
     row: ApplicationDetailRow,
     job: GateJob,
-    rights: MachineRights,
+    rights: MachineRights & { decideQc: boolean },
   ): Promise<ApplicationDetail> {
+    const qc = row.qcReviews[0] ?? null;
     const [cards, people, reasons] = await Promise.all([
       this.candidates.cards([row.candidateId]),
-      this.people.findMany(row.history.flatMap((h) => (h.actorId ? [h.actorId] : []))),
-      this.masters.resolve(
-        'reason-codes',
-        row.history.flatMap((h) => (h.reasonCodeId ? [h.reasonCodeId] : [])),
-      ),
+      this.people.findMany([
+        ...row.history.flatMap((h) => (h.actorId ? [h.actorId] : [])),
+        ...row.calls.map((c) => c.recruiterId),
+        ...(qc ? [qc.requestedBy, ...(qc.screenerId ? [qc.screenerId] : [])] : []),
+      ]),
+      this.masters.resolve('reason-codes', [
+        ...row.history.flatMap((h) => (h.reasonCodeId ? [h.reasonCodeId] : [])),
+        ...(qc?.reasonCodeId ? [qc.reasonCodeId] : []),
+      ]),
     ]);
     const candidate = cards.get(row.candidateId) ?? {
       id: row.candidateId,
@@ -92,7 +100,46 @@ export class ApplicationViews {
         actorType: h.actorType as ApplicationHistoryItem['actorType'],
         at: h.createdAt.toISOString(),
       })),
-      can: allowedActions(state, { rights, jobOpen: job.open }),
+      calls: row.calls.map((c) => ({
+        id: c.id,
+        outcome: c.outcome as CallOutcome,
+        currentCtcPaise: c.currentCtcPaise === null ? null : Number(c.currentCtcPaise),
+        expectedCtcPaise: c.expectedCtcPaise === null ? null : Number(c.expectedCtcPaise),
+        noticeDays: c.noticeDays,
+        reasonForChange: c.reasonForChange,
+        communicationRating: c.communicationRating,
+        notes: c.notes,
+        recruiter: person(c.recruiterId),
+        calledAt: c.calledAt.toISOString(),
+      })),
+      qc: qc
+        ? {
+            id: qc.id,
+            status: qc.status as QcStatus,
+            note: qc.note,
+            requestedBy: person(qc.requestedBy),
+            requestedAt: qc.requestedAt.toISOString(),
+            checklist: (qc.checklist ?? {}) as Partial<Record<QcCheck, boolean>>,
+            comment: qc.comment,
+            reason: (() => {
+              const ref = qc.reasonCodeId ? reasons.get(qc.reasonCodeId.toString()) : undefined;
+              return ref ? { id: ref.id, name: ref.name } : null;
+            })(),
+            screener: person(qc.screenerId),
+            decidedAt: qc.decidedAt?.toISOString() ?? null,
+          }
+        : null,
+      can: {
+        ...allowedActions(state, { rights, jobOpen: job.open }),
+        logCall: rights.move && job.open && state.status === 'active',
+        requestQc:
+          rights.move &&
+          job.open &&
+          state.status === 'active' &&
+          (state.stage === 'l1_done' || state.stage === 'consent_pending') &&
+          qc?.status !== 'pending',
+        decideQc: rights.decideQc && qc?.status === 'pending' && state.status === 'active',
+      },
     };
   }
 

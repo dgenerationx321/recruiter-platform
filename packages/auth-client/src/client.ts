@@ -1,5 +1,8 @@
 import type {
   AcceptInviteRequest,
+  LogCallInput,
+  QcDecisionInput,
+  QcQueueItem,
   ApplicationScreening,
   OverrideScoreRequest,
   ScreeningState,
@@ -290,6 +293,13 @@ export function createApiClient(options: HttpOptions) {
         moveMany: (jobId: string, body: BulkMoveInput) =>
           http.request<BulkMoveResult>('POST', `/internal/jobs/${jobId}/applications/move`, body),
         get: (id: string) => http.request<ApplicationDetail>('GET', `/internal/applications/${id}`),
+        logCall: (id: string, body: LogCallInput) =>
+          http.request<ApplicationDetail>('POST', `/internal/applications/${id}/calls`, body),
+        requestQc: (id: string, note: string | null = null) =>
+          http.request<ApplicationDetail>('POST', `/internal/applications/${id}/qc`, { note }),
+        decideQc: (id: string, body: QcDecisionInput) =>
+          http.request<ApplicationDetail>('POST', `/internal/applications/${id}/qc/decision`, body),
+        qcQueue: () => http.request<QcQueueItem[]>('GET', '/internal/qc-queue'),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
       },

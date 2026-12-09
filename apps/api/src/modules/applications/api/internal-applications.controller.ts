@@ -6,6 +6,13 @@ import {
   BulkMoveRequestSchema,
   type BulkMoveResult,
   type ListApplicationsQuery,
+  type LogCallRequest,
+  LogCallRequestSchema,
+  type QcDecisionRequest,
+  QcDecisionRequestSchema,
+  type QcQueueItem,
+  type RequestQcRequest,
+  RequestQcRequestSchema,
   ListApplicationsQuerySchema,
   type MoveApplicationRequest,
   MoveApplicationRequestSchema,
@@ -19,7 +26,9 @@ import {
 import { ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
 import { MoveApplicationUseCase } from '../application/move-application.usecase';
+import { QcUseCase } from '../application/qc.usecase';
 import { ReadPipelineUseCase } from '../application/read-pipeline.usecase';
+import { ScreeningCallsUseCase } from '../application/screening-calls.usecase';
 import { TagCandidatesUseCase } from '../application/tag-candidates.usecase';
 
 const id = new ZodPipe(UlidSchema);
@@ -31,7 +40,45 @@ export class InternalApplicationsController {
     private readonly tag: TagCandidatesUseCase,
     private readonly read: ReadPipelineUseCase,
     private readonly move: MoveApplicationUseCase,
+    private readonly calls: ScreeningCallsUseCase,
+    private readonly qc: QcUseCase,
   ) {}
+
+  /** FR-REC-11: log a call; an interested, confirmed call can complete L1. */
+  @Post('applications/:id/calls')
+  @RequirePermission('applications.application.move')
+  logCall(
+    @Param('id', id) applicationId: string,
+    @Body(new ZodPipe(LogCallRequestSchema)) body: LogCallRequest,
+  ): Promise<ApplicationDetail> {
+    return this.calls.log(applicationId, body);
+  }
+
+  /** FR-REC-12: send to the screener. */
+  @Post('applications/:id/qc')
+  @RequirePermission('applications.application.move')
+  requestQc(
+    @Param('id', id) applicationId: string,
+    @Body(new ZodPipe(RequestQcRequestSchema)) body: RequestQcRequest,
+  ): Promise<ApplicationDetail> {
+    return this.qc.request(applicationId, body);
+  }
+
+  @Post('applications/:id/qc/decision')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('screening.qc.decide')
+  decideQc(
+    @Param('id', id) applicationId: string,
+    @Body(new ZodPipe(QcDecisionRequestSchema)) body: QcDecisionRequest,
+  ): Promise<ApplicationDetail> {
+    return this.qc.decide(applicationId, body);
+  }
+
+  @Get('qc-queue')
+  @RequirePermission('screening.qc.decide')
+  qcQueue(): Promise<QcQueueItem[]> {
+    return this.qc.queue();
+  }
 
   @Post('jobs/:jobId/applications')
   @RequirePermission('applications.application.create')
