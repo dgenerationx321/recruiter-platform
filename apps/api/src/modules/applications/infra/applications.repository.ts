@@ -6,6 +6,8 @@ import { PrismaService } from '../../../infra/prisma.service';
 const WITH_DETAIL = {
   history: { orderBy: { id: 'asc' } },
   answers: { orderBy: { createdAt: 'asc' } },
+  calls: { orderBy: { calledAt: 'desc' }, take: 20 },
+  qcReviews: { orderBy: { requestedAt: 'desc' }, take: 1 },
 } satisfies Prisma.ApplicationInclude;
 
 export type ApplicationRow = Prisma.ApplicationGetPayload<object>;
@@ -142,6 +144,38 @@ export class ApplicationsRepository {
       },
     });
     return count === 1;
+  }
+
+  addCall(data: Prisma.ScreeningCallUncheckedCreateInput, db: DbClient) {
+    return db.screeningCall.create({ data });
+  }
+
+  pendingQc(applicationId: string, db: DbClient = this.db) {
+    return db.qcReview.findFirst({ where: { applicationId, status: 'pending' } });
+  }
+
+  addQc(data: Prisma.QcReviewUncheckedCreateInput, db: DbClient) {
+    return db.qcReview.create({ data });
+  }
+
+  /** Decides a pending review; false when someone else decided it first. */
+  async decideQc(
+    id: string,
+    data: Prisma.QcReviewUncheckedUpdateManyInput,
+    db: DbClient,
+  ): Promise<boolean> {
+    const { count } = await db.qcReview.updateMany({ where: { id, status: 'pending' }, data });
+    return count === 1;
+  }
+
+  /** Reviews waiting for a screener, oldest first. */
+  qcQueue(orgId: string, limit: number) {
+    return this.db.qcReview.findMany({
+      where: { orgId, status: 'pending' },
+      include: { application: true },
+      orderBy: { requestedAt: 'asc' },
+      take: limit,
+    });
   }
 
   addHistory(entry: HistoryWrite, db: DbClient) {

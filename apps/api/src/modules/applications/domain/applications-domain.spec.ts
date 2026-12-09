@@ -1,6 +1,12 @@
 import { candidateLabel, candidateTimeline } from './candidate-view';
 import { checkAnswers, type QuestionRule } from './screening-answers';
-import { allowedActions, decide, type MachineContext, skippedStages } from './stage-machine';
+import {
+  allowedActions,
+  decide,
+  decideWorkflow,
+  type MachineContext,
+  skippedStages,
+} from './stage-machine';
 
 const recruiter: MachineContext = { rights: { move: true, skip: false }, jobOpen: true };
 const lead: MachineContext = { rights: { move: true, skip: true }, jobOpen: true };
@@ -82,6 +88,20 @@ describe('stage machine', () => {
       actions: ['reopen'],
       stages: [],
     });
+  });
+});
+
+describe('workflow stages', () => {
+  it('lets each step set its stage only from where it may follow', () => {
+    expect(decideWorkflow(active('l1_done'), 'qc_passed')).toEqual({
+      ok: true,
+      next: { stage: 'qc_passed', status: 'active' },
+    });
+    expect(decideWorkflow(active('shortlisted'), 'qc_passed')).toMatchObject({ ok: false });
+    expect(decideWorkflow({ stage: 'l1_done', status: 'on_hold' }, 'qc_passed')).toMatchObject({
+      ok: false,
+    });
+    expect(decideWorkflow(active('qc_passed'), 'submitted')).toMatchObject({ ok: true });
   });
 });
 

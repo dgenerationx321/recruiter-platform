@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { EmploymentType, WorkMode } from '../jobs/jobs';
 import type { PersonRef } from '../organizations/organizations';
 import type { ScoreBucket } from '../screening/scores';
+import type { QcReviewItem, ScreeningCallItem } from './qc';
 
 // ── Pipeline (docs/prd.md §4.2, docs/lld-api.md §11.2) ──
 
@@ -347,7 +348,15 @@ export interface ApplicationDetail extends ApplicationCard {
   job: { id: string; title: string; clientName: string };
   answers: ScreeningAnswerItem[];
   history: ApplicationHistoryItem[];
-  can: ApplicationPermissions;
+  /** L1 screening calls, newest first (FR-REC-11). */
+  calls: ScreeningCallItem[];
+  /** The latest QC review, if any (FR-REC-12). */
+  qc: QcReviewItem | null;
+  can: ApplicationPermissions & {
+    logCall: boolean;
+    requestQc: boolean;
+    decideQc: boolean;
+  };
 }
 
 export interface PipelineSummary {

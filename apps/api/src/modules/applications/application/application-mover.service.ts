@@ -10,7 +10,8 @@ import { AuditService } from '../../activity-audit';
 import type { GateJob } from '../../jobs';
 import { MasterRefs } from '../../masters';
 import { ApplicationErrors } from '../domain/application-errors';
-import { decide, type MachineRights } from '../domain/stage-machine';
+import { decide, decideWorkflow, type MachineRights } from '../domain/stage-machine';
+import type { DbClient } from '@recruit/db';
 import { type ApplicationRow, ApplicationsRepository } from '../infra/applications.repository';
 
 export interface MoveInput {
@@ -86,6 +87,50 @@ export class ApplicationMover {
         aggregateId: app.id,
         payload: { v: 1, applicationId: app.id, from, to },
       });
+    });
+  }
+
+  /**
+   * A workflow step (QC, consent, submission) moves the application into the stage it owns,
+   * inside the step's own transaction. The stage machine checks where it may come from.
+   */
+  async advance(
+    app: ApplicationRow,
+    target: ApplicationStage,
+    actor: { userId: string; type: 'internal' | 'client' | 'candidate' },
+    extra: { note?: string | null; reasonCodeId?: bigint | null },
+    tx: DbClient,
+  ): Promise<void> {
+    const from = { stage: app.stage as ApplicationStage, status: app.status as ApplicationStatus };
+    const decision = decideWorkflow(from, target);
+    if (!decision.ok) throw ApplicationErrors.machine(decision.code, decision.message);
+    const ok = await this.repository.moveIfVersion(
+      app.id,
+      app.version,
+      decision.next,
+      actor.userId,
+      tx,
+    );
+    if (!ok) throw ApplicationErrors.versionConflict();
+    await this.repository.addHistory(
+      {
+        applicationId: app.id,
+        fromStage: from.stage,
+        toStage: decision.next.stage,
+        fromStatus: from.status,
+        toStatus: decision.next.status,
+        reasonCodeId: extra.reasonCodeId ?? null,
+        note: extra.note ?? null,
+        actorId: actor.userId,
+        actorType: actor.type,
+      },
+      tx,
+    );
+    await this.outbox.enqueue(tx, {
+      type: 'application.stage_changed',
+      aggregateType: 'application',
+      aggregateId: app.id,
+      payload: { v: 1, applicationId: app.id, from, to: decision.next },
     });
   }
 

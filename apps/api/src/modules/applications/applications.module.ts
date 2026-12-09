@@ -14,7 +14,9 @@ import { ApplicationViews } from './application/application-views.service';
 import { ApplyUseCase } from './application/apply.usecase';
 import { MoveApplicationUseCase } from './application/move-application.usecase';
 import { MyApplicationsUseCase } from './application/my-applications.usecase';
+import { QcUseCase } from './application/qc.usecase';
 import { ReadPipelineUseCase } from './application/read-pipeline.usecase';
+import { ScreeningCallsUseCase } from './application/screening-calls.usecase';
 import { TagCandidatesUseCase } from './application/tag-candidates.usecase';
 import { ApplicationsRepository } from './infra/applications.repository';
 
@@ -44,6 +46,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     ReadPipelineUseCase,
     MoveApplicationUseCase,
     ApplicationDirectory,
+    ScreeningCallsUseCase,
+    QcUseCase,
   ],
   exports: [ApplicationDirectory],
 })

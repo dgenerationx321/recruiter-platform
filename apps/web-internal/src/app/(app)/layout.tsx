@@ -16,6 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   ].some(Boolean);
   const canSeeJobs = useCan('jobs.job.read');
   const canSeeCandidates = useCan('candidates.candidate.search');
+  const canQc = useCan('screening.qc.decide');
   return (
     <div className="min-h-dvh">
       <AppHeader
@@ -26,6 +27,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           { href: '/', label: 'Home' },
           { href: '/jobs', label: 'Jobs', visible: canSeeJobs },
           { href: '/candidates', label: 'Candidates', visible: canSeeCandidates },
+          { href: '/qc', label: 'QC queue', visible: canQc },
           { href: '/admin', label: 'Admin', visible: canAdmin },
         ]}
       />

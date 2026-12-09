@@ -35,15 +35,18 @@ export function PipelineView({
   jobId,
   jobPath,
   candidatesPath,
+  initialOpen = null,
 }: {
   jobId: string;
   jobPath: string;
   candidatesPath: string;
+  /** An application to open on arrival, e.g. from the QC queue. */
+  initialOpen?: string | null;
 }) {
   const api = useApiClient();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<ApplicationStatus>('active');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpen);
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const canScreen = useCan('screening.ai.run');
