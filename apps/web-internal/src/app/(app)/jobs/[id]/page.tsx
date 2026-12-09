@@ -7,5 +7,14 @@ import { useParams } from 'next/navigation';
 export default function JobPage() {
   const { id } = useParams<{ id: string }>();
   const canPublish = useCan('jobs.job.approve');
-  return <JobDetailView mode="internal" jobId={id} basePath="/jobs" canPublish={canPublish} />;
+  const canSeeCandidates = useCan('applications.application.read');
+  return (
+    <JobDetailView
+      mode="internal"
+      jobId={id}
+      basePath="/jobs"
+      canPublish={canPublish}
+      pipelineHref={canSeeCandidates ? `/jobs/${id}/pipeline` : undefined}
+    />
+  );
 }

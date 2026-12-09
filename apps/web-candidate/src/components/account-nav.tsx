@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 
 const LINKS = [
   { href: '/account', label: 'Profile' },
+  { href: '/account/applications', label: 'Applications' },
   { href: '/account/security', label: 'Sign-in and security' },
 ];
 
@@ -18,7 +19,7 @@ export function AccountNav() {
         {LINKS.map((link) => {
           const active =
             link.href === '/account'
-              ? !pathname.startsWith('/account/security')
+              ? !LINKS.some((l) => l.href !== '/account' && pathname.startsWith(l.href))
               : pathname.startsWith(link.href);
           return (
             <li key={link.href}>

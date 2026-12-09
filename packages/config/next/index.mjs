@@ -53,6 +53,7 @@ export function createNextConfig({ appDir }) {
       '@recruit/admin-ui',
       '@recruit/jobs-ui',
       '@recruit/candidates-ui',
+      '@recruit/applications-ui',
     ],
     env: publicEnvFromWorkspace(workspaceRoot),
     async headers() {
