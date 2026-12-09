@@ -6,6 +6,7 @@ import { IamModule } from '../iam';
 import { JobsModule } from '../jobs';
 import { MastersModule } from '../masters';
 import { CandidateApplicationsController } from './api/candidate-applications.controller';
+import { ClientSubmissionsController } from './api/client-submissions.controller';
 import { InternalApplicationsController } from './api/internal-applications.controller';
 import { ApplicationAccess } from './application/application-access.service';
 import { ApplicationDirectory } from './application/application-directory.service';
@@ -13,6 +14,7 @@ import { ApplicationMover } from './application/application-mover.service';
 import { ApplicationViews } from './application/application-views.service';
 import { ApplyUseCase } from './application/apply.usecase';
 import { MoveApplicationUseCase } from './application/move-application.usecase';
+import { ClientSubmissionsUseCase } from './application/client-submissions.usecase';
 import { ConsentsUseCase } from './application/consents.usecase';
 import { MyApplicationsUseCase } from './application/my-applications.usecase';
 import { SubmitApplicationUseCase } from './application/submit-application.usecase';
@@ -36,7 +38,11 @@ import { ApplicationsRepository } from './infra/applications.repository';
     JobsModule,
     CandidatesModule,
   ],
-  controllers: [CandidateApplicationsController, InternalApplicationsController],
+  controllers: [
+    CandidateApplicationsController,
+    InternalApplicationsController,
+    ClientSubmissionsController,
+  ],
   providers: [
     ApplicationsRepository,
     ApplicationAccess,
@@ -52,6 +58,7 @@ import { ApplicationsRepository } from './infra/applications.repository';
     QcUseCase,
     ConsentsUseCase,
     SubmitApplicationUseCase,
+    ClientSubmissionsUseCase,
   ],
   exports: [ApplicationDirectory],
 })

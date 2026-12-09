@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@recruit/admin-ui": "workspace:*",
+    "@recruit/applications-ui": "workspace:*",
     "@recruit/auth-client": "workspace:*",
     "@recruit/auth-ui": "workspace:*",
+    "@recruit/candidates-ui": "workspace:*",
     "@recruit/contracts": "workspace:*",
     "@recruit/jobs-ui": "workspace:*",
     "@recruit/ui": "workspace:*",

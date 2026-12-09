@@ -78,3 +78,92 @@ export interface SubmitReadiness {
   ready: boolean;
   blockers: string[];
 }
+
+// ── The client's review (FR-CLI-06, FR-CLI-07, docs/lld-api.md §11.3) ──
+
+export const CLIENT_DECISIONS = ['shortlist', 'reject', 'hold', 'request_info'] as const;
+export type ClientDecision = (typeof CLIENT_DECISIONS)[number];
+
+/** Which decisions each client status allows (docs/lld-api.md §11.3). */
+export const CLIENT_DECISION_FROM: Record<ClientSubmissionStatus, readonly ClientDecision[]> = {
+  pending: ['shortlist', 'reject', 'hold', 'request_info'],
+  info_requested: ['shortlist', 'reject', 'hold'],
+  on_hold: ['shortlist', 'reject'],
+  shortlisted: ['reject'],
+  rejected: [],
+};
+
+export const CLIENT_DECISION_RESULT: Record<ClientDecision, ClientSubmissionStatus> = {
+  shortlist: 'shortlisted',
+  reject: 'rejected',
+  hold: 'on_hold',
+  request_info: 'info_requested',
+};
+
+export const ClientDecisionRequestSchema = z
+  .object({
+    decision: z.enum(CLIENT_DECISIONS),
+    /** A client_rejection reason, required to reject. */
+    reasonId: z
+      .string()
+      .regex(/^[1-9]\d{0,18}$/)
+      .optional(),
+    feedback: z.string().trim().max(2_000).nullable().default(null),
+    version: z.number().int().positive(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.decision === 'reject' && !d.reasonId) {
+      ctx.addIssue({ code: 'custom', path: ['reasonId'], message: 'Choose a reason' });
+    }
+    if (d.decision === 'request_info' && (!d.feedback || d.feedback.length < 5)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['feedback'],
+        message: 'Say what you would like to know',
+      });
+    }
+  });
+export type ClientDecisionRequest = z.output<typeof ClientDecisionRequestSchema>;
+export type ClientDecisionInput = z.input<typeof ClientDecisionRequestSchema>;
+
+/** A submitted candidate as the client sees them: no contact details until shortlisted. */
+export interface ClientSubmissionItem {
+  id: string;
+  jobId: string;
+  candidate: {
+    fullName: string | null;
+    headline: string | null;
+    currentTitle: string | null;
+    currentCompany: string | null;
+    totalExpMonths: number | null;
+    location: string | null;
+    skills: string[];
+  };
+  /** As confirmed on our L1 call, else as the candidate stated. */
+  currentCtcPaise: number | null;
+  expectedCtcPaise: number | null;
+  noticeDays: number | null;
+  summary: string;
+  keyPoints: string[];
+  /** Our AI fit summary and bucket; clients never see criterion scores (docs/prd.md §6.3). */
+  aiFit: { bucket: 'strong' | 'possible' | 'weak'; summary: string | null } | null;
+  status: ClientSubmissionStatus;
+  feedback: string | null;
+  submittedAt: string;
+  decidedAt: string | null;
+  version: number;
+}
+
+export interface ClientSubmissionDetail extends ClientSubmissionItem {
+  experiences: {
+    title: string;
+    company: string;
+    startMonth: string | null;
+    endMonth: string | null;
+    isCurrent: boolean;
+  }[];
+  educations: { degree: string; institution: string | null; endYear: number | null }[];
+  /** Revealed only once shortlisted; every reveal is logged. */
+  contact: { email: string | null; phone: string | null } | null;
+  can: { decide: ClientDecision[] };
+}

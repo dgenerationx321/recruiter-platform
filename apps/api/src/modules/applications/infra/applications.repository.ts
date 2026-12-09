@@ -238,6 +238,38 @@ export class ApplicationsRepository {
     return db.candidateOwnership.create({ data });
   }
 
+  /** A client's submissions, newest first, with what the client view needs. */
+  clientSubmissions(orgId: string, clientOrgId: string, where: { jobId?: string; id?: string }) {
+    return this.db.submission.findMany({
+      where: { orgId, clientOrgId, ...where },
+      include: {
+        application: {
+          include: {
+            calls: { where: { outcome: 'interested' }, orderBy: { calledAt: 'desc' }, take: 1 },
+            // Read-only: the AI summary the client is allowed to see (docs/prd.md §6.3).
+            screening: { select: { summary: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  /** Records the client's decision; false when it changed since `version` was read. */
+  async decideSubmission(
+    id: string,
+    version: number,
+    data: Prisma.SubmissionUncheckedUpdateManyInput,
+    db: DbClient,
+  ): Promise<boolean> {
+    const { count } = await db.submission.updateMany({
+      where: { id, version },
+      data: { ...data, version: { increment: 1 } },
+    });
+    return count === 1;
+  }
+
   addHistory(entry: HistoryWrite, db: DbClient) {
     return db.applicationStageHistory.create({
       data: {
