@@ -16,7 +16,7 @@
     "@recruit/auth-ui": "workspace:*",
     "@recruit/contracts": "workspace:*",
     "@recruit/ui": "workspace:*",
-    "@tiptap/pm": "3.33.1",
+    "@tiptap/pm": "3.35.0",
     "@tiptap/react": "3.33.1",
     "@tiptap/starter-kit": "3.33.1",
     "lucide-react": "1.84.0",
