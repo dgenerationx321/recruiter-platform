@@ -1,5 +1,7 @@
 import type {
   AcceptInviteRequest,
+  ConsentResponse,
+  SubmitApplicationRequest,
   LogCallInput,
   QcDecisionInput,
   QcQueueItem,
@@ -212,6 +214,8 @@ export function createApiClient(options: HttpOptions) {
         apply: (jobId: string, body: ApplyInput) =>
           http.request<MyApplication>('POST', `/candidate/jobs/${jobId}/apply`, body),
         list: () => http.request<MyApplication[]>('GET', '/candidate/applications'),
+        respondConsent: (consentId: string, body: ConsentResponse) =>
+          http.request<MyApplication>('POST', `/candidate/consents/${consentId}`, body),
         withdraw: (id: string, body: WithdrawApplicationRequest) =>
           http.request<MyApplication>('POST', `/candidate/applications/${id}/withdraw`, body),
       },
@@ -300,6 +304,10 @@ export function createApiClient(options: HttpOptions) {
         decideQc: (id: string, body: QcDecisionInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/qc/decision`, body),
         qcQueue: () => http.request<QcQueueItem[]>('GET', '/internal/qc-queue'),
+        requestConsent: (id: string) =>
+          http.request<ApplicationDetail>('POST', `/internal/applications/${id}/consent`),
+        submit: (id: string, body: SubmitApplicationRequest) =>
+          http.request<ApplicationDetail>('POST', `/internal/applications/${id}/submit`, body),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
       },

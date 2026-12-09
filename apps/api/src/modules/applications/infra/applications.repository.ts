@@ -8,6 +8,8 @@ const WITH_DETAIL = {
   answers: { orderBy: { createdAt: 'asc' } },
   calls: { orderBy: { calledAt: 'desc' }, take: 20 },
   qcReviews: { orderBy: { requestedAt: 'desc' }, take: 1 },
+  consents: { orderBy: { requestedAt: 'desc' }, take: 1 },
+  submission: true,
 } satisfies Prisma.ApplicationInclude;
 
 export type ApplicationRow = Prisma.ApplicationGetPayload<object>;
@@ -111,7 +113,10 @@ export class ApplicationsRepository {
   listForCandidate(orgId: string, candidateId: string) {
     return this.db.application.findMany({
       where: { orgId, candidateId },
-      include: { history: { orderBy: { id: 'asc' } } },
+      include: {
+        history: { orderBy: { id: 'asc' } },
+        consents: { orderBy: { requestedAt: 'desc' }, take: 1 },
+      },
       orderBy: { appliedAt: 'desc' },
       take: 200,
     });
@@ -176,6 +181,61 @@ export class ApplicationsRepository {
       orderBy: { requestedAt: 'asc' },
       take: limit,
     });
+  }
+
+  latestConsent(applicationId: string, db: DbClient = this.db) {
+    return db.consent.findFirst({ where: { applicationId }, orderBy: { requestedAt: 'desc' } });
+  }
+
+  findConsent(orgId: string, id: string) {
+    return this.db.consent.findFirst({ where: { id, orgId }, include: { application: true } });
+  }
+
+  addConsent(data: Prisma.ConsentUncheckedCreateInput, db: DbClient) {
+    return db.consent.create({ data });
+  }
+
+  /** Records the candidate's answer; false when it was already answered. */
+  async answerConsent(id: string, status: 'accepted' | 'declined', db: DbClient) {
+    const { count } = await db.consent.updateMany({
+      where: { id, status: 'pending' },
+      data: { status, respondedAt: new Date() },
+    });
+    return count === 1;
+  }
+
+  /** Who owns the candidate for this client now, if anyone. */
+  activeOwnership(candidateId: string, clientOrgId: string, now: Date, db: DbClient = this.db) {
+    return db.candidateOwnership.findFirst({
+      where: { candidateId, clientOrgId, expiresAt: { gt: now } },
+      orderBy: { expiresAt: 'desc' },
+    });
+  }
+
+  /** A submission of the candidate to the client since `since`, other than this application's. */
+  recentSubmission(
+    candidateId: string,
+    clientOrgId: string,
+    since: Date,
+    applicationId: string,
+    db: DbClient = this.db,
+  ) {
+    return db.submission.findFirst({
+      where: {
+        candidateId,
+        clientOrgId,
+        createdAt: { gte: since },
+        applicationId: { not: applicationId },
+      },
+    });
+  }
+
+  addSubmission(data: Prisma.SubmissionUncheckedCreateInput, db: DbClient) {
+    return db.submission.create({ data });
+  }
+
+  addOwnership(data: Prisma.CandidateOwnershipUncheckedCreateInput, db: DbClient) {
+    return db.candidateOwnership.create({ data });
   }
 
   addHistory(entry: HistoryWrite, db: DbClient) {

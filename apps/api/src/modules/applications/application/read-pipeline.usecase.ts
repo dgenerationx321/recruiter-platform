@@ -4,13 +4,18 @@ import {
   APPLICATION_STATUSES,
   type ApplicationCard,
   type ApplicationDetail,
+  type ApplicationStage,
   type ApplicationStatus,
+  type ConsentStatus,
+  OWNERSHIP_DAYS,
+  type SubmitReadiness,
   type ListApplicationsQuery,
   type Page,
   type PipelineSummary,
   STAGE_DEFINITIONS,
 } from '@recruit/contracts';
-import { JobGate } from '../../jobs';
+import { type GateJob, JobGate } from '../../jobs';
+import { submitBlockers } from '../domain/submit-rules';
 import { ApplicationErrors } from '../domain/application-errors';
 import { ApplicationsRepository } from '../infra/applications.repository';
 import { ApplicationAccess } from './application-access.service';
@@ -64,7 +69,7 @@ export class ReadPipelineUseCase {
   }
 
   async detail(id: string): Promise<ApplicationDetail> {
-    this.access.actor('internal');
+    const actor = this.access.actor('internal');
     const orgId = await this.access.tenantId();
     const row = await this.repository.findDetail(orgId, id);
     if (!row) throw ApplicationErrors.notFound();
@@ -73,6 +78,48 @@ export class ReadPipelineUseCase {
       .catch(() => {
         throw ApplicationErrors.notFound();
       });
-    return this.views.detail(row, job, await this.access.rights(job));
+    const rights = await this.access.rights(job);
+    return this.views.detail(
+      row,
+      job,
+      rights,
+      rights.submit ? await this.readiness(row, job, actor.userId) : null,
+    );
+  }
+
+  /** Whether the application can go to the client now (FR-REC-13), and if not, why. */
+  async readiness(
+    row: {
+      id: string;
+      candidateId: string;
+      clientOrgId: string;
+      stage: string;
+      status: string;
+      ownerRecruiterId: string | null;
+    },
+    job: GateJob,
+    actorId: string,
+  ): Promise<SubmitReadiness> {
+    const now = new Date();
+    const [consent, ownership, recent] = await Promise.all([
+      this.repository.latestConsent(row.id),
+      this.repository.activeOwnership(row.candidateId, row.clientOrgId, now),
+      this.repository.recentSubmission(
+        row.candidateId,
+        row.clientOrgId,
+        new Date(now.getTime() - OWNERSHIP_DAYS * 86_400_000),
+        row.id,
+      ),
+    ]);
+    const owner = row.ownerRecruiterId ?? actorId;
+    const blockers = submitBlockers({
+      stage: row.stage as ApplicationStage,
+      status: row.status as ApplicationStatus,
+      jobOpen: job.open,
+      consent: (consent?.status as ConsentStatus | undefined) ?? null,
+      ownedByOther: ownership !== null && ownership.recruiterId !== owner,
+      recentlySubmitted: recent !== null,
+    });
+    return { ready: blockers.length === 0, blockers };
   }
 }

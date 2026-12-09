@@ -36,6 +36,10 @@ export const EventSchemas = {
   /** Score (or score again) one application against the job's locked rubric. */
   'screening.requested': z.object({ v: z.literal(1), applicationId: z.string() }),
   'screening.completed': z.object({ v: z.literal(1), applicationId: z.string() }),
+  /** Ask the candidate to approve sharing with the client (email arrives with communications). */
+  'consent.requested': z.object({ v: z.literal(1), consentId: z.string() }),
+  'consent.responded': z.object({ v: z.literal(1), consentId: z.string(), status: z.string() }),
+  'submission.created': z.object({ v: z.literal(1), submissionId: z.string() }),
   'application.stage_changed': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -86,6 +90,9 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   // New applications are scored at once (docs/prd.md §6.2 step 2).
   'application.created': [QUEUES.notifications, QUEUES.screening],
   'screening.completed': [QUEUES.notifications],
+  'consent.requested': [QUEUES.notifications],
+  'consent.responded': [QUEUES.notifications],
+  'submission.created': [QUEUES.notifications],
   'application.stage_changed': [QUEUES.notifications],
 };
 

@@ -1,0 +1,80 @@
+import { z } from 'zod';
+import type { PersonRef } from '../organizations/organizations';
+
+// ── Consent to share with a client (FR-CAN-08, DPDP) ──
+
+export const CONSENT_STATUSES = ['pending', 'accepted', 'declined'] as const;
+export type ConsentStatus = (typeof CONSENT_STATUSES)[number];
+
+/** Bump when the wording the candidate agrees to changes; each consent records the version. */
+export const CONSENT_NOTICE_VERSION = 'share-with-client@1';
+
+export function consentNotice(company: string, jobTitle: string): string {
+  return `We would like to share your profile and resume with ${company} for the ${jobTitle} role. They will see your work history, skills, education, current and expected pay and notice period. Your phone number and email stay hidden until they shortlist you.`;
+}
+
+export const ConsentResponseSchema = z.object({ decision: z.enum(['accept', 'decline']) });
+export type ConsentResponse = z.output<typeof ConsentResponseSchema>;
+
+export interface ConsentItem {
+  id: string;
+  status: ConsentStatus;
+  /** The client's real name: consent has to say who will see the profile. */
+  company: string;
+  notice: string;
+  requestedAt: string;
+  respondedAt: string | null;
+}
+
+// ── Submission to the client (FR-REC-13) ──
+
+/** How long a submission makes the recruiter the candidate's owner for that client. */
+export const OWNERSHIP_DAYS = 90;
+
+export const SUBMISSION_LIMITS = { summaryChars: 1_200, keyPoints: 6, keyPointChars: 200 } as const;
+
+export const SubmitApplicationRequestSchema = z.object({
+  summary: z
+    .string()
+    .trim()
+    .min(30, 'Write a few sentences on why this candidate fits')
+    .max(SUBMISSION_LIMITS.summaryChars),
+  keyPoints: z
+    .array(z.string().trim().min(3).max(SUBMISSION_LIMITS.keyPointChars))
+    .min(1, 'Add at least one key fit point')
+    .max(SUBMISSION_LIMITS.keyPoints),
+});
+export type SubmitApplicationRequest = z.output<typeof SubmitApplicationRequestSchema>;
+
+export const CLIENT_SUBMISSION_STATUSES = [
+  'pending',
+  'shortlisted',
+  'rejected',
+  'on_hold',
+  'info_requested',
+] as const;
+export type ClientSubmissionStatus = (typeof CLIENT_SUBMISSION_STATUSES)[number];
+export const CLIENT_SUBMISSION_STATUS_LABEL: Record<ClientSubmissionStatus, string> = {
+  pending: 'Pending review',
+  shortlisted: 'Shortlisted',
+  rejected: 'Rejected',
+  on_hold: 'On hold',
+  info_requested: 'Info requested',
+};
+
+export interface SubmissionItem {
+  id: string;
+  summary: string;
+  keyPoints: string[];
+  clientStatus: ClientSubmissionStatus;
+  clientFeedback: string | null;
+  submittedBy: PersonRef | null;
+  submittedAt: string;
+  decidedAt: string | null;
+}
+
+/** Why a submission is not possible yet; shown before the recruiter writes the card. */
+export interface SubmitReadiness {
+  ready: boolean;
+  blockers: string[];
+}

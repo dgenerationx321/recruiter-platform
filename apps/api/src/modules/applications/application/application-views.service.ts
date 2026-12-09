@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type {
   ApplicationCard,
+  ClientSubmissionStatus,
+  ConsentItem,
+  ConsentStatus,
+  SubmitReadiness,
   CallOutcome,
   QcCheck,
   QcStatus,
@@ -12,6 +16,7 @@ import type {
   MyApplication,
   PersonRef,
 } from '@recruit/contracts';
+import { consentNotice } from '@recruit/contracts';
 import { UserDirectory } from '../../auth';
 import { CandidateDirectory } from '../../candidates';
 import type { GateJob } from '../../jobs';
@@ -22,7 +27,27 @@ import type { ApplicationDetailRow, ApplicationRow } from '../infra/applications
 
 type CandidateRow = ApplicationRow & {
   history: { toStage: string; toStatus: string; createdAt: Date }[];
+  consents: ConsentRow[];
 };
+
+interface ConsentRow {
+  id: string;
+  status: string;
+  requestedAt: Date;
+  respondedAt: Date | null;
+}
+
+/** Consent names the real client: the candidate must know who will see the profile. */
+function consentItem(c: ConsentRow, job: GateJob): ConsentItem {
+  return {
+    id: c.id,
+    status: c.status as ConsentStatus,
+    company: job.clientName,
+    notice: consentNotice(job.clientName, job.title),
+    requestedAt: c.requestedAt.toISOString(),
+    respondedAt: c.respondedAt?.toISOString() ?? null,
+  };
+}
 
 /** Builds application responses, resolving candidates, people and reasons in batches. */
 @Injectable()
@@ -44,7 +69,8 @@ export class ApplicationViews {
   async detail(
     row: ApplicationDetailRow,
     job: GateJob,
-    rights: MachineRights & { decideQc: boolean },
+    rights: MachineRights & { decideQc: boolean; submit: boolean },
+    submit: SubmitReadiness | null,
   ): Promise<ApplicationDetail> {
     const qc = row.qcReviews[0] ?? null;
     const [cards, people, reasons] = await Promise.all([
@@ -53,6 +79,7 @@ export class ApplicationViews {
         ...row.history.flatMap((h) => (h.actorId ? [h.actorId] : [])),
         ...row.calls.map((c) => c.recruiterId),
         ...(qc ? [qc.requestedBy, ...(qc.screenerId ? [qc.screenerId] : [])] : []),
+        ...(row.submission ? [row.submission.submittedBy] : []),
       ]),
       this.masters.resolve('reason-codes', [
         ...row.history.flatMap((h) => (h.reasonCodeId ? [h.reasonCodeId] : [])),
@@ -129,8 +156,31 @@ export class ApplicationViews {
             decidedAt: qc.decidedAt?.toISOString() ?? null,
           }
         : null,
+      consent: row.consents[0] ? consentItem(row.consents[0], job) : null,
+      submission: row.submission
+        ? {
+            id: row.submission.id,
+            summary: row.submission.summary,
+            keyPoints: Array.isArray(row.submission.keyPoints)
+              ? row.submission.keyPoints.filter((k): k is string => typeof k === 'string')
+              : [],
+            clientStatus: row.submission.clientStatus as ClientSubmissionStatus,
+            clientFeedback: row.submission.clientFeedback,
+            submittedBy: person(row.submission.submittedBy),
+            submittedAt: row.submission.createdAt.toISOString(),
+            decidedAt: row.submission.decidedAt?.toISOString() ?? null,
+          }
+        : null,
+      submit,
       can: {
         ...allowedActions(state, { rights, jobOpen: job.open }),
+        requestConsent:
+          rights.move &&
+          job.open &&
+          state.status === 'active' &&
+          (state.stage === 'l1_done' || state.stage === 'qc_passed') &&
+          !['pending', 'accepted'].includes(row.consents[0]?.status ?? ''),
+        submit: rights.submit && submit?.ready === true,
         logCall: rights.move && job.open && state.status === 'active',
         requestQc:
           rights.move &&
@@ -150,7 +200,13 @@ export class ApplicationViews {
       if (!job) return [];
       const stage = row.stage as ApplicationStage;
       const status = row.status as ApplicationStatus;
-      const { label, state } = candidateLabel(stage, status, row.lastStageChangeAt, now);
+      const consent = row.consents[0] ? consentItem(row.consents[0], job) : null;
+      const base = candidateLabel(stage, status, row.lastStageChangeAt, now);
+      // An unanswered consent request is the one thing the candidate has to do.
+      const { label, state } =
+        consent?.status === 'pending' && base.state !== 'closed'
+          ? { label: 'Action needed: approve sharing', state: 'action_needed' as const }
+          : base;
       return [
         {
           id: row.id,
@@ -179,6 +235,7 @@ export class ApplicationViews {
           // Offered whenever the label reads as open, so a rejection still inside its notice
           // delay is not given away by a missing button (withdrawing it changes nothing).
           canWithdraw: state !== 'closed',
+          consent,
         },
       ];
     });

@@ -108,11 +108,7 @@ function ApplicationItem({ application: a }: { application: MyApplication }) {
         </Badge>
       </div>
 
-      {a.state === 'action_needed' ? (
-        <Alert tone="warning" title="The recruiter needs your go-ahead">
-          They want to share your profile with the employer. You will get a request to approve.
-        </Alert>
-      ) : null}
+      {a.consent?.status === 'pending' ? <ConsentCard application={a} /> : null}
 
       <ol className="grid gap-0" aria-label="Progress">
         {a.timeline.map((step, i) => {
@@ -160,5 +156,62 @@ function ApplicationItem({ application: a }: { application: MyApplication }) {
         </div>
       ) : null}
     </article>
+  );
+}
+
+/** FR-CAN-08: the candidate approves or declines sharing with the named employer. */
+function ConsentCard({ application: a }: { application: MyApplication }) {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
+  const consent = a.consent;
+  if (!consent) return null;
+
+  async function answer(decision: 'accept' | 'decline') {
+    setBusy(decision);
+    try {
+      await api.candidate.applications.respondConsent(consent?.id ?? '', { decision });
+      await queryClient.invalidateQueries({ queryKey: MY_APPLICATIONS_KEY });
+      toast.success(
+        decision === 'accept'
+          ? 'Thanks, your profile will be shared'
+          : 'Your profile will not be shared',
+      );
+    } catch (e) {
+      toast.error(describeError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby={`consent-${consent.id}`}
+      className="grid gap-3 rounded-xl border border-accent/40 bg-warning-soft/50 p-4"
+    >
+      <h3 id={`consent-${consent.id}`} className="font-semibold">
+        Can we share your profile with {consent.company}?
+      </h3>
+      <p className="text-sm leading-relaxed">{consent.notice}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          loading={busy === 'accept'}
+          disabled={busy !== null}
+          onClick={() => void answer('accept')}
+        >
+          Yes, share my profile
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          loading={busy === 'decline'}
+          disabled={busy !== null}
+          onClick={() => void answer('decline')}
+        >
+          No, don&apos;t share
+        </Button>
+      </div>
+    </section>
   );
 }

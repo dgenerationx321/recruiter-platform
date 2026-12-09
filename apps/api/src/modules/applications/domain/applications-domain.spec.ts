@@ -1,5 +1,6 @@
 import { candidateLabel, candidateTimeline } from './candidate-view';
 import { checkAnswers, type QuestionRule } from './screening-answers';
+import { submitBlockers } from './submit-rules';
 import {
   allowedActions,
   decide,
@@ -208,6 +209,31 @@ describe('screening answers', () => {
       { questionId: '1', message: 'Answer yes or no' },
       { questionId: '2', message: 'Answer this question' },
       { questionId: '3', message: 'Pick one of the options' },
+    ]);
+  });
+});
+
+describe('submit rules', () => {
+  const ready = {
+    stage: 'qc_passed' as const,
+    status: 'active' as const,
+    jobOpen: true,
+    consent: 'accepted' as const,
+    ownedByOther: false,
+    recentlySubmitted: false,
+  };
+
+  it('is ready only with QC, consent and no ownership clash', () => {
+    expect(submitBlockers(ready)).toEqual([]);
+    expect(
+      submitBlockers({ ...ready, stage: 'l1_done', consent: null, ownedByOther: true }),
+    ).toEqual([
+      'It has to pass QC first',
+      'Ask the candidate to approve sharing first',
+      'Another recruiter owns this candidate for this client',
+    ]);
+    expect(submitBlockers({ ...ready, consent: 'declined' })).toEqual([
+      'The candidate declined sharing with this client',
     ]);
   });
 });

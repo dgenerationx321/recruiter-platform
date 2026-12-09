@@ -13,7 +13,9 @@ import { ApplicationMover } from './application/application-mover.service';
 import { ApplicationViews } from './application/application-views.service';
 import { ApplyUseCase } from './application/apply.usecase';
 import { MoveApplicationUseCase } from './application/move-application.usecase';
+import { ConsentsUseCase } from './application/consents.usecase';
 import { MyApplicationsUseCase } from './application/my-applications.usecase';
+import { SubmitApplicationUseCase } from './application/submit-application.usecase';
 import { QcUseCase } from './application/qc.usecase';
 import { ReadPipelineUseCase } from './application/read-pipeline.usecase';
 import { ScreeningCallsUseCase } from './application/screening-calls.usecase';
@@ -48,6 +50,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     ApplicationDirectory,
     ScreeningCallsUseCase,
     QcUseCase,
+    ConsentsUseCase,
+    SubmitApplicationUseCase,
   ],
   exports: [ApplicationDirectory],
 })
