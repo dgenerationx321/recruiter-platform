@@ -23,7 +23,7 @@
     "@recruit/contracts": "workspace:*",
     "@recruit/db": "workspace:*",
     "@recruit/server-core": "workspace:*",
-    "bullmq": "5.81.6",
+    "bullmq": "6.7.12",
     "exceljs": "4.4.0",
     "express": "5.2.1",
     "fflate": "0.8.3",
