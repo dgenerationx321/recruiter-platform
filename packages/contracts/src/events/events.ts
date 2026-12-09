@@ -31,6 +31,8 @@ export const EventSchemas = {
     jobId: z.string(),
     candidateId: z.string(),
   }),
+  /** Someone asked for a fresh AI rubric (the job's text changed, or the first one failed). */
+  'rubric.requested': z.object({ v: z.literal(1), jobId: z.string() }),
   'application.stage_changed': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -48,31 +50,37 @@ export const QUEUES = {
   searchIndex: 'search-index',
   resumeParse: 'resume-parse',
   importsExports: 'imports-exports',
+  screening: 'screening',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
-/** Which queue each event goes to. Adding an event without a route is a compile error. */
-export const EVENT_ROUTES: Record<EventType, QueueName> = {
-  'auth.otp_requested': QUEUES.notifications,
-  'auth.password_reset_requested': QUEUES.notifications,
-  'iam.user_invited': QUEUES.notifications,
+/**
+ * Which queues each event goes to (one job per queue). Adding an event without a route is a
+ * compile error.
+ */
+export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
+  'auth.otp_requested': [QUEUES.notifications],
+  'auth.password_reset_requested': [QUEUES.notifications],
+  'iam.user_invited': [QUEUES.notifications],
   // Notifications for job events (account manager, assigned recruiters) arrive with the
   // communications module; until then the index is their only consumer.
-  'job.submitted_for_approval': QUEUES.searchIndex,
-  'job.published': QUEUES.searchIndex,
-  'job.status_changed': QUEUES.searchIndex,
-  'job.updated': QUEUES.searchIndex,
-  'candidate.created': QUEUES.searchIndex,
-  'candidate.updated': QUEUES.searchIndex,
-  'resume.uploaded': QUEUES.resumeParse,
+  'job.submitted_for_approval': [QUEUES.searchIndex],
+  // The index lists it; screening drafts its rubric.
+  'job.published': [QUEUES.searchIndex, QUEUES.screening],
+  'job.status_changed': [QUEUES.searchIndex],
+  'job.updated': [QUEUES.searchIndex],
+  'candidate.created': [QUEUES.searchIndex],
+  'candidate.updated': [QUEUES.searchIndex],
+  'resume.uploaded': [QUEUES.resumeParse],
   // The parse already applied what it found; the index picks up the resume text.
-  'resume.parsed': QUEUES.searchIndex,
-  'import.requested': QUEUES.importsExports,
+  'resume.parsed': [QUEUES.searchIndex],
+  'import.requested': [QUEUES.importsExports],
+  'rubric.requested': [QUEUES.screening],
   // Screening, notifications and reports subscribe as those modules arrive; until then the
   // notifications worker acknowledges them.
-  'application.created': QUEUES.notifications,
-  'application.stage_changed': QUEUES.notifications,
+  'application.created': [QUEUES.notifications],
+  'application.stage_changed': [QUEUES.notifications],
 };
 
 /** The BullMQ job data for an outbox event. */

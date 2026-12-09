@@ -553,6 +553,7 @@ model Job {
   assignments  JobAssignment[]
   history      JobStatusHistory[]
   applications Application[]
+  rubric       JobRubric?
 
   @@unique([slug])
   @@index([clientOrgId, status])
@@ -1011,4 +1012,31 @@ model ScreeningAnswer {
 
   @@id([applicationId, questionId])
   @@map("screening_answers")
+}
+
+// ───────────────────────────── Screening (FR-REC-10) ─────────────────────────────
+
+/// The job's scoring rubric (docs/prd.md §6.2): drafted by AI from the JD, edited and locked by
+/// our team. One row per job; `version` goes up on every change and scores record it.
+model JobRubric {
+  jobId       String    @id @map("job_id") @db.Char(26)
+  orgId       String    @map("org_id") @db.Char(26)
+  /// draft | locked
+  status      String    @default("draft") @db.VarChar(20)
+  /// ai | manual
+  source      String    @db.VarChar(20)
+  /// RubricCriterion[] from @recruit/contracts.
+  criteria    Json
+  generatedAt DateTime? @map("generated_at") @db.DateTime(3)
+  lockedAt    DateTime? @map("locked_at") @db.DateTime(3)
+  lockedBy    String?   @map("locked_by") @db.Char(26)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy   String?   @map("updated_by") @db.Char(26)
+  version     Int       @default(1)
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, status])
+  @@map("job_rubrics")
 }

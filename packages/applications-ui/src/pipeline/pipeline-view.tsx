@@ -22,6 +22,7 @@ import { ReasonDialog } from '../lib/reason-dialog';
 import { AddCandidatesDialog } from './add-candidates-dialog';
 import { ApplicationCard } from './application-card';
 import { ApplicationDrawer } from './application-drawer';
+import { RubricPanel } from './rubric-panel';
 
 const STATUS_TABS: ApplicationStatus[] = ['active', 'on_hold', 'rejected', 'withdrawn', 'hired'];
 
@@ -118,6 +119,8 @@ export function PipelineView({
           </Button>
         ) : null}
       </header>
+
+      <RubricPanel jobId={jobId} />
 
       <nav aria-label="Status" className="-mx-4 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
         <ul className="flex gap-1">

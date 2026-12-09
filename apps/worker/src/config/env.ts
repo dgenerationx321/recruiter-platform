@@ -65,6 +65,8 @@ export const workerEnvSchema = z
       .transform((v) => (v ? v : undefined)),
     /** Small model for parsing (docs/roadmap.md §15.2). */
     AI_RESUME_PARSE_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+    /** Mid model for rubrics and scoring (docs/prd.md §6.1). */
+    AI_SCREENING_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
 
     SMTP_HOST: z.string().min(1),
     SMTP_PORT: portSchema,
