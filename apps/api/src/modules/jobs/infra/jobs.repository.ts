@@ -134,6 +134,19 @@ export class JobsRepository {
     return db.job.findFirst({ where: { id, orgId, deletedAt: null }, include: WITH_DETAIL });
   }
 
+  /** Jobs as other modules see them (applications): questions, places and who works them. */
+  listForGate(orgId: string, ids: string[]) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.job.findMany({
+      where: { orgId, id: { in: ids }, deletedAt: null },
+      include: {
+        questions: { orderBy: { position: 'asc' } },
+        locations: { orderBy: { position: 'asc' } },
+        assignments: { select: { userId: true } },
+      },
+    });
+  }
+
   /** Job-board rows for search hits; anything no longer on the board drops out. */
   listBoardByIds(orgId: string, ids: string[], now: Date): Promise<BoardJobRecord[]> {
     if (ids.length === 0) return Promise.resolve([]);

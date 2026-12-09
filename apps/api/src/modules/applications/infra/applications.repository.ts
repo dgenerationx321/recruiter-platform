@@ -1,0 +1,162 @@
+import { Injectable } from '@nestjs/common';
+import type { ApplicationStage, ApplicationStatus } from '@recruit/contracts';
+import type { DbClient, Prisma } from '@recruit/db';
+import { PrismaService } from '../../../infra/prisma.service';
+
+const WITH_DETAIL = {
+  history: { orderBy: { id: 'asc' } },
+  answers: { orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.ApplicationInclude;
+
+export type ApplicationRow = Prisma.ApplicationGetPayload<object>;
+export type ApplicationDetailRow = Prisma.ApplicationGetPayload<{ include: typeof WITH_DETAIL }>;
+
+export interface HistoryWrite {
+  applicationId: string;
+  fromStage: ApplicationStage | null;
+  toStage: ApplicationStage;
+  fromStatus: ApplicationStatus | null;
+  toStatus: ApplicationStatus;
+  reasonCodeId?: bigint | null;
+  note?: string | null;
+  actorId: string | null;
+  actorType: 'internal' | 'client' | 'candidate' | 'system';
+}
+
+/** Applications, always scoped by the tenant org. */
+@Injectable()
+export class ApplicationsRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  get db(): DbClient {
+    return this.prisma.client;
+  }
+
+  transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.client.$transaction(fn, { timeout: 15_000 });
+  }
+
+  find(orgId: string, id: string, db: DbClient = this.db): Promise<ApplicationRow | null> {
+    return db.application.findFirst({ where: { id, orgId } });
+  }
+
+  findDetail(orgId: string, id: string): Promise<ApplicationDetailRow | null> {
+    return this.db.application.findFirst({ where: { id, orgId }, include: WITH_DETAIL });
+  }
+
+  findByJobAndCandidate(jobId: string, candidateId: string, db: DbClient = this.db) {
+    return db.application.findUnique({ where: { jobId_candidateId: { jobId, candidateId } } });
+  }
+
+  /** Of these candidates, those already on the job. */
+  async taggedCandidateIds(jobId: string, candidateIds: string[]): Promise<Set<string>> {
+    const rows = await this.db.application.findMany({
+      where: { jobId, candidateId: { in: candidateIds } },
+      select: { candidateId: true },
+    });
+    return new Set(rows.map((r) => r.candidateId));
+  }
+
+  /** Newest stage change first; one extra row tells the caller another page exists. */
+  listForJob(
+    orgId: string,
+    jobId: string,
+    filter: {
+      status: ApplicationStatus;
+      stage?: ApplicationStage | undefined;
+      cursor?: string | undefined;
+      limit: number;
+    },
+  ): Promise<ApplicationRow[]> {
+    return this.db.application.findMany({
+      where: {
+        orgId,
+        jobId,
+        status: filter.status,
+        ...(filter.stage ? { stage: filter.stage } : {}),
+        ...(filter.cursor ? { id: { lt: filter.cursor } } : {}),
+      },
+      orderBy: { id: 'desc' },
+      take: filter.limit + 1,
+    });
+  }
+
+  listByIds(orgId: string, jobId: string, ids: string[]): Promise<ApplicationRow[]> {
+    return this.db.application.findMany({ where: { orgId, jobId, id: { in: ids } } });
+  }
+
+  /** Active applications per stage and applications per status, for the pipeline header. */
+  async counts(orgId: string, jobId: string) {
+    const [byStage, byStatus] = await Promise.all([
+      this.db.application.groupBy({
+        by: ['stage'],
+        where: { orgId, jobId, status: 'active' },
+        _count: { _all: true },
+      }),
+      this.db.application.groupBy({
+        by: ['status'],
+        where: { orgId, jobId },
+        _count: { _all: true },
+      }),
+    ]);
+    return {
+      stages: new Map(byStage.map((r) => [r.stage, r._count._all])),
+      statuses: new Map(byStatus.map((r) => [r.status, r._count._all])),
+    };
+  }
+
+  /** The candidate's applications, newest first, with history for the timeline. */
+  listForCandidate(orgId: string, candidateId: string) {
+    return this.db.application.findMany({
+      where: { orgId, candidateId },
+      include: { history: { orderBy: { id: 'asc' } } },
+      orderBy: { appliedAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  create(data: Prisma.ApplicationUncheckedCreateInput, db: DbClient) {
+    return db.application.create({ data });
+  }
+
+  addAnswers(rows: Prisma.ScreeningAnswerCreateManyInput[], db: DbClient) {
+    return rows.length > 0 ? db.screeningAnswer.createMany({ data: rows }) : Promise.resolve();
+  }
+
+  /** Optimistic update of stage and status; false when it changed since `version` was read. */
+  async moveIfVersion(
+    id: string,
+    version: number,
+    next: { stage: ApplicationStage; status: ApplicationStatus },
+    actorId: string | null,
+    db: DbClient,
+  ): Promise<boolean> {
+    const { count } = await db.application.updateMany({
+      where: { id, version },
+      data: {
+        stage: next.stage,
+        status: next.status,
+        lastStageChangeAt: new Date(),
+        updatedBy: actorId,
+        version: { increment: 1 },
+      },
+    });
+    return count === 1;
+  }
+
+  addHistory(entry: HistoryWrite, db: DbClient) {
+    return db.applicationStageHistory.create({
+      data: {
+        applicationId: entry.applicationId,
+        fromStage: entry.fromStage,
+        toStage: entry.toStage,
+        fromStatus: entry.fromStatus,
+        toStatus: entry.toStatus,
+        reasonCodeId: entry.reasonCodeId ?? null,
+        note: entry.note ?? null,
+        actorId: entry.actorId,
+        actorType: entry.actorType,
+      },
+    });
+  }
+}

@@ -25,6 +25,18 @@ export const EventSchemas = {
   'resume.parsed': z.object({ v: z.literal(1), documentId: z.string(), candidateId: z.string() }),
   /** A bulk import was uploaded; the worker reads the file and adds the candidates. */
   'import.requested': z.object({ v: z.literal(1), importId: z.string() }),
+  'application.created': z.object({
+    v: z.literal(1),
+    applicationId: z.string(),
+    jobId: z.string(),
+    candidateId: z.string(),
+  }),
+  'application.stage_changed': z.object({
+    v: z.literal(1),
+    applicationId: z.string(),
+    from: z.object({ stage: z.string(), status: z.string() }),
+    to: z.object({ stage: z.string(), status: z.string() }),
+  }),
 } as const;
 
 export type EventType = keyof typeof EventSchemas;
@@ -57,6 +69,10 @@ export const EVENT_ROUTES: Record<EventType, QueueName> = {
   // The parse already applied what it found; the index picks up the resume text.
   'resume.parsed': QUEUES.searchIndex,
   'import.requested': QUEUES.importsExports,
+  // Screening, notifications and reports subscribe as those modules arrive; until then the
+  // notifications worker acknowledges them.
+  'application.created': QUEUES.notifications,
+  'application.stage_changed': QUEUES.notifications,
 };
 
 /** The BullMQ job data for an outbox event. */

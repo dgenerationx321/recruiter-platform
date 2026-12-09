@@ -10,6 +10,7 @@ import { CloneJobUseCase } from './application/clone-job.usecase';
 import { CreateJobUseCase } from './application/create-job.usecase';
 import { GetPublicJobUseCase } from './application/get-public-job.usecase';
 import { JobAccess } from './application/job-access.service';
+import { JobGate } from './application/job-gate.service';
 import { JobInputs } from './application/job-inputs.service';
 import { JobLoader } from './application/job-loader.service';
 import { JobViews } from './application/job-views.service';
@@ -51,6 +52,8 @@ import { JobsRepository } from './infra/jobs.repository';
     PublicJobViews,
     SearchJobBoardUseCase,
     GetPublicJobUseCase,
+    JobGate,
   ],
+  exports: [JobGate],
 })
 export class JobsModule {}

@@ -1,5 +1,18 @@
 import type {
   AcceptInviteRequest,
+  ApplicationCard,
+  ApplicationDetail,
+  ApplyInput,
+  BulkMoveInput,
+  BulkMoveResult,
+  ListApplicationsQuery,
+  MoveApplicationInput,
+  MyApplication,
+  PipelineSummary,
+  PublicJobDetail,
+  TagCandidatesRequest,
+  TagCandidatesResult,
+  WithdrawApplicationRequest,
   AuditLogItem,
   AuthResult,
   AssigneeOption,
@@ -184,6 +197,17 @@ export function createApiClient(options: HttpOptions) {
         downloadResume: (documentId: string) =>
           http.request<FileDownload>('GET', `/candidate/resumes/${documentId}/download`),
       },
+      applications: {
+        apply: (jobId: string, body: ApplyInput) =>
+          http.request<MyApplication>('POST', `/candidate/jobs/${jobId}/apply`, body),
+        list: () => http.request<MyApplication[]>('GET', '/candidate/applications'),
+        withdraw: (id: string, body: WithdrawApplicationRequest) =>
+          http.request<MyApplication>('POST', `/candidate/applications/${id}/withdraw`, body),
+      },
+    },
+    public: {
+      job: (slug: string) =>
+        http.request<PublicJobDetail>('GET', `/public/jobs/${slug}`, undefined, NO_REFRESH),
     },
     client: {
       users: usersApi(http, '/client/users'),
@@ -240,6 +264,26 @@ export function createApiClient(options: HttpOptions) {
             'GET',
             `/internal/candidates/${id}/resumes/${documentId}/download`,
           ),
+      },
+      applications: {
+        pipeline: (jobId: string) =>
+          http.request<PipelineSummary>('GET', `/internal/jobs/${jobId}/pipeline`),
+        list: (jobId: string, query: Partial<ListApplicationsQuery> = {}) =>
+          http.request<Page<ApplicationCard>>(
+            'GET',
+            `/internal/jobs/${jobId}/applications`,
+            undefined,
+            {
+              query,
+            },
+          ),
+        tag: (jobId: string, body: TagCandidatesRequest) =>
+          http.request<TagCandidatesResult>('POST', `/internal/jobs/${jobId}/applications`, body),
+        moveMany: (jobId: string, body: BulkMoveInput) =>
+          http.request<BulkMoveResult>('POST', `/internal/jobs/${jobId}/applications/move`, body),
+        get: (id: string) => http.request<ApplicationDetail>('GET', `/internal/applications/${id}`),
+        move: (id: string, body: MoveApplicationInput) =>
+          http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
       },
       imports: {
         start: (file: File) =>

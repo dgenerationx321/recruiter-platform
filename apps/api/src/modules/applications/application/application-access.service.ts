@@ -1,0 +1,39 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { CommonErrorCode } from '@recruit/contracts';
+import { AppError, type RequestActor, RequestContext } from '@recruit/server-core';
+import { type GateJob, JobGate } from '../../jobs';
+import { ClientDirectory } from '../../organizations';
+import type { MachineRights } from '../domain/stage-machine';
+
+/** Who is acting, and what they may do with a job's applications. */
+@Injectable()
+export class ApplicationAccess {
+  constructor(
+    private readonly jobs: JobGate,
+    private readonly clients: ClientDirectory,
+  ) {}
+
+  /** The recruiting agency's org, which owns every application row. */
+  tenantId(): Promise<string> {
+    return this.clients.platformOrgId();
+  }
+
+  actor(kind: 'internal' | 'candidate'): RequestActor {
+    const actor = RequestContext.requireActor();
+    if (actor.userType !== kind) {
+      throw new AppError(CommonErrorCode.FORBIDDEN, 'This is not available to you', {
+        status: HttpStatus.FORBIDDEN,
+      });
+    }
+    return actor;
+  }
+
+  async rights(job: GateJob): Promise<MachineRights & { tag: boolean }> {
+    const [move, skip, tag] = await Promise.all([
+      this.jobs.allows(job, 'applications.application.move'),
+      this.jobs.allows(job, 'applications.application.skip_stage'),
+      this.jobs.allows(job, 'applications.application.create'),
+    ]);
+    return { move, skip, tag };
+  }
+}

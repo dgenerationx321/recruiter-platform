@@ -215,6 +215,15 @@ export class CandidatesRepository {
     });
   }
 
+  /** Rows for pipeline cards: hidden profiles included, since they still have applications. */
+  listForPipeline(orgId: string, ids: string[]) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.candidate.findMany({
+      where: { orgId, id: { in: ids }, deletedAt: null },
+      include: WITH_LIST,
+    });
+  }
+
   addDocument(data: Prisma.CandidateDocumentUncheckedCreateInput, db: DbClient) {
     return db.candidateDocument.create({ data });
   }

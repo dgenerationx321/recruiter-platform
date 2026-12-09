@@ -15,6 +15,12 @@ const AUTH_EVENTS = new Set<string>([
   'auth.password_reset_requested',
 ] satisfies AuthEvent[]);
 
+/**
+ * Events with no message yet: the communications module will email candidates and recruiters
+ * about them. Acknowledged so the outbox drains.
+ */
+const PENDING_EVENTS = new Set<string>(['application.created', 'application.stage_changed']);
+
 function isAuthEvent(data: OutboxJobData): data is OutboxJobData<AuthEvent> {
   return AUTH_EVENTS.has(data.eventType);
 }
@@ -50,6 +56,7 @@ export class NotificationsProcessor extends WorkerHost {
         );
         return result;
       }
+      if (PENDING_EVENTS.has(eventType)) return 'skipped';
       throw new Error(`No handler for ${eventType}`);
     });
   }

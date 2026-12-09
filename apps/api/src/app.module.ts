@@ -11,6 +11,7 @@ import { InfraModule } from './infra/infra.module';
 import { ActivityAuditModule } from './modules/activity-audit';
 import { AuditLogsModule } from './modules/audit-logs';
 import { AuthGuard, AuthModule, CsrfGuard } from './modules/auth';
+import { ApplicationsModule } from './modules/applications';
 import { CandidatesModule } from './modules/candidates';
 import { HealthModule } from './modules/health/health.module';
 import { IamModule, PermissionGuard } from './modules/iam';
@@ -40,6 +41,7 @@ export class AppModule {
         AuditLogsModule,
         JobsModule,
         CandidatesModule,
+        ApplicationsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
