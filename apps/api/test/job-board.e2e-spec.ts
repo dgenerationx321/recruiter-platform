@@ -57,6 +57,7 @@ describe('Public job board (e2e)', () => {
         state: 'Maharashtra',
         published: now - 2 * DAY,
         closesAt: null,
+        text: 'Build payment services in Java and Spring Boot for a fintech team.',
       },
       {
         slug: slugs.data,
@@ -72,6 +73,7 @@ describe('Public job board (e2e)', () => {
         state: 'Karnataka',
         published: now - 10 * DAY,
         closesAt: new Date(now + 5 * DAY),
+        text: 'Build Spark pipelines in Python for an analytics team.',
       },
       {
         slug: slugs.internal,
@@ -170,7 +172,7 @@ describe('Public job board (e2e)', () => {
           id,
           slug: j.slug,
           title: j.title,
-          description: 'Build payment services in Java and Spring Boot for a fintech team.',
+          description: j.text ?? 'Java services for a payments team.',
           status: 'live',
           visibility: j.visibility,
           workMode: j.workMode,
