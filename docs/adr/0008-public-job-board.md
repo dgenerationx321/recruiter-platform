@@ -19,6 +19,7 @@
   - not past `closesAt`.
 
   On-hold, filled and cancelled jobs drop off, as ADR 0005 requires.
+
 - **Search, then the database.** Elasticsearch (`jobs` alias) finds and orders the ids. The rows
   then come from MySQL with `boardWhere` applied again, in the same pattern as candidate search
   (ADR 0007). A job paused a moment ago therefore disappears before the index catches up. The
