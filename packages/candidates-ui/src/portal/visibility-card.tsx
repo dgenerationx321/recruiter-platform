@@ -53,7 +53,8 @@ export function VisibilityCard({ profile }: { profile: CandidateProfile }) {
       <CardContent className="pt-3">
         <div role="radiogroup" aria-labelledby={`${id}-title`} className="grid gap-2">
           {CANDIDATE_VISIBILITIES.map((v) => {
-            const checked = profile.visibility === v;
+            // Shows the choice at once; a failed save puts the stored value back.
+            const checked = (saving ?? profile.visibility) === v;
             return (
               <label
                 key={v}
