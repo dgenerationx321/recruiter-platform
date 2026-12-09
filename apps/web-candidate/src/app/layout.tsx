@@ -6,6 +6,7 @@ import { display, sans } from './fonts';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
   title: { default: 'TalentBridge · Jobs that fit', template: '%s · TalentBridge' },
   description:
     'Find verified jobs from leading employers in India, apply in minutes and track every application.',

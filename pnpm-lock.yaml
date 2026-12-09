@@ -265,6 +265,9 @@ importers:
       '@recruit/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@recruit/jobs-ui':
+        specifier: workspace:*
+        version: link:../../packages/jobs-ui
       '@recruit/ui':
         specifier: workspace:*
         version: link:../../packages/ui

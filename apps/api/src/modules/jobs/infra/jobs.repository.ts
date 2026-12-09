@@ -16,6 +16,31 @@ const WITH_DETAIL = {
   history: { orderBy: { id: 'asc' } },
 } satisfies Prisma.JobInclude;
 
+const WITH_BOARD = {
+  skills: { orderBy: [{ isMustHave: 'desc' }, { position: 'asc' }] },
+  locations: { orderBy: { position: 'asc' } },
+} satisfies Prisma.JobInclude;
+
+const WITH_BOARD_DETAIL = {
+  ...WITH_BOARD,
+  questions: { orderBy: { position: 'asc' } },
+} satisfies Prisma.JobInclude;
+
+export type BoardJobRecord = Prisma.JobGetPayload<{ include: typeof WITH_BOARD }>;
+export type BoardJobDetailRecord = Prisma.JobGetPayload<{ include: typeof WITH_BOARD_DETAIL }>;
+
+/** Rows the public job board may show: live, not internal, published and still open. */
+export function boardWhere(orgId: string, now: Date): Prisma.JobWhereInput {
+  return {
+    orgId,
+    deletedAt: null,
+    status: 'live',
+    visibility: { in: ['public', 'confidential'] },
+    publishedAt: { not: null },
+    OR: [{ closesAt: null }, { closesAt: { gt: now } }],
+  };
+}
+
 export type JobListRecord = Prisma.JobGetPayload<{ include: typeof WITH_LINKS }>;
 export type JobRecord = Prisma.JobGetPayload<{ include: typeof WITH_DETAIL }>;
 
@@ -107,6 +132,32 @@ export class JobsRepository {
 
   find(id: string, orgId: string, db: DbClient = this.db): Promise<JobRecord | null> {
     return db.job.findFirst({ where: { id, orgId, deletedAt: null }, include: WITH_DETAIL });
+  }
+
+  /** Job-board rows for search hits; anything no longer on the board drops out. */
+  listBoardByIds(orgId: string, ids: string[], now: Date): Promise<BoardJobRecord[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.job.findMany({
+      where: { ...boardWhere(orgId, now), id: { in: ids } },
+      include: WITH_BOARD,
+    });
+  }
+
+  findBoardBySlug(orgId: string, slug: string, now: Date): Promise<BoardJobDetailRecord | null> {
+    return this.db.job.findFirst({
+      where: { ...boardWhere(orgId, now), slug },
+      include: WITH_BOARD_DETAIL,
+    });
+  }
+
+  /** Every job on the board, newest first, for the sitemap (capped at one sitemap file). */
+  boardSitemap(orgId: string, now: Date): Promise<{ slug: string; updatedAt: Date }[]> {
+    return this.db.job.findMany({
+      where: boardWhere(orgId, now),
+      select: { slug: true, updatedAt: true },
+      orderBy: { publishedAt: 'desc' },
+      take: 50_000,
+    });
   }
 
   create(data: Prisma.JobUncheckedCreateInput, links: JobLinks, db: DbClient) {

@@ -149,3 +149,68 @@ export async function setCandidateMethods(value: {
   await redis.del('settings:platform:auth.candidate_login');
   await redis.quit();
 }
+
+/**
+ * A job already live on the board, straight in the database, with the outbox event that makes
+ * the worker index it (the approval flow itself is covered in jobs.spec.ts).
+ */
+export async function createLiveJob(options: {
+  title: string;
+  clientName: string;
+  visibility?: 'public' | 'confidential';
+  workMode?: 'onsite' | 'hybrid' | 'remote';
+  skillSlug?: string;
+  city?: string;
+}): Promise<{ id: string; slug: string }> {
+  const prismaClient = db();
+  const platform = await prismaClient.organization.findFirstOrThrow({
+    where: { type: 'platform' },
+  });
+  const clientId = await createClient(options.clientName);
+  const skill = await prismaClient.skill.findFirstOrThrow({
+    where: { slug: options.skillSlug ?? 'java' },
+  });
+  const city = await prismaClient.location.findFirstOrThrow({
+    where: { name: options.city ?? 'Pune', kind: 'city' },
+  });
+  const id = newId();
+  const slug = `${options.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id.slice(-6).toLowerCase()}`;
+  await prismaClient.$transaction([
+    prismaClient.job.create({
+      data: {
+        id,
+        orgId: platform.id,
+        clientOrgId: clientId,
+        source: 'internal',
+        title: options.title,
+        description:
+          '<p>Design and build reliable backend services. You will work with product and data teams and own features end to end.</p><ul><li>5+ years of backend work</li></ul>',
+        minExpMonths: 24,
+        maxExpMonths: 96,
+        minCtcPaise: BigInt(12 * 10_000_000),
+        maxCtcPaise: BigInt(24 * 10_000_000),
+        workMode: options.workMode ?? 'hybrid',
+        employmentType: 'full_time',
+        status: 'live',
+        visibility: options.visibility ?? 'public',
+        slug,
+        publishedAt: new Date(),
+        approvedAt: new Date(),
+        skills: { create: [{ skillId: skill.id, isMustHave: true, position: 0 }] },
+        locations: { create: [{ locationId: city.id, position: 0 }] },
+        questions: {
+          create: [{ position: 0, prompt: 'Can you join within 30 days?', type: 'yes_no' }],
+        },
+      },
+    }),
+    prismaClient.outboxEvent.create({
+      data: {
+        eventType: 'job.published',
+        aggregateType: 'job',
+        aggregateId: id,
+        payload: { v: 1, jobId: id },
+      },
+    }),
+  ]);
+  return { id, slug };
+}
