@@ -1213,3 +1213,25 @@ model Submission {
   @@index([jobId, clientStatus])
   @@map("submissions")
 }
+
+// ───────────────────────────── Notifications (FR-PLT-02) ─────────────────────────────
+
+/// One in-app notification for one user. `dedupeKey` (the source event) makes delivery
+/// idempotent: a retried event never notifies twice.
+model Notification {
+  id        String    @id @db.Char(26)
+  userId    String    @map("user_id") @db.Char(26)
+  /// The event it came from, e.g. submission.created.
+  kind      String    @db.VarChar(40)
+  title     String    @db.VarChar(200)
+  body      String?   @db.VarChar(500)
+  /// A path in the user's portal.
+  link      String?   @db.VarChar(500)
+  dedupeKey String    @map("dedupe_key") @db.VarChar(120)
+  readAt    DateTime? @map("read_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}

@@ -8,6 +8,7 @@ import {
   DeliverAuthMessageUseCase,
   type DeliveryResult,
 } from '../application/deliver-auth-message.usecase';
+import { ACTIVITY_EVENTS, type ActivityEvent, NotifyUseCase } from '../application/notify.usecase';
 
 const AUTH_EVENTS = new Set<string>([
   'auth.otp_requested',
@@ -19,15 +20,9 @@ const AUTH_EVENTS = new Set<string>([
  * Events with no message yet: the communications module will email candidates and recruiters
  * about them. Acknowledged so the outbox drains.
  */
-const PENDING_EVENTS = new Set<string>([
-  'application.created',
-  'application.stage_changed',
-  'screening.completed',
-  'consent.requested',
-  'consent.responded',
-  'submission.created',
-  'submission.decided',
-]);
+const PENDING_EVENTS = new Set<string>(['application.stage_changed', 'screening.completed']);
+
+const ACTIVITY = new Set<string>(ACTIVITY_EVENTS);
 
 function isAuthEvent(data: OutboxJobData): data is OutboxJobData<AuthEvent> {
   return AUTH_EVENTS.has(data.eventType);
@@ -41,7 +36,10 @@ function isAuthEvent(data: OutboxJobData): data is OutboxJobData<AuthEvent> {
 export class NotificationsProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationsProcessor.name);
 
-  constructor(private readonly deliverAuthMessage: DeliverAuthMessageUseCase) {
+  constructor(
+    private readonly deliverAuthMessage: DeliverAuthMessageUseCase,
+    private readonly notify: NotifyUseCase,
+  ) {
     super();
   }
 
@@ -63,6 +61,9 @@ export class NotificationsProcessor extends WorkerHost {
           'Notification processed',
         );
         return result;
+      }
+      if (ACTIVITY.has(eventType)) {
+        return this.notify.execute(job.data as OutboxJobData<ActivityEvent>);
       }
       if (PENDING_EVENTS.has(eventType)) return 'skipped';
       throw new Error(`No handler for ${eventType}`);

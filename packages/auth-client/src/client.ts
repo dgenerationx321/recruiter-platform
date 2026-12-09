@@ -1,5 +1,7 @@
 import type {
   AcceptInviteRequest,
+  MarkNotificationsReadRequest,
+  NotificationList,
   ClientDecisionInput,
   ClientSubmissionDetail,
   ClientSubmissionItem,
@@ -222,6 +224,11 @@ export function createApiClient(options: HttpOptions) {
         withdraw: (id: string, body: WithdrawApplicationRequest) =>
           http.request<MyApplication>('POST', `/candidate/applications/${id}/withdraw`, body),
       },
+    },
+    notifications: {
+      list: () => http.request<NotificationList>('GET', '/me/notifications'),
+      markRead: (body: MarkNotificationsReadRequest) =>
+        http.request<NotificationList>('POST', '/me/notifications/read', body),
     },
     public: {
       job: (slug: string) =>

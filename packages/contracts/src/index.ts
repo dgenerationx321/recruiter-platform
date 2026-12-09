@@ -25,3 +25,4 @@ export * from './applications/qc';
 export * from './applications/submissions';
 export * from './screening/rubric';
 export * from './screening/scores';
+export * from './notifications/notifications';
