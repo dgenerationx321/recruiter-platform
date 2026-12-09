@@ -3,6 +3,7 @@ import type { EmploymentType, WorkMode } from '../jobs/jobs';
 import type { PersonRef } from '../organizations/organizations';
 import type { ScoreBucket } from '../screening/scores';
 import type { QcReviewItem, ScreeningCallItem } from './qc';
+import type { ConsentItem, SubmissionItem, SubmitReadiness } from './submissions';
 
 // ── Pipeline (docs/prd.md §4.2, docs/lld-api.md §11.2) ──
 
@@ -352,10 +353,18 @@ export interface ApplicationDetail extends ApplicationCard {
   calls: ScreeningCallItem[];
   /** The latest QC review, if any (FR-REC-12). */
   qc: QcReviewItem | null;
+  /** The latest consent request for this job (FR-CAN-08). */
+  consent: ConsentItem | null;
+  /** Set once submitted to the client (FR-REC-13). */
+  submission: SubmissionItem | null;
+  /** For people who may submit: whether it can go to the client now, and if not, why. */
+  submit: SubmitReadiness | null;
   can: ApplicationPermissions & {
     logCall: boolean;
     requestQc: boolean;
     decideQc: boolean;
+    requestConsent: boolean;
+    submit: boolean;
   };
 }
 
@@ -410,4 +419,6 @@ export interface MyApplication {
   updatedAt: string;
   timeline: CandidateTimelineStep[];
   canWithdraw: boolean;
+  /** A request to share the profile with the employer, waiting for an answer or answered. */
+  consent: ConsentItem | null;
 }

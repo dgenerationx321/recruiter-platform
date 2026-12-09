@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import {
   type ApplyRequest,
+  type ConsentResponse,
+  ConsentResponseSchema,
   ApplyRequestSchema,
   type MyApplication,
   UlidSchema,
@@ -10,6 +12,7 @@ import {
 import { ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
 import { ApplyUseCase } from '../application/apply.usecase';
+import { ConsentsUseCase } from '../application/consents.usecase';
 import { MyApplicationsUseCase } from '../application/my-applications.usecase';
 
 const id = new ZodPipe(UlidSchema);
@@ -20,7 +23,19 @@ export class CandidateApplicationsController {
   constructor(
     private readonly apply: ApplyUseCase,
     private readonly mine: MyApplicationsUseCase,
+    private readonly consents: ConsentsUseCase,
   ) {}
+
+  /** FR-CAN-08: approve or decline sharing the profile with the employer. */
+  @Post('consents/:id')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('candidates.self.manage')
+  respond(
+    @Param('id', id) consentId: string,
+    @Body(new ZodPipe(ConsentResponseSchema)) body: ConsentResponse,
+  ): Promise<MyApplication> {
+    return this.consents.respond(consentId, body);
+  }
 
   @Post('jobs/:jobId/apply')
   @RequirePermission('candidates.self.manage')

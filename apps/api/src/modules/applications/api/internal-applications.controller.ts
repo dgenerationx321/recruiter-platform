@@ -6,6 +6,8 @@ import {
   BulkMoveRequestSchema,
   type BulkMoveResult,
   type ListApplicationsQuery,
+  type SubmitApplicationRequest,
+  SubmitApplicationRequestSchema,
   type LogCallRequest,
   LogCallRequestSchema,
   type QcDecisionRequest,
@@ -25,7 +27,9 @@ import {
 } from '@recruit/contracts';
 import { ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
+import { ConsentsUseCase } from '../application/consents.usecase';
 import { MoveApplicationUseCase } from '../application/move-application.usecase';
+import { SubmitApplicationUseCase } from '../application/submit-application.usecase';
 import { QcUseCase } from '../application/qc.usecase';
 import { ReadPipelineUseCase } from '../application/read-pipeline.usecase';
 import { ScreeningCallsUseCase } from '../application/screening-calls.usecase';
@@ -42,7 +46,26 @@ export class InternalApplicationsController {
     private readonly move: MoveApplicationUseCase,
     private readonly calls: ScreeningCallsUseCase,
     private readonly qc: QcUseCase,
+    private readonly consents: ConsentsUseCase,
+    private readonly submitter: SubmitApplicationUseCase,
   ) {}
+
+  /** FR-CAN-08: ask the candidate to approve sharing with the client. */
+  @Post('applications/:id/consent')
+  @RequirePermission('applications.application.move')
+  requestConsent(@Param('id', id) applicationId: string): Promise<ApplicationDetail> {
+    return this.consents.request(applicationId);
+  }
+
+  /** FR-REC-13: send to the client. */
+  @Post('applications/:id/submit')
+  @RequirePermission('submissions.submission.create')
+  submit(
+    @Param('id', id) applicationId: string,
+    @Body(new ZodPipe(SubmitApplicationRequestSchema)) body: SubmitApplicationRequest,
+  ): Promise<ApplicationDetail> {
+    return this.submitter.execute(applicationId, body);
+  }
 
   /** FR-REC-11: log a call; an interested, confirmed call can complete L1. */
   @Post('applications/:id/calls')

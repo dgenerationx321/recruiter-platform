@@ -28,13 +28,16 @@ export class ApplicationAccess {
     return actor;
   }
 
-  async rights(job: GateJob): Promise<MachineRights & { tag: boolean; decideQc: boolean }> {
-    const [move, skip, tag, decideQc] = await Promise.all([
+  async rights(
+    job: GateJob,
+  ): Promise<MachineRights & { tag: boolean; decideQc: boolean; submit: boolean }> {
+    const [move, skip, tag, decideQc, submit] = await Promise.all([
       this.jobs.allows(job, 'applications.application.move'),
       this.jobs.allows(job, 'applications.application.skip_stage'),
       this.jobs.allows(job, 'applications.application.create'),
       this.jobs.allows(job, 'screening.qc.decide'),
+      this.jobs.allows(job, 'submissions.submission.create'),
     ]);
-    return { move, skip, tag, decideQc };
+    return { move, skip, tag, decideQc, submit };
   }
 }

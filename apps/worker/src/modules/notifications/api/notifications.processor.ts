@@ -23,6 +23,9 @@ const PENDING_EVENTS = new Set<string>([
   'application.created',
   'application.stage_changed',
   'screening.completed',
+  'consent.requested',
+  'consent.responded',
+  'submission.created',
 ]);
 
 function isAuthEvent(data: OutboxJobData): data is OutboxJobData<AuthEvent> {
