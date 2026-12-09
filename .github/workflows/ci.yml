@@ -165,3 +165,41 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  images:
+    name: Docker images (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: api, file: node-app }
+          - { app: worker, file: node-app }
+          - { app: web-candidate, file: next-app }
+          - { app: web-client, file: next-app }
+          - { app: web-internal, file: next-app }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        env:
+          DOCKER_BUILDKIT: '1'
+        run: >-
+          docker build
+          -f infra/docker/${{ matrix.file }}.Dockerfile
+          --build-arg APP=${{ matrix.app }}
+          --build-arg NEXT_PUBLIC_API_URL=https://api.example.com
+          --build-arg NEXT_PUBLIC_SITE_URL=https://jobs.example.com
+          -t recruit-${{ matrix.app }}:ci .
+
+      - name: Starts and answers /api/health
+        if: matrix.file == 'next-app'
+        run: |
+          docker run -d --name app -p 3000:3000 recruit-${{ matrix.app }}:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs app
+          exit 1
