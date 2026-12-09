@@ -1,0 +1,217 @@
+import type { INestApplication } from '@nestjs/common';
+import { getQueueToken } from '@nestjs/bullmq';
+import { Test } from '@nestjs/testing';
+import { newId, QUEUES } from '@recruit/contracts';
+import {
+  createPrismaClient,
+  type PrismaClient,
+  resetDatabase,
+  seedReferenceData,
+} from '@recruit/db';
+import type { Queue } from 'bullmq';
+import Redis from 'ioredis';
+import { parseWorkerEnv } from '../src/config/env';
+import { WorkerModule } from '../src/worker.module';
+
+const MAILPIT = process.env.TEST_MAILPIT_URL ?? 'http://localhost:8026';
+
+async function waitFor<T>(fn: () => Promise<T | undefined>, timeoutMs = 20_000): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await fn();
+    if (value !== undefined) return value;
+    if (Date.now() > deadline) throw new Error('Timed out waiting for condition');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+async function subjectTo(address: string): Promise<string> {
+  return waitFor(async () => {
+    const res = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+    );
+    const body = (await res.json()) as { messages: { Subject: string }[] };
+    return body.messages[0]?.Subject;
+  });
+}
+
+describe('Activity notifications (e2e)', () => {
+  let app: INestApplication;
+  let prisma: PrismaClient;
+  let redis: Redis;
+  let queue: Queue;
+  const run = newId().slice(-8).toLowerCase();
+  const ids = {
+    client: newId(),
+    recruiter: newId(),
+    reviewer: newId(),
+    candidate: newId(),
+    app: newId(),
+    sub: newId(),
+  };
+
+  beforeAll(async () => {
+    const env = parseWorkerEnv({ ...process.env, OUTBOX_POLL_MS: '200' });
+    prisma = createPrismaClient({ url: env.DATABASE_URL, connectionLimit: 2 });
+    redis = new Redis(env.REDIS_URL);
+    await resetDatabase(prisma);
+    await redis.flushdb();
+    const orgId = (await seedReferenceData(prisma)).platformOrgId;
+    await prisma.organization.create({
+      data: { id: ids.client, type: 'client', name: 'Acme Bank' },
+    });
+    const role = async (key: string) =>
+      (await prisma.role.findFirstOrThrow({ where: { orgId: null, key } })).id;
+    await prisma.user.create({
+      data: {
+        id: ids.recruiter,
+        userType: 'internal',
+        orgId,
+        email: `rec.${run}@example.com`,
+        fullName: 'Rohan',
+        status: 'active',
+        roles: { create: { roleId: await role('recruiter') } },
+      },
+    });
+    await prisma.user.create({
+      data: {
+        id: ids.reviewer,
+        userType: 'client',
+        orgId: ids.client,
+        email: `hm.${run}@acme.example.com`,
+        fullName: 'Priya',
+        status: 'active',
+        roles: { create: { roleId: await role('client_admin') } },
+      },
+    });
+    const jobId = newId();
+    await prisma.job.create({
+      data: {
+        id: jobId,
+        orgId,
+        clientOrgId: ids.client,
+        source: 'internal',
+        title: 'Backend Engineer',
+        description: '<p>Build APIs.</p>',
+        minExpMonths: 24,
+        maxExpMonths: 60,
+        workMode: 'remote',
+        employmentType: 'full_time',
+        status: 'live',
+        visibility: 'confidential',
+        slug: `backend-${run}`,
+        assignments: { create: { userId: ids.recruiter, role: 'recruiter' } },
+      },
+    });
+    // A sourced candidate without a login: email only.
+    await prisma.candidate.create({
+      data: {
+        id: ids.candidate,
+        orgId,
+        source: 'manual',
+        fullName: 'Asha Rao',
+        email: `asha.${run}@example.com`,
+      },
+    });
+    await prisma.application.create({
+      data: {
+        id: ids.app,
+        orgId,
+        jobId,
+        candidateId: ids.candidate,
+        clientOrgId: ids.client,
+        source: 'sourced',
+        stage: 'submitted',
+        ownerRecruiterId: ids.recruiter,
+      },
+    });
+    const consentId = newId();
+    await prisma.consent.create({
+      data: {
+        id: consentId,
+        orgId,
+        candidateId: ids.candidate,
+        applicationId: ids.app,
+        clientOrgId: ids.client,
+        jobId,
+        status: 'accepted',
+        noticeVersion: 'share-with-client@1',
+        requestedBy: ids.recruiter,
+      },
+    });
+    await prisma.submission.create({
+      data: {
+        id: ids.sub,
+        orgId,
+        applicationId: ids.app,
+        clientOrgId: ids.client,
+        jobId,
+        candidateId: ids.candidate,
+        submittedBy: ids.recruiter,
+        consentId,
+        summary: 'Strong payments engineer.',
+        keyPoints: ['Payments'],
+      },
+    });
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [WorkerModule.register(env)],
+    }).compile();
+    app = moduleRef.createNestApplication({ logger: false });
+    app.enableShutdownHooks();
+    await app.init();
+    queue = app.get<Queue>(getQueueToken(QUEUES.notifications));
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await prisma.$disconnect();
+    await redis.quit();
+  });
+
+  async function emit(eventType: 'submission.created' | 'submission.decided', status?: string) {
+    const event = await prisma.outboxEvent.create({
+      data: {
+        eventType,
+        aggregateType: 'submission',
+        aggregateId: ids.sub,
+        payload: { v: 1, submissionId: ids.sub, ...(status ? { status } : {}) },
+      },
+    });
+    return waitFor(async () => {
+      const job = await queue.getJob(`outbox-${event.id.toString()}`);
+      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+    });
+  }
+
+  it('tells the client (in-app and email) and the candidate (email) about a submission', async () => {
+    expect(await emit('submission.created')).toBe('sent');
+    const inbox = await prisma.notification.findMany({ where: { userId: ids.reviewer } });
+    expect(inbox).toEqual([
+      expect.objectContaining({
+        kind: 'submission.created',
+        title: 'New candidate for Backend Engineer',
+        link: expect.stringMatching(/^\/jobs\/.+\/candidates$/),
+        readAt: null,
+      }),
+    ]);
+    expect(await subjectTo(`hm.${run}@acme.example.com`)).toBe(
+      'A new candidate for Backend Engineer',
+    );
+    expect(await subjectTo(`asha.${run}@example.com`)).toBe('Your profile is with the employer');
+  });
+
+  it('tells our team about the client decision, once per person', async () => {
+    await prisma.submission.update({
+      where: { id: ids.sub },
+      data: { clientStatus: 'shortlisted' },
+    });
+    expect(await emit('submission.decided', 'shortlisted')).toBe('sent');
+    // The recruiter is submitter, owner and on the job: still one notification.
+    expect(
+      await prisma.notification.findMany({
+        where: { userId: ids.recruiter, kind: 'submission.decided' },
+      }),
+    ).toEqual([expect.objectContaining({ title: 'Acme Bank shortlisted Asha Rao' })]);
+  });
+});

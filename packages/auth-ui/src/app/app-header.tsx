@@ -16,6 +16,7 @@ import { ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { initials } from '../lib/format';
+import { NotificationBell } from './notification-bell';
 
 export interface NavItem {
   href: string;
@@ -70,7 +71,8 @@ export function AppHeader({
             );
           })}
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          {user ? <NotificationBell /> : null}
           {me.isPending ? (
             <Skeleton className="h-10 w-40" />
           ) : user ? (

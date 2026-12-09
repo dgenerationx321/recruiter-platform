@@ -1,0 +1,113 @@
+import { Injectable, Logger } from '@nestjs/common';
+import type { OutboxJobData } from '@recruit/contracts';
+import { InjectEnv } from '@recruit/server-core';
+import type { WorkerEnv } from '../../../config/env';
+import {
+  applicationCreated,
+  consentRequested,
+  consentResponded,
+  type PlannedMessage,
+  submissionCreated,
+  submissionDecided,
+  uniqueRecipients,
+} from '../domain/notification-plan';
+import { EmailSender } from '../infra/email.sender';
+import { NotifyRepository } from '../infra/notify-repository';
+import { activityEmail } from '../templates/activity-emails';
+
+export const ACTIVITY_EVENTS = [
+  'application.created',
+  'consent.requested',
+  'consent.responded',
+  'submission.created',
+  'submission.decided',
+] as const;
+export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
+
+/**
+ * FR-PLT-02: turns hiring events into in-app notifications and emails for the people involved.
+ * Each event notifies each person once, however often the job is retried.
+ */
+@Injectable()
+export class NotifyUseCase {
+  private readonly logger = new Logger(NotifyUseCase.name);
+
+  constructor(
+    private readonly repository: NotifyRepository,
+    private readonly email: EmailSender,
+    @InjectEnv() private readonly env: WorkerEnv,
+  ) {}
+
+  async execute(job: OutboxJobData<ActivityEvent>): Promise<'sent' | 'skipped'> {
+    const messages = uniqueRecipients(await this.plan(job));
+    if (messages.length === 0) return 'skipped';
+    for (const m of messages) await this.deliver(m, `${job.eventType}:${job.outboxId}`);
+    return 'sent';
+  }
+
+  private async plan(job: OutboxJobData<ActivityEvent>): Promise<PlannedMessage[]> {
+    switch (job.eventType) {
+      case 'application.created': {
+        const { applicationId } = (job as OutboxJobData<'application.created'>).payload;
+        const ctx = await this.repository.application(applicationId);
+        return ctx ? applicationCreated(ctx) : [];
+      }
+      case 'consent.requested':
+      case 'consent.responded': {
+        const { consentId } = (job as OutboxJobData<'consent.requested'>).payload;
+        const consent = await this.repository.consent(consentId);
+        const ctx = consent ? await this.repository.application(consent.applicationId) : null;
+        if (!consent || !ctx) return [];
+        if (job.eventType === 'consent.requested') return consentRequested(ctx);
+        const [requester] = await this.repository.users([consent.requestedBy]);
+        return consentResponded(ctx, requester ?? null, consent.status === 'accepted');
+      }
+      case 'submission.created':
+      case 'submission.decided': {
+        const { submissionId } = (job as OutboxJobData<'submission.created'>).payload;
+        const submission = await this.repository.submission(submissionId);
+        const ctx = submission ? await this.repository.application(submission.applicationId) : null;
+        if (!submission || !ctx) return [];
+        if (job.eventType === 'submission.created') {
+          return submissionCreated(
+            ctx,
+            await this.repository.clientReviewers(submission.clientOrgId),
+          );
+        }
+        const team = await this.repository.users(
+          [submission.submittedBy, submission.ownerRecruiterId].filter((v): v is string =>
+            Boolean(v),
+          ),
+        );
+        return submissionDecided(ctx, submission.clientStatus, [...team, ...ctx.recruiters]);
+      }
+    }
+  }
+
+  private async deliver(m: PlannedMessage, dedupeKey: string): Promise<void> {
+    // Without an account there is no inbox; the email (if any) still goes, once per attempt.
+    const fresh = m.to.userId
+      ? await this.repository.add({
+          userId: m.to.userId,
+          kind: m.kind,
+          title: m.title,
+          body: m.body,
+          link: m.link,
+          dedupeKey,
+        })
+      : true;
+    if (!fresh || !m.email || !m.to.email) return;
+    const base = {
+      candidate: this.env.CANDIDATE_APP_URL,
+      client: this.env.CLIENT_APP_URL,
+      internal: this.env.INTERNAL_APP_URL,
+    }[m.to.portal];
+    const link = new URL(m.link, base).toString();
+    await this.email.send(
+      m.to.email,
+      activityEmail({ fullName: m.to.fullName, ...m.email, link }),
+      { Event: m.kind },
+    );
+    this.logger.debug({ kind: m.kind, to: m.to.userId ?? 'guest' }, 'Activity email sent');
+  }
+}

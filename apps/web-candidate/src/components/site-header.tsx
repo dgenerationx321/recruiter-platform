@@ -1,7 +1,7 @@
 'use client';
 
 import { useMe, useSignOut } from '@recruit/auth-client/react';
-import { usePortalUser } from '@recruit/auth-ui';
+import { NotificationBell, usePortalUser } from '@recruit/auth-ui';
 import { Button, Wordmark } from '@recruit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,6 +25,7 @@ export function SiteHeader() {
           </Button>
           {me.isPending ? null : signedIn ? (
             <>
+              <NotificationBell />
               <Button asChild variant="ghost" size="sm">
                 <Link href="/account">My account</Link>
               </Button>
