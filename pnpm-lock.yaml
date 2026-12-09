@@ -323,12 +323,18 @@ importers:
       '@recruit/admin-ui':
         specifier: workspace:*
         version: link:../../packages/admin-ui
+      '@recruit/applications-ui':
+        specifier: workspace:*
+        version: link:../../packages/applications-ui
       '@recruit/auth-client':
         specifier: workspace:*
         version: link:../../packages/auth-client
       '@recruit/auth-ui':
         specifier: workspace:*
         version: link:../../packages/auth-ui
+      '@recruit/candidates-ui':
+        specifier: workspace:*
+        version: link:../../packages/candidates-ui
       '@recruit/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

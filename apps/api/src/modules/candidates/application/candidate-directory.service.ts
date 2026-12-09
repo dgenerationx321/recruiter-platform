@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ApplicationCandidate } from '@recruit/contracts';
+import type { ApplicationCandidate, CandidateProfile } from '@recruit/contracts';
 import { CandidatesRepository } from '../infra/candidates.repository';
 import { CandidateAccess } from './candidate-access.service';
 import { CandidateViews } from './candidate-views.service';
@@ -46,6 +46,23 @@ export class CandidateDirectory {
     const orgId = await this.access.tenantId();
     const rows = await this.repository.listForPipeline(orgId, ids);
     return new Set(rows.map((r) => r.id));
+  }
+
+  /**
+   * The full profile for another module to show in part (a client's view of a submission).
+   * Callers decide what to hide; contact details are separate, in `contact`.
+   */
+  async profile(id: string): Promise<Omit<CandidateProfile, 'email' | 'phone'> | null> {
+    const row = await this.repository.find(id, await this.access.tenantId());
+    if (!row) return null;
+    const { email: _email, phone: _phone, ...rest } = await this.views.profile(row);
+    return rest;
+  }
+
+  /** Contact details, for a reveal the caller has already authorised and will log. */
+  async contact(id: string): Promise<{ email: string | null; phone: string | null } | null> {
+    const row = await this.repository.find(id, await this.access.tenantId());
+    return row ? { email: row.email, phone: row.phone } : null;
   }
 
   /** The signed-in candidate's profile (created on first use), for applying. */

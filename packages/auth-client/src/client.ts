@@ -1,5 +1,8 @@
 import type {
   AcceptInviteRequest,
+  ClientDecisionInput,
+  ClientSubmissionDetail,
+  ClientSubmissionItem,
   ConsentResponse,
   SubmitApplicationRequest,
   LogCallInput,
@@ -225,6 +228,14 @@ export function createApiClient(options: HttpOptions) {
         http.request<PublicJobDetail>('GET', `/public/jobs/${slug}`, undefined, NO_REFRESH),
     },
     client: {
+      submissions: {
+        list: (jobId: string) =>
+          http.request<ClientSubmissionItem[]>('GET', `/client/jobs/${jobId}/submissions`),
+        get: (id: string) =>
+          http.request<ClientSubmissionDetail>('GET', `/client/submissions/${id}`),
+        decide: (id: string, body: ClientDecisionInput) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/submissions/${id}/decision`, body),
+      },
       users: usersApi(http, '/client/users'),
       jobs: jobsApi<ClientJobListItem, ClientJobDetail, CreateClientJobInput, UpdateClientJobInput>(
         http,

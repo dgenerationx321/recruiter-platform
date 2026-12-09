@@ -152,6 +152,7 @@ export const WORKFLOW_ENTRY: Partial<Record<ApplicationStage, readonly Applicati
   consent_pending: ['l1_done'],
   qc_passed: ['l1_done', 'consent_pending'],
   submitted: ['qc_passed'],
+  client_shortlisted: ['submitted'],
 };
 
 /** May a workflow step move an active application into `target` now? */

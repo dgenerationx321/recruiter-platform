@@ -40,6 +40,7 @@ export const EventSchemas = {
   'consent.requested': z.object({ v: z.literal(1), consentId: z.string() }),
   'consent.responded': z.object({ v: z.literal(1), consentId: z.string(), status: z.string() }),
   'submission.created': z.object({ v: z.literal(1), submissionId: z.string() }),
+  'submission.decided': z.object({ v: z.literal(1), submissionId: z.string(), status: z.string() }),
   'application.stage_changed': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -93,6 +94,7 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'consent.requested': [QUEUES.notifications],
   'consent.responded': [QUEUES.notifications],
   'submission.created': [QUEUES.notifications],
+  'submission.decided': [QUEUES.notifications],
   'application.stage_changed': [QUEUES.notifications],
 };
 

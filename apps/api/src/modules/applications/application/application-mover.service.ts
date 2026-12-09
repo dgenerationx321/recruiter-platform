@@ -134,6 +134,44 @@ export class ApplicationMover {
     });
   }
 
+  /**
+   * The client rejects a submitted application (FR-CLI-07): the same close as ours, recorded as
+   * the client's, inside the decision's transaction.
+   */
+  async rejectByClient(
+    app: ApplicationRow,
+    actorId: string,
+    reasonCodeId: bigint,
+    note: string | null,
+    tx: DbClient,
+  ): Promise<void> {
+    const from = { stage: app.stage as ApplicationStage, status: app.status as ApplicationStatus };
+    const decision = decide(from, 'reject', { rights: { move: true, skip: false }, jobOpen: true });
+    if (!decision.ok) throw ApplicationErrors.machine(decision.code, decision.message);
+    const ok = await this.repository.moveIfVersion(app.id, app.version, decision.next, actorId, tx);
+    if (!ok) throw ApplicationErrors.versionConflict();
+    await this.repository.addHistory(
+      {
+        applicationId: app.id,
+        fromStage: from.stage,
+        toStage: decision.next.stage,
+        fromStatus: from.status,
+        toStatus: decision.next.status,
+        reasonCodeId,
+        note,
+        actorId,
+        actorType: 'client',
+      },
+      tx,
+    );
+    await this.outbox.enqueue(tx, {
+      type: 'application.stage_changed',
+      aggregateType: 'application',
+      aggregateId: app.id,
+      payload: { v: 1, applicationId: app.id, from, to: decision.next },
+    });
+  }
+
   /** Closing needs an active reason from the action's list; other actions take none. */
   private async reason(input: MoveInput): Promise<bigint | null> {
     if (input.action !== 'reject' && input.action !== 'withdraw') return null;
