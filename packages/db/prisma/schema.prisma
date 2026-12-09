@@ -954,6 +954,10 @@ model Application {
   ownerRecruiterId  String?  @map("owner_recruiter_id") @db.Char(26)
   /// A knockout screening question got an answer it does not accept.
   knockoutFailed    Boolean  @default(false) @map("knockout_failed")
+  /// The ranking score: the AI final score, or a person's override. Null until scored.
+  aiScore           Int?     @map("ai_score") @db.UnsignedTinyInt
+  /// strong | possible | weak
+  aiBucket          String?  @map("ai_bucket") @db.VarChar(20)
   appliedAt         DateTime @default(now()) @map("applied_at") @db.DateTime(3)
   lastStageChangeAt DateTime @default(now()) @map("last_stage_change_at") @db.DateTime(3)
   createdAt         DateTime @default(now()) @map("created_at") @db.DateTime(3)
@@ -966,9 +970,11 @@ model Application {
   candidate Candidate                 @relation(fields: [candidateId], references: [id], onDelete: Restrict)
   history   ApplicationStageHistory[]
   answers   ScreeningAnswer[]
+  screening AiScreening?
 
   @@unique([jobId, candidateId])
   @@index([jobId, status, stage])
+  @@index([jobId, status, aiScore])
   @@index([candidateId])
   @@index([ownerRecruiterId, status])
   @@index([clientOrgId, status])
@@ -1039,4 +1045,43 @@ model JobRubric {
 
   @@index([orgId, status])
   @@map("job_rubrics")
+}
+
+/// The latest AI screening of one application (docs/prd.md §6.2): criterion scores with
+/// evidence, rule checks, the combined score and any human override. Every model call is also
+/// in ai_runs.
+model AiScreening {
+  applicationId      String    @id @map("application_id") @db.Char(26)
+  orgId              String    @map("org_id") @db.Char(26)
+  jobId              String    @map("job_id") @db.Char(26)
+  /// queued | scored | needs_review | no_rubric | failed
+  status             String    @db.VarChar(20)
+  rubricVersion      Int?      @map("rubric_version")
+  rubricScore        Int?      @map("rubric_score") @db.UnsignedTinyInt
+  ruleScore          Int?      @map("rule_score") @db.UnsignedTinyInt
+  /// The combined AI score before any override.
+  finalScore         Int?      @map("final_score") @db.UnsignedTinyInt
+  /// CriterionScore[] from @recruit/contracts.
+  breakdown          Json?
+  /// RuleCheck[] from @recruit/contracts.
+  rules              Json?
+  summary            String?   @db.Text
+  redFlags           Json?     @map("red_flags")
+  suggestedQuestions Json?     @map("suggested_questions")
+  /// SHA-256 of the blind profile and rubric the score was computed from.
+  inputHash          String?   @map("input_hash") @db.Char(64)
+  error              String?   @db.VarChar(1000)
+  scoredAt           DateTime? @map("scored_at") @db.DateTime(3)
+  overrideScore      Int?      @map("override_score") @db.UnsignedTinyInt
+  overrideReason     String?   @map("override_reason") @db.VarChar(500)
+  overriddenBy       String?   @map("overridden_by") @db.Char(26)
+  overriddenAt       DateTime? @map("overridden_at") @db.DateTime(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  version            Int       @default(1)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, status])
+  @@map("ai_screenings")
 }

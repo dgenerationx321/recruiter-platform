@@ -5,9 +5,11 @@ import { DEFAULT_JOB_OPTIONS } from '../../queues/queue.module';
 import { AiGatewayModule } from '../ai-gateway';
 import { ScreeningProcessor } from './api/screening.processor';
 import { GenerateRubricUseCase } from './application/generate-rubric.usecase';
+import { ScoreApplicationUseCase } from './application/score-application.usecase';
 import { RubricRepository } from './infra/rubric-repository';
+import { ScreeningRepository } from './infra/screening-repository';
 
-/** AI screening (FR-REC-10, docs/prd.md §6.2): rubrics from JDs; scoring arrives in 6b. */
+/** AI screening (FR-REC-10, docs/prd.md §6.2): rubrics from JDs and application scores. */
 @Module({
   imports: [
     BullModule.registerQueue({
@@ -16,6 +18,12 @@ import { RubricRepository } from './infra/rubric-repository';
     }),
     AiGatewayModule,
   ],
-  providers: [RubricRepository, GenerateRubricUseCase, ScreeningProcessor],
+  providers: [
+    RubricRepository,
+    ScreeningRepository,
+    GenerateRubricUseCase,
+    ScoreApplicationUseCase,
+    ScreeningProcessor,
+  ],
 })
 export class ScreeningModule {}

@@ -15,6 +15,7 @@ import { UserDirectory } from '../../auth';
 import { type GateJob, JobGate } from '../../jobs';
 import { RubricErrors } from '../domain/rubric-errors';
 import { type RubricRow, RubricsRepository } from '../infra/rubrics.repository';
+import { ScreeningUseCase } from './screening.usecase';
 
 /**
  * The job's scoring rubric (docs/prd.md §6.2 step 1): read it, edit it, lock it for scoring,
@@ -29,6 +30,7 @@ export class RubricUseCase {
     private readonly people: UserDirectory,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly screening: ScreeningUseCase,
   ) {}
 
   async get(jobId: string): Promise<JobRubricState> {
@@ -53,11 +55,16 @@ export class RubricUseCase {
     });
   }
 
-  lock(jobId: string, version: number, actorId: string): Promise<JobRubric> {
-    return this.change(jobId, version, 'screening.rubric.locked', (row) => {
+  /** Locking puts the rubric to work: applications not yet ranked are scored against it. */
+  async lock(jobId: string, version: number, actorId: string): Promise<JobRubric> {
+    const locked = await this.change(jobId, version, 'screening.rubric.locked', (row) => {
       if (row.status === 'locked') throw RubricErrors.locked();
       return { status: 'locked', lockedAt: new Date(), lockedBy: actorId };
     });
+    await this.screening.screenUnscored(
+      await this.jobs.forInternal(jobId, 'screening.rubric.manage'),
+    );
+    return locked;
   }
 
   unlock(jobId: string, version: number): Promise<JobRubric> {

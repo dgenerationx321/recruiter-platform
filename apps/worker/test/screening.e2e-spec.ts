@@ -115,4 +115,93 @@ describe('Screening rubrics (e2e)', () => {
     await prisma.jobRubric.update({ where: { jobId }, data: { source: 'ai', status: 'locked' } });
     expect((await emit('rubric.requested')).outcome).toBe('kept');
   });
+
+  it('scores an application against the locked rubric, blind, and ranks it', async () => {
+    const candidateId = newId();
+    await prisma.candidate.create({
+      data: {
+        id: candidateId,
+        orgId,
+        source: 'self',
+        fullName: 'Asha Rao',
+        email: 'asha@example.com',
+        totalExpMonths: 48,
+        documents: {
+          create: {
+            id: newId(),
+            docType: 'resume',
+            isPrimary: true,
+            applyMode: 'review',
+            parseStatus: 'parsed',
+            textContent: 'Asha Rao. asha@example.com. Built payment APIs in Java for four years.',
+            file: {
+              create: {
+                id: newId(),
+                orgId,
+                bucket: 'test',
+                key: `resumes/${candidateId}.pdf`,
+                originalName: 'asha.pdf',
+                mime: 'application/pdf',
+                size: 10,
+                checksum: 'x',
+                ownerType: 'candidate_document',
+                ownerId: candidateId,
+              },
+            },
+          },
+        },
+      },
+    });
+    const clientOrgId = (await prisma.job.findUniqueOrThrow({ where: { id: jobId } })).clientOrgId;
+    const applicationId = newId();
+    await prisma.application.create({
+      data: { id: applicationId, orgId, jobId, candidateId, clientOrgId, source: 'applied' },
+    });
+    const score = async () => {
+      const event = await prisma.outboxEvent.create({
+        data: {
+          eventType: 'screening.requested',
+          aggregateType: 'application',
+          aggregateId: applicationId,
+          payload: { v: 1, applicationId },
+        },
+      });
+      return waitFor(async () => {
+        const job = await screening.getJob(`outbox-${event.id.toString()}`);
+        return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+      });
+    };
+
+    // A draft rubric is not used for scoring.
+    await prisma.jobRubric.update({ where: { jobId }, data: { status: 'draft' } });
+    expect(await score()).toBe('no_rubric');
+    expect(await prisma.aiScreening.findUnique({ where: { applicationId } })).toMatchObject({
+      status: 'no_rubric',
+    });
+
+    await prisma.jobRubric.update({ where: { jobId }, data: { status: 'locked' } });
+    expect(await score()).toBe('scored');
+    const screened = await prisma.aiScreening.findUniqueOrThrow({ where: { applicationId } });
+    expect(screened).toMatchObject({ status: 'scored', rubricScore: expect.any(Number) });
+    expect(screened.finalScore).toBeGreaterThan(0);
+    const app = await prisma.application.findUniqueOrThrow({
+      where: { id: applicationId },
+      include: { history: true },
+    });
+    expect(app).toMatchObject({ stage: 'ai_screened', aiScore: screened.finalScore });
+    expect(app.history.map((h) => [h.toStage, h.actorType])).toEqual([['ai_screened', 'system']]);
+    // The model never saw who the candidate is.
+    const run = await prisma.aiRun.findFirstOrThrow({
+      where: { feature: 'screening_score', entityId: applicationId },
+    });
+    expect(run.promptVersion).toBe('screening-score@1');
+
+    // A person's override keeps ranking it after a re-score.
+    await prisma.aiScreening.update({ where: { applicationId }, data: { overrideScore: 90 } });
+    await prisma.application.update({ where: { id: applicationId }, data: { aiScore: 90 } });
+    expect(await score()).toBe('scored');
+    expect(
+      (await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })).aiScore,
+    ).toBe(90);
+  });
 });

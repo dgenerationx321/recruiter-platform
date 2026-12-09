@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { EmploymentType, WorkMode } from '../jobs/jobs';
 import type { PersonRef } from '../organizations/organizations';
+import type { ScoreBucket } from '../screening/scores';
 
 // ── Pipeline (docs/prd.md §4.2, docs/lld-api.md §11.2) ──
 
@@ -306,6 +307,9 @@ export interface ApplicationCard {
   stage: ApplicationStage;
   status: ApplicationStatus;
   knockoutFailed: boolean;
+  /** The AI screening score (or its override), 0–100; null until scored. */
+  score: number | null;
+  bucket: ScoreBucket | null;
   appliedAt: string;
   lastStageChangeAt: string;
   version: number;
