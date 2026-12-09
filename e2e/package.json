@@ -15,7 +15,7 @@
     "@recruit/contracts": "workspace:*",
     "@recruit/db": "workspace:*",
     "@recruit/server-core": "workspace:*",
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "eslint": "9.39.5",
     "exceljs": "4.4.0",
     "ioredis": "5.11.1",
