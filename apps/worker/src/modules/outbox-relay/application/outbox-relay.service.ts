@@ -35,12 +35,14 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
     @InjectQueue(QUEUES.searchIndex) searchIndex: Queue,
     @InjectQueue(QUEUES.resumeParse) resumeParse: Queue,
     @InjectQueue(QUEUES.importsExports) importsExports: Queue,
+    @InjectQueue(QUEUES.screening) screening: Queue,
   ) {
     this.queues = {
       notifications,
       'search-index': searchIndex,
       'resume-parse': resumeParse,
       'imports-exports': importsExports,
+      screening,
     };
   }
 
@@ -82,9 +84,10 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
           payload: schema.parse(raw),
           ...(typeof raw.requestId === 'string' ? { requestId: raw.requestId } : {}),
         };
-        await this.queues[EVENT_ROUTES[eventType]].add(eventType, data, {
-          jobId: `outbox-${row.id.toString()}`,
-        });
+        // Job ids are per queue, so the same id in each keeps a retry from duplicating.
+        for (const queue of EVENT_ROUTES[eventType]) {
+          await this.queues[queue].add(eventType, data, { jobId: `outbox-${row.id.toString()}` });
+        }
         published.push(row.id);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

@@ -27,6 +27,8 @@ export interface GateQuestion {
 /** A job as the applications module needs it. */
 export interface GateJob {
   id: string;
+  /** The tenant org that owns the job. */
+  orgId: string;
   title: string;
   slug: string;
   status: JobStatus;
@@ -111,6 +113,7 @@ export class JobGate {
     const name = clientName ?? 'Unknown client';
     return {
       id: row.id,
+      orgId: row.orgId,
       title: row.title,
       slug: row.slug,
       status,

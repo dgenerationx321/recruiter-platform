@@ -1,5 +1,8 @@
 import type {
   AcceptInviteRequest,
+  JobRubric,
+  JobRubricState,
+  UpdateRubricInput,
   ApplicationCard,
   ApplicationDetail,
   ApplyInput,
@@ -284,6 +287,18 @@ export function createApiClient(options: HttpOptions) {
         get: (id: string) => http.request<ApplicationDetail>('GET', `/internal/applications/${id}`),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      rubric: {
+        get: (jobId: string) =>
+          http.request<JobRubricState>('GET', `/internal/jobs/${jobId}/rubric`),
+        update: (jobId: string, body: UpdateRubricInput) =>
+          http.request<JobRubric>('PUT', `/internal/jobs/${jobId}/rubric`, body),
+        lock: (jobId: string, version: number) =>
+          http.request<JobRubric>('POST', `/internal/jobs/${jobId}/rubric/lock`, { version }),
+        unlock: (jobId: string, version: number) =>
+          http.request<JobRubric>('POST', `/internal/jobs/${jobId}/rubric/unlock`, { version }),
+        regenerate: (jobId: string, version: number) =>
+          http.request<JobRubric>('POST', `/internal/jobs/${jobId}/rubric/regenerate`, { version }),
       },
       imports: {
         start: (file: File) =>

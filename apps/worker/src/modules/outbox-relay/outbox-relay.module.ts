@@ -11,6 +11,7 @@ import { OutboxRepository } from './infra/outbox.repository';
       { name: QUEUES.searchIndex },
       { name: QUEUES.resumeParse },
       { name: QUEUES.importsExports },
+      { name: QUEUES.screening },
     ),
   ],
   providers: [OutboxRepository, OutboxRelayService],

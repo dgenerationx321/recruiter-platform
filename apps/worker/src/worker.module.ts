@@ -13,6 +13,7 @@ import { ImportsModule } from './modules/imports';
 import { NotificationsModule } from './modules/notifications';
 import { OutboxRelayModule } from './modules/outbox-relay';
 import { ResumesModule } from './modules/resumes';
+import { ScreeningModule } from './modules/screening';
 import { SearchModule } from './modules/search';
 import { QueueModule } from './queues/queue.module';
 
@@ -33,6 +34,7 @@ export class WorkerModule {
         SearchModule,
         ResumesModule,
         ImportsModule,
+        ScreeningModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
     };
