@@ -14,6 +14,8 @@ export * from './organizations/teams';
 export * from './audit/audit-logs';
 export * from './masters/masters';
 export * from './jobs/jobs';
+export * from './jobs/job-board';
+export * from './jobs/job-posting';
 export * from './candidates/candidates';
 export * from './candidates/imports';
 export * from './candidates/search';

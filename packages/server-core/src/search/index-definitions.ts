@@ -59,3 +59,44 @@ export const CANDIDATES_INDEX = {
     },
   },
 } as const satisfies IndexDefinition;
+
+/**
+ * Jobs (alias `jobs`): the workspace and the public job board. Confidential jobs keep the
+ * client's name here, so job-board queries must never return `client`.
+ */
+export const JOBS_INDEX = {
+  name: 'jobs',
+  version: 'v1',
+  mappings: {
+    dynamic: 'strict',
+    properties: {
+      id: keyword,
+      slug: keyword,
+      title: textWithKeyword,
+      description: text,
+      status: keyword,
+      visibility: keyword,
+      source: keyword,
+      workMode: keyword,
+      employmentType: keyword,
+      priority: keyword,
+      minExpMonths: integer,
+      maxExpMonths: integer,
+      minCtcPaise: long,
+      maxCtcPaise: long,
+      openings: integer,
+      client: { properties: { id: keyword, name: textWithKeyword } },
+      skills: textWithKeyword,
+      skillIds: keyword,
+      mustHaveSkills: keyword,
+      locations: textWithKeyword,
+      locationIds: keyword,
+      states: keyword,
+      assigneeIds: keyword,
+      closesAt: date,
+      publishedAt: date,
+      createdAt: date,
+      updatedAt: date,
+    },
+  },
+} as const satisfies IndexDefinition;

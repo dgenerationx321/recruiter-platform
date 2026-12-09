@@ -20,6 +20,9 @@ export function SiteHeader() {
           <Wordmark />
         </Link>
         <nav aria-label="Account" className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/jobs">Jobs</Link>
+          </Button>
           {me.isPending ? null : signedIn ? (
             <>
               <Button asChild variant="ghost" size="sm">
