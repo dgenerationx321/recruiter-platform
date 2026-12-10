@@ -20,6 +20,8 @@ export const workerEnvSchema = z
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(5),
     /** How often the outbox relay looks for new events. */
     OUTBOX_POLL_MS: z.coerce.number().int().min(100).max(60_000).default(1_000),
+    /** How often due tasks and upcoming interviews are checked for reminders. */
+    REMINDER_POLL_MS: z.coerce.number().int().min(100).max(600_000).default(60_000),
 
     DATABASE_URL: urlWithProtocol('mysql'),
     ELASTICSEARCH_URL: urlWithProtocol('http', 'https'),

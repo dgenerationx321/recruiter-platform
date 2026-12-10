@@ -5,6 +5,7 @@ import { NotificationsProcessor } from './api/notifications.processor';
 import { DeliverAuthMessageUseCase } from './application/deliver-auth-message.usecase';
 import { DeliverMessageUseCase } from './application/deliver-message.usecase';
 import { NotifyUseCase } from './application/notify.usecase';
+import { RemindersService } from './application/reminders.service';
 import { EmailSender } from './infra/email.sender';
 import { NotifyRepository } from './infra/notify-repository';
 import { LogSmsSender, SMS_SENDER } from './infra/sms.sender';
@@ -24,6 +25,7 @@ import { LogWhatsAppSender, WHATSAPP_SENDER } from './infra/whatsapp.sender';
     DeliverAuthMessageUseCase,
     NotifyRepository,
     NotifyUseCase,
+    RemindersService,
     NotificationsProcessor,
   ],
 })

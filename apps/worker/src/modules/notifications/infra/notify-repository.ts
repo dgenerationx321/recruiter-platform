@@ -3,6 +3,30 @@ import { newId } from '@recruit/contracts';
 import { PrismaService } from '../../../infra/infra.module';
 import type { ApplicationContext, InterviewContext, Recipient } from '../domain/notification-plan';
 
+type TaskRow = {
+  id: string;
+  orgId: string;
+  title: string;
+  status: string;
+  dueAt: Date;
+  assigneeId: string;
+  createdBy: string | null;
+  subjectType: string | null;
+  subjectId: string | null;
+};
+
+type CommentRow = {
+  id: string;
+  subjectType: string;
+  subjectId: string;
+  clientOrgId: string | null;
+  visibility: string;
+  body: string;
+  mentions: unknown;
+  authorId: string;
+  authorType: string;
+};
+
 type UserRow = {
   id: string;
   email: string | null;
@@ -114,6 +138,8 @@ export class NotifyRepository {
   }
 
   async submission(id: string): Promise<{
+    orgId: string;
+    clientFeedback: string | null;
     applicationId: string;
     clientOrgId: string;
     clientStatus: string;
@@ -123,6 +149,8 @@ export class NotifyRepository {
     const row = await this.prisma.client.submission.findUnique({
       where: { id },
       select: {
+        orgId: true,
+        clientFeedback: true,
         applicationId: true,
         clientOrgId: true,
         clientStatus: true,
@@ -132,6 +160,8 @@ export class NotifyRepository {
     });
     return row
       ? {
+          orgId: row.orgId,
+          clientFeedback: row.clientFeedback,
           applicationId: row.applicationId,
           clientOrgId: row.clientOrgId,
           clientStatus: row.clientStatus,
@@ -237,6 +267,133 @@ export class NotifyRepository {
       body: row.body,
       ownerRecruiterId: app?.ownerRecruiterId ?? null,
     };
+  }
+
+  // ── Tasks, reminders and comments (FR-REC-15, FR-PLT-06) ──
+
+  dueTasks(now: Date, limit: number): Promise<TaskRow[]> {
+    return this.prisma.client.task.findMany({
+      where: { status: 'open', remindedAt: null, dueAt: { lte: now } },
+      orderBy: { dueAt: 'asc' },
+      take: limit,
+    });
+  }
+
+  task(id: string): Promise<TaskRow | null> {
+    return this.prisma.client.task.findUnique({ where: { id } });
+  }
+
+  /** Takes a task's reminder; false when another worker already sent it. */
+  async claimTaskReminder(id: string): Promise<boolean> {
+    const { count } = await this.prisma.client.task.updateMany({
+      where: { id, remindedAt: null },
+      data: { remindedAt: new Date() },
+    });
+    return count === 1;
+  }
+
+  /** Scheduled interviews starting before `until` that have not been reminded. */
+  async upcomingInterviews(now: Date, until: Date, limit: number): Promise<string[]> {
+    const rows = await this.prisma.client.interview.findMany({
+      where: {
+        status: 'scheduled',
+        reminderSentAt: null,
+        scheduledStart: { gt: now, lte: until },
+      },
+      select: { id: true },
+      take: limit,
+    });
+    return rows.map((r) => r.id);
+  }
+
+  async claimInterviewReminder(id: string): Promise<boolean> {
+    const { count } = await this.prisma.client.interview.updateMany({
+      where: { id, reminderSentAt: null },
+      data: { reminderSentAt: new Date() },
+    });
+    return count === 1;
+  }
+
+  /** A system task, once per source (a retried event creates nothing new). */
+  async createSystemTask(data: {
+    id: string;
+    orgId: string;
+    title: string;
+    kind: string;
+    dueAt: Date;
+    assigneeId: string;
+    subjectType: string;
+    subjectId: string;
+    sourceKey: string;
+    note: string | null;
+  }): Promise<void> {
+    await this.prisma.client.task.createMany({ data: [data], skipDuplicates: true });
+  }
+
+  comment(id: string): Promise<CommentRow | null> {
+    return this.prisma.client.comment.findUnique({ where: { id } });
+  }
+
+  /** A readable name for what a task or comment is about, and where it lives in each portal. */
+  async subject(
+    type: string,
+    id: string,
+  ): Promise<{ label: string; internal: string; client: string; jobId: string | null } | null> {
+    if (type === 'application') {
+      const app = await this.prisma.client.application.findUnique({
+        where: { id },
+        select: {
+          jobId: true,
+          job: { select: { title: true } },
+          candidate: { select: { fullName: true } },
+        },
+      });
+      return app
+        ? {
+            label: `${app.candidate.fullName ?? 'a candidate'} (${app.job.title})`,
+            internal: `/jobs/${app.jobId}/pipeline?open=${id}`,
+            client: `/jobs/${app.jobId}/candidates`,
+            jobId: app.jobId,
+          }
+        : null;
+    }
+    if (type === 'job') {
+      const job = await this.prisma.client.job.findUnique({
+        where: { id },
+        select: { title: true },
+      });
+      return job
+        ? { label: job.title, internal: `/jobs/${id}`, client: `/jobs/${id}`, jobId: id }
+        : null;
+    }
+    const c = await this.prisma.client.candidate.findUnique({
+      where: { id },
+      select: { fullName: true },
+    });
+    return c
+      ? {
+          label: c.fullName ?? 'a candidate',
+          internal: `/candidates/${id}`,
+          client: '/',
+          jobId: null,
+        }
+      : null;
+  }
+
+  /** Our people on a job (recruiters and leads) and its client's account manager. */
+  async jobTeam(jobId: string): Promise<Recipient[]> {
+    const job = await this.prisma.client.job.findUnique({
+      where: { id: jobId },
+      select: {
+        assignments: { where: { role: { in: ['recruiter', 'lead'] } }, select: { userId: true } },
+        clientOrg: { select: { accountManagerId: true } },
+      },
+    });
+    if (!job) return [];
+    return this.users([
+      ...job.assignments.map((a) => a.userId),
+      ...(job.clientOrg.accountManagerId ? [job.clientOrg.accountManagerId] : []),
+    ]);
   }
 
   async feedback(id: string): Promise<{ userId: string; recommendation: string } | null> {

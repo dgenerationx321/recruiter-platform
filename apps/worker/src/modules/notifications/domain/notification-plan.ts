@@ -582,11 +582,117 @@ export function conversationPosted(
   ];
 }
 
+/** FR-REC-15: a task fell due, or someone gave you one. */
+export function taskMessage(
+  to: Recipient,
+  task: { title: string; dueAt: Date; link: string | null },
+  kind: 'task.due' | 'task.assigned',
+  by: string | null,
+): PlannedMessage {
+  const when = istTime(task.dueAt);
+  return {
+    to,
+    kind,
+    title:
+      kind === 'task.due' ? `Due now: ${task.title}` : `${by ?? 'A colleague'} gave you a task`,
+    body: kind === 'task.due' ? when : `${task.title} · due ${when}`,
+    link: task.link ?? '/tasks',
+    email:
+      kind === 'task.due'
+        ? {
+            heading: `Reminder: ${task.title}`,
+            lines: [`It was due ${when}.`],
+            cta: 'Open your tasks',
+          }
+        : null,
+  };
+}
+
+/** FR-REC-15: the day-before reminder for a scheduled interview. */
+export function interviewReminder(
+  c: ApplicationContext,
+  i: InterviewContext,
+  panel: Recipient[],
+): PlannedMessage[] {
+  if (!i.start) return [];
+  const when = istTime(i.start);
+  const round = `Round ${i.roundNo}: ${i.title}`;
+  return [
+    {
+      to: c.candidate,
+      kind: 'interview.reminder',
+      title: `Reminder: interview ${when}`,
+      body: `${c.jobTitle} · ${round}`,
+      link: '/account/applications',
+      email: {
+        heading: 'Your interview is coming up',
+        lines: [
+          `${c.jobTitle}: ${round}.`,
+          `When: ${when}.`,
+          ...[where(i)].filter((l): l is string => l !== null),
+          'All the best!',
+        ],
+        cta: 'See the details',
+      },
+    },
+    ...panel.map((to) => ({
+      to,
+      kind: 'interview.reminder',
+      title: `Tomorrow: interview with ${name(c.candidateName)}`,
+      body: `${c.jobTitle} · ${when}`,
+      link: `/interviews/${i.id}`,
+      email: null,
+    })),
+    ...c.recruiters.map((to) => ({
+      to,
+      kind: 'interview.reminder',
+      title: `Interview coming up: ${name(c.candidateName)}`,
+      body: `${c.jobTitle} · ${when}`,
+      link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+      email: null,
+    })),
+  ];
+}
+
+/** FR-PLT-06, FR-CLI-11: a comment that mentions people or was shared across the client line. */
+export function commentPosted(
+  comment: { author: string | null; body: string; subjectLabel: string },
+  mentioned: Recipient[],
+  watchers: Recipient[],
+  links: { internal: string; client: string },
+): PlannedMessage[] {
+  const preview = comment.body.length > 140 ? `${comment.body.slice(0, 137)}…` : comment.body;
+  const link = (to: Recipient) => (to.portal === 'client' ? links.client : links.internal);
+  return [
+    ...mentioned.map((to) => ({
+      to,
+      kind: 'comment.mention',
+      title: `${comment.author ?? 'Someone'} mentioned you on ${comment.subjectLabel}`,
+      body: preview,
+      link: link(to),
+      email: {
+        heading: `${comment.author ?? 'Someone'} mentioned you`,
+        lines: [`On ${comment.subjectLabel}:`, preview],
+        cta: 'Open the comment',
+      },
+    })),
+    ...watchers.map((to) => ({
+      to,
+      kind: 'comment.posted',
+      title: `${comment.author ?? 'Someone'} commented on ${comment.subjectLabel}`,
+      body: preview,
+      link: link(to),
+      email: null,
+    })),
+  ];
+}
+
 /**
  * Candidate messages worth a WhatsApp copy (docs/lld-api.md §11.7): they ask for an answer or
  * fix a time. Everything else stays email and in-app.
  */
 export const WHATSAPP_KINDS = new Set([
+  'interview.reminder',
   'consent.requested',
   'interview.proposed',
   'interview.scheduled',

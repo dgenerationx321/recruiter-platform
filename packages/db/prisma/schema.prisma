@@ -1264,6 +1264,8 @@ model Interview {
   rescheduleRequestedAt DateTime? @map("reschedule_requested_at") @db.DateTime(3)
   cancelReason          String?   @map("cancel_reason") @db.VarChar(500)
   outcomeAt             DateTime? @map("outcome_at") @db.DateTime(3)
+  /// When the day-before reminder went out (FR-REC-15).
+  reminderSentAt        DateTime? @map("reminder_sent_at") @db.DateTime(3)
   createdBy             String    @map("created_by") @db.Char(26)
   /// internal | client
   createdByType         String    @map("created_by_type") @db.VarChar(20)
@@ -1483,4 +1485,58 @@ model ConversationMessage {
   @@index([applicationId, createdAt])
   @@index([candidateId, createdAt])
   @@map("conversation_messages")
+}
+
+/// A to-do with a due time for one person (FR-REC-15), optionally about an application, job or candidate.
+model Task {
+  id          String    @id @db.Char(26)
+  orgId       String    @map("org_id") @db.Char(26)
+  title       String    @db.VarChar(160)
+  /// call | follow_up | interview | client | other
+  kind        String    @default("other") @db.VarChar(20)
+  /// open | done | cancelled
+  status      String    @default("open") @db.VarChar(20)
+  dueAt       DateTime  @map("due_at") @db.DateTime(3)
+  note        String?   @db.VarChar(1000)
+  assigneeId  String    @map("assignee_id") @db.Char(26)
+  /// Null for tasks the system creates (e.g. a client question).
+  createdBy   String?   @map("created_by") @db.Char(26)
+  /// application | job | candidate
+  subjectType String?   @map("subject_type") @db.VarChar(20)
+  subjectId   String?   @map("subject_id") @db.Char(26)
+  /// Makes system tasks idempotent (one per triggering event).
+  sourceKey   String?   @unique @map("source_key") @db.VarChar(120)
+  remindedAt  DateTime? @map("reminded_at") @db.DateTime(3)
+  doneAt      DateTime? @map("done_at") @db.DateTime(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([assigneeId, status, dueAt])
+  @@index([status, remindedAt, dueAt])
+  @@index([subjectType, subjectId])
+  @@map("tasks")
+}
+
+/// A note or discussion post on an application, job or candidate (FR-PLT-06, FR-CLI-11).
+model Comment {
+  id          String    @id @db.Char(26)
+  orgId       String    @map("org_id") @db.Char(26)
+  /// application | job | candidate
+  subjectType String    @map("subject_type") @db.VarChar(20)
+  subjectId   String    @map("subject_id") @db.Char(26)
+  /// The client a shared comment is visible to.
+  clientOrgId String?   @map("client_org_id") @db.Char(26)
+  /// internal | shared
+  visibility  String    @default("internal") @db.VarChar(20)
+  body        String    @db.Text
+  /// [userId, …]
+  mentions    Json
+  authorId    String    @map("author_id") @db.Char(26)
+  /// internal | client
+  authorType  String    @map("author_type") @db.VarChar(20)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  deletedAt   DateTime? @map("deleted_at") @db.DateTime(3)
+
+  @@index([subjectType, subjectId, createdAt])
+  @@map("comments")
 }
