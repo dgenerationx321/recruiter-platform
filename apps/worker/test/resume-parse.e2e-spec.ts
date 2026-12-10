@@ -142,7 +142,10 @@ describe('Resume parsing (e2e)', () => {
     });
     return waitFor(async () => {
       const job = await parseQueue.getJob(`outbox-${event.id.toString()}`);
-      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+      // A snapshot read just before completion has no return value yet: read again.
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
     });
   }
 
@@ -272,7 +275,10 @@ describe('Resume parsing (e2e)', () => {
     });
     const result = await waitFor(async () => {
       const job = await indexQueue.getJob(`outbox-${event.id.toString()}`);
-      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+      // A snapshot read just before completion has no return value yet: read again.
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
     });
     expect(result).toBe('removed');
     expect(await indexed(id)).toBeUndefined();
