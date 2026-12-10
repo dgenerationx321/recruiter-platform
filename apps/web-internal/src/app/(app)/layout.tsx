@@ -14,7 +14,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     useCan('masters.master.manage', 'all'),
     useCan('audit.log.read', 'all'),
     useCan('communications.template.manage'),
+    useCan('iam.role.read', 'all'),
+    useCan('billing.invoice.read', 'all'),
   ].some(Boolean);
+  const canSeeLeads = useCan('leads.lead.read');
   const canSeeJobs = useCan('jobs.job.read');
   const canSeeCandidates = useCan('candidates.candidate.search');
   const canQc = useCan('screening.qc.decide');
@@ -34,6 +37,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           { href: '/qc', label: 'QC queue', visible: canQc },
           { href: '/follow-ups', label: 'Check-ins', visible: canFollowUp },
           { href: '/reports', label: 'Reports', visible: canReport },
+          { href: '/leads', label: 'Leads', visible: canSeeLeads },
           { href: '/admin', label: 'Admin', visible: canAdmin },
         ]}
       />
