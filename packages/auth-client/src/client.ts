@@ -1,4 +1,5 @@
 import type {
+  InterpretedSearch,
   InternalPreScreen,
   PreScreenAnswerRequest,
   PublicPreScreen,
@@ -525,6 +526,10 @@ export function createApiClient(options: HttpOptions) {
       candidates: {
         search: (body: SearchCandidatesInput) =>
           http.request<CandidateSearchResult>('POST', '/internal/candidates/search', body),
+        interpret: (text: string) =>
+          http.request<InterpretedSearch>('POST', '/internal/candidates/search/interpret', {
+            text,
+          }),
         list: (query: { q?: string; cursor?: string; limit?: number } = {}) =>
           http.request<Page<CandidateListItem>>('GET', '/internal/candidates', undefined, {
             query,

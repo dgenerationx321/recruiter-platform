@@ -40,6 +40,7 @@ import {
   type SearchState,
   toRequest,
 } from './search-state';
+import { PlainSearchBox } from './plain-search-box';
 
 const PAGE_SIZE = 20;
 
@@ -126,6 +127,14 @@ function SearchScreen({ basePath, canAdd, canImport }: SearchProps) {
 
   return (
     <div className="grid gap-5">
+      <PlainSearchBox
+        sort={state.sort}
+        onApply={(next) => {
+          setState(next);
+          setDraft(next.keywords);
+          setPage(1);
+        }}
+      />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <form role="search" onSubmit={submit} className="grid flex-1 gap-1.5">
           <div className="flex gap-2">

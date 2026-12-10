@@ -25,6 +25,9 @@ import {
   type RevealedContact,
   type SearchCandidatesRequest,
   SearchCandidatesRequestSchema,
+  type InterpretedSearch,
+  type PlainSearchRequest,
+  PlainSearchRequestSchema,
   UlidSchema,
   type UpdateCandidateRequest,
   UpdateCandidateRequestSchema,
@@ -39,6 +42,7 @@ import { CreateCandidateUseCase } from '../application/create-candidate.usecase'
 import { DownloadResumeUseCase } from '../application/download-resume.usecase';
 import { ListCandidatesUseCase } from '../application/list-candidates.usecase';
 import { RevealContactUseCase } from '../application/reveal-contact.usecase';
+import { InterpretSearchUseCase } from '../application/interpret-search.usecase';
 import { SearchCandidatesUseCase } from '../application/search-candidates.usecase';
 import { UpdateCandidateUseCase } from '../application/update-candidate.usecase';
 import { UploadResumeUseCase } from '../application/upload-resume.usecase';
@@ -60,7 +64,18 @@ export class InternalCandidatesController {
     private readonly uploadResume: UploadResumeUseCase,
     private readonly downloadResume: DownloadResumeUseCase,
     private readonly searchCandidates: SearchCandidatesUseCase,
+    private readonly interpretSearch: InterpretSearchUseCase,
   ) {}
+
+  /** v2: "Java devs in Pune, 3–5 yrs" → the search filters, for the form to show and run. */
+  @Post('search/interpret')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('candidates.candidate.search')
+  interpret(
+    @Body(new ZodPipe(PlainSearchRequestSchema)) body: PlainSearchRequest,
+  ): Promise<InterpretedSearch> {
+    return this.interpretSearch.execute(body);
+  }
 
   @Get()
   @RequirePermission('candidates.candidate.search')
