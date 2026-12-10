@@ -1,4 +1,15 @@
 import type {
+  CancelInterviewRequest,
+  ClientInterviewDetail,
+  ClientInterviewListItem,
+  ClientInterviewsQuery,
+  InterviewFeedbackInput,
+  InterviewOutcomeRequest,
+  PersonRef,
+  PickInterviewSlotRequest,
+  RequestRescheduleRequest,
+  RescheduleInterviewRequest,
+  ScheduleInterviewInput,
   AcceptInviteRequest,
   MarkNotificationsReadRequest,
   NotificationList,
@@ -224,6 +235,16 @@ export function createApiClient(options: HttpOptions) {
         withdraw: (id: string, body: WithdrawApplicationRequest) =>
           http.request<MyApplication>('POST', `/candidate/applications/${id}/withdraw`, body),
       },
+      interviews: {
+        pickSlot: (id: string, body: PickInterviewSlotRequest) =>
+          http.request<MyApplication>('POST', `/candidate/interviews/${id}/slot`, body),
+        requestReschedule: (id: string, body: RequestRescheduleRequest) =>
+          http.request<MyApplication>(
+            'POST',
+            `/candidate/interviews/${id}/reschedule-request`,
+            body,
+          ),
+      },
     },
     notifications: {
       list: () => http.request<NotificationList>('GET', '/me/notifications'),
@@ -242,6 +263,30 @@ export function createApiClient(options: HttpOptions) {
           http.request<ClientSubmissionDetail>('GET', `/client/submissions/${id}`),
         decide: (id: string, body: ClientDecisionInput) =>
           http.request<ClientSubmissionDetail>('POST', `/client/submissions/${id}/decision`, body),
+        scheduleInterview: (id: string, body: ScheduleInterviewInput) =>
+          http.request<ClientSubmissionDetail>(
+            'POST',
+            `/client/submissions/${id}/interviews`,
+            body,
+          ),
+      },
+      interviews: {
+        list: (query: Partial<ClientInterviewsQuery> = {}) =>
+          http.request<ClientInterviewListItem[]>('GET', '/client/interviews', undefined, {
+            query,
+          }),
+        get: (id: string) => http.request<ClientInterviewDetail>('GET', `/client/interviews/${id}`),
+        feedback: (id: string, body: InterviewFeedbackInput) =>
+          http.request<ClientInterviewDetail>('POST', `/client/interviews/${id}/feedback`, body),
+        interviewers: () => http.request<PersonRef[]>('GET', '/client/interviewers'),
+        reschedule: (id: string, body: RescheduleInterviewRequest) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/interviews/${id}/reschedule`, body),
+        cancel: (id: string, body: CancelInterviewRequest) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/interviews/${id}/cancel`, body),
+        outcome: (id: string, body: InterviewOutcomeRequest) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/interviews/${id}/outcome`, body),
+        pickSlot: (id: string, body: PickInterviewSlotRequest) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/interviews/${id}/slot`, body),
       },
       users: usersApi(http, '/client/users'),
       jobs: jobsApi<ClientJobListItem, ClientJobDetail, CreateClientJobInput, UpdateClientJobInput>(
@@ -328,6 +373,24 @@ export function createApiClient(options: HttpOptions) {
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/submit`, body),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      interviews: {
+        interviewers: (applicationId: string) =>
+          http.request<PersonRef[]>('GET', `/internal/applications/${applicationId}/interviewers`),
+        schedule: (applicationId: string, body: ScheduleInterviewInput) =>
+          http.request<ApplicationDetail>(
+            'POST',
+            `/internal/applications/${applicationId}/interviews`,
+            body,
+          ),
+        reschedule: (id: string, body: RescheduleInterviewRequest) =>
+          http.request<ApplicationDetail>('POST', `/internal/interviews/${id}/reschedule`, body),
+        cancel: (id: string, body: CancelInterviewRequest) =>
+          http.request<ApplicationDetail>('POST', `/internal/interviews/${id}/cancel`, body),
+        outcome: (id: string, body: InterviewOutcomeRequest) =>
+          http.request<ApplicationDetail>('POST', `/internal/interviews/${id}/outcome`, body),
+        pickSlot: (id: string, body: PickInterviewSlotRequest) =>
+          http.request<ApplicationDetail>('POST', `/internal/interviews/${id}/slot`, body),
       },
       screening: {
         get: (applicationId: string) =>

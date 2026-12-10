@@ -6,6 +6,7 @@ import { formatExpMonths, formatLakhs, formatNotice } from '@recruit/candidates-
 import {
   CLIENT_SUBMISSION_STATUS_LABEL,
   type ClientDecision,
+  type ClientSubmissionDetail,
   type ClientSubmissionItem,
   type ClientSubmissionStatus,
   SCORE_BUCKET_LABEL,
@@ -29,6 +30,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Mail, Phone, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { InterviewRounds } from '../interviews/interview-rounds';
 import { ReasonDialog } from '../lib/reason-dialog';
 
 const TABS: { key: 'open' | ClientSubmissionStatus; label: string }[] = [
@@ -242,6 +244,12 @@ function SubmissionDialog({
     }
   }
 
+  const save = (saved: ClientSubmissionDetail) => {
+    queryClient.setQueryData(['client-submission', id], saved);
+    void queryClient.invalidateQueries({ queryKey: listKey(jobId) });
+    void queryClient.invalidateQueries({ queryKey: ['client-interviews'] });
+  };
+
   const d = query.data;
   const can = (x: ClientDecision) => d?.can.decide.includes(x) ?? false;
   return (
@@ -388,6 +396,27 @@ function SubmissionDialog({
                     ) : null}
                   </div>
                 </section>
+              ) : null}
+              {d.status === 'shortlisted' || d.interviews.length > 0 ? (
+                <InterviewRounds
+                  interviews={d.interviews}
+                  canSchedule={d.can.scheduleInterview}
+                  emptyHint="Schedule the first round, or offer a few times for the candidate to pick."
+                  feedbackHref={(interviewId) => `/interviews/${interviewId}`}
+                  actions={{
+                    schedule: async (body) =>
+                      save(await api.client.submissions.scheduleInterview(d.id, body)),
+                    interviewers: () => api.client.interviews.interviewers(),
+                    reschedule: async (iid, body) =>
+                      save(await api.client.interviews.reschedule(iid, body)),
+                    cancel: async (iid, body) =>
+                      save(await api.client.interviews.cancel(iid, body)),
+                    outcome: async (iid, body) =>
+                      save(await api.client.interviews.outcome(iid, body)),
+                    pickSlot: async (iid, body) =>
+                      save(await api.client.interviews.pickSlot(iid, body)),
+                  }}
+                />
               ) : null}
               <ReasonDialog
                 open={rejecting}
