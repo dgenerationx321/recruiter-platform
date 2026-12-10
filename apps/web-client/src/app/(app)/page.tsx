@@ -1,5 +1,6 @@
 'use client';
 
+import { ClientDashboardView } from '@recruit/applications-ui';
 import { useCan } from '@recruit/auth-client/react';
 import { Welcome } from '@recruit/auth-ui';
 import { BriefcaseBusiness, CalendarDays, ShieldCheck, UsersRound } from 'lucide-react';
@@ -8,9 +9,10 @@ export default function HomePage() {
   const canSeeTeam = useCan('iam.user.read', 'org');
   const canSeeJobs = useCan('jobs.job.read', 'org');
   const canSeeInterviews = useCan('interviews.feedback.create');
+  const canReview = useCan('submissions.submission.read');
   return (
     <Welcome
-      comingNext="A summary of profiles waiting for a decision and this week's interviews will appear here."
+      {...(canReview ? { children: <ClientDashboardView /> } : {})}
       links={[
         {
           href: '/jobs',

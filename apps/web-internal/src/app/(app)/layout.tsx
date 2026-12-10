@@ -19,6 +19,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const canSeeCandidates = useCan('candidates.candidate.search');
   const canQc = useCan('screening.qc.decide');
   const canFollowUp = useCan('offers.offer.manage');
+  const canReport = useCan('reports.report.read');
   return (
     <div className="min-h-dvh">
       <AppHeader
@@ -32,6 +33,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           { href: '/candidates', label: 'Candidates', visible: canSeeCandidates },
           { href: '/qc', label: 'QC queue', visible: canQc },
           { href: '/follow-ups', label: 'Check-ins', visible: canFollowUp },
+          { href: '/reports', label: 'Reports', visible: canReport },
           { href: '/admin', label: 'Admin', visible: canAdmin },
         ]}
       />

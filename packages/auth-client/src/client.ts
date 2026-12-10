@@ -1,4 +1,12 @@
 import type {
+  ClientDashboard,
+  FunnelReport,
+  InternalDashboard,
+  JobAgeingReport,
+  OfferReport,
+  ProductivityReport,
+  ReportRange,
+  SlaReport,
   CommentThread,
   CreateTaskInput,
   ListCommentsQuery,
@@ -338,6 +346,7 @@ export function createApiClient(options: HttpOptions) {
           http.request<ClientSubmissionDetail>('POST', `/client/offers/${offerId}`, body),
       },
       comments: commentsApi(http, '/client/comments'),
+      dashboard: () => http.request<ClientDashboard>('GET', '/client/dashboard'),
       interviews: {
         list: (query: Partial<ClientInterviewsQuery> = {}) =>
           http.request<ClientInterviewListItem[]>('GET', '/client/interviews', undefined, {
@@ -441,6 +450,23 @@ export function createApiClient(options: HttpOptions) {
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/submit`, body),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      dashboard: () => http.request<InternalDashboard>('GET', '/internal/dashboard'),
+      reports: {
+        funnel: (query: Partial<ReportRange> = {}) =>
+          http.request<FunnelReport>('GET', '/internal/reports/funnel', undefined, { query }),
+        productivity: (query: Partial<ReportRange> = {}) =>
+          http.request<ProductivityReport>('GET', '/internal/reports/productivity', undefined, {
+            query,
+          }),
+        sla: (query: Partial<ReportRange> = {}) =>
+          http.request<SlaReport>('GET', '/internal/reports/sla', undefined, { query }),
+        offers: (query: Partial<ReportRange> = {}) =>
+          http.request<OfferReport>('GET', '/internal/reports/offers', undefined, { query }),
+        jobAgeing: (query: Partial<ReportRange> = {}) =>
+          http.request<JobAgeingReport>('GET', '/internal/reports/job-ageing', undefined, {
+            query,
+          }),
       },
       tasks: {
         list: (query: Partial<ListTasksQuery> = {}) =>
