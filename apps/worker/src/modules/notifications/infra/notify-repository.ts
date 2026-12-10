@@ -171,6 +171,51 @@ export class NotifyRepository {
     };
   }
 
+  async offer(id: string): Promise<{
+    applicationId: string;
+    clientOrgId: string;
+    status: string;
+    offeredCtcPaise: number;
+    expectedJoiningDate: string | null;
+    createdBy: string;
+  } | null> {
+    const row = await this.prisma.client.offer.findUnique({ where: { id } });
+    return row
+      ? {
+          applicationId: row.applicationId,
+          clientOrgId: row.clientOrgId,
+          status: row.status,
+          offeredCtcPaise: Number(row.offeredCtcPaise),
+          expectedJoiningDate: row.expectedJoiningDate?.toISOString().slice(0, 10) ?? null,
+          createdBy: row.createdBy,
+        }
+      : null;
+  }
+
+  async joining(id: string): Promise<{
+    applicationId: string;
+    clientOrgId: string;
+    status: string;
+    joinedOn: string | null;
+    guaranteeEndsOn: string | null;
+    accountManagerId: string | null;
+  } | null> {
+    const row = await this.prisma.client.joining.findUnique({ where: { id } });
+    if (!row) return null;
+    const org = await this.prisma.client.organization.findUnique({
+      where: { id: row.clientOrgId },
+      select: { accountManagerId: true },
+    });
+    return {
+      applicationId: row.applicationId,
+      clientOrgId: row.clientOrgId,
+      status: row.status,
+      joinedOn: row.joinedOn?.toISOString().slice(0, 10) ?? null,
+      guaranteeEndsOn: row.replacementDueBy?.toISOString().slice(0, 10) ?? null,
+      accountManagerId: org?.accountManagerId ?? null,
+    };
+  }
+
   async feedback(id: string): Promise<{ userId: string; recommendation: string } | null> {
     return this.prisma.client.interviewFeedback.findUnique({
       where: { id },

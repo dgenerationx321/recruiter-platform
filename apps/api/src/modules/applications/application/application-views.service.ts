@@ -23,16 +23,21 @@ import type { GateJob } from '../../jobs';
 import { MasterRefs } from '../../masters';
 import { candidateLabel, candidateTimeline } from '../domain/candidate-view';
 import { canScheduleRound } from '../domain/interview-rules';
+import { canMakeOffer } from '../domain/offer-rules';
 import { allowedActions } from '../domain/stage-machine';
 import type { ApplicationDetailRow, ApplicationRow } from '../infra/applications.repository';
 import type { InterviewRow } from '../infra/interviews.repository';
+import type { OfferRow } from '../infra/offers.repository';
 import type { AccessRights } from './application-access.service';
 import { InterviewViews } from './interview-views.service';
+import { OfferViews } from './offer-views.service';
 
 type CandidateRow = ApplicationRow & {
   history: { toStage: string; toStatus: string; createdAt: Date }[];
   consents: ConsentRow[];
   interviews: Omit<InterviewRow, 'participants' | 'feedback'>[];
+  offer: OfferRow | null;
+  joining: { joinedOn: Date | null; status: string } | null;
 };
 
 interface ConsentRow {
@@ -62,6 +67,7 @@ export class ApplicationViews {
     private readonly people: UserDirectory,
     private readonly masters: MasterRefs,
     private readonly interviews: InterviewViews,
+    private readonly offers: OfferViews,
   ) {}
 
   async cards(rows: ApplicationRow[]): Promise<ApplicationCard[]> {
@@ -80,7 +86,7 @@ export class ApplicationViews {
     actorId: string,
   ): Promise<ApplicationDetail> {
     const qc = row.qcReviews[0] ?? null;
-    const [cards, people, reasons, interviews] = await Promise.all([
+    const [cards, people, reasons, interviews, offer] = await Promise.all([
       this.candidates.cards([row.candidateId]),
       this.people.findMany([
         ...row.history.flatMap((h) => (h.actorId ? [h.actorId] : [])),
@@ -96,6 +102,10 @@ export class ApplicationViews {
         userId: actorId,
         manage: rights.interview,
         feedback: null,
+      }),
+      this.offers.build(row.offer, row.joining, {
+        manage: rights.offer,
+        appStatus: row.status as ApplicationStatus,
       }),
     ]);
     const candidate = cards.get(row.candidateId) ?? {
@@ -185,8 +195,19 @@ export class ApplicationViews {
         : null,
       submit,
       interviews,
+      offer: offer.offer,
+      joining: offer.joining,
       can: {
         ...allowedActions(state, { rights, jobOpen: job.open }),
+        makeOffer:
+          rights.offer &&
+          job.open &&
+          canMakeOffer({
+            ...state,
+            clientStatus:
+              (row.submission?.clientStatus as ClientSubmissionStatus | undefined) ?? null,
+            hasOffer: row.offer !== null,
+          }),
         scheduleInterview:
           rights.interview &&
           job.open &&
@@ -266,6 +287,7 @@ export class ApplicationViews {
           canWithdraw: state !== 'closed',
           consent,
           interviews,
+          offer: this.offers.forCandidate(row.offer, row.joining),
         },
       ];
     });

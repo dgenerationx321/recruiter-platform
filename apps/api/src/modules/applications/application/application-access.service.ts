@@ -11,6 +11,8 @@ export interface AccessRights extends MachineRights {
   submit: boolean;
   /** interviews.interview.manage on this job. */
   interview: boolean;
+  /** offers.offer.manage on this job. */
+  offer: boolean;
 }
 
 /** Who is acting, and what they may do with a job's applications. */
@@ -37,14 +39,15 @@ export class ApplicationAccess {
   }
 
   async rights(job: GateJob): Promise<AccessRights> {
-    const [move, skip, tag, decideQc, submit, interview] = await Promise.all([
+    const [move, skip, tag, decideQc, submit, interview, offer] = await Promise.all([
       this.jobs.allows(job, 'applications.application.move'),
       this.jobs.allows(job, 'applications.application.skip_stage'),
       this.jobs.allows(job, 'applications.application.create'),
       this.jobs.allows(job, 'screening.qc.decide'),
       this.jobs.allows(job, 'submissions.submission.create'),
       this.jobs.allows(job, 'interviews.interview.manage'),
+      this.jobs.allows(job, 'offers.offer.manage'),
     ]);
-    return { move, skip, tag, decideQc, submit, interview };
+    return { move, skip, tag, decideQc, submit, interview, offer };
   }
 }

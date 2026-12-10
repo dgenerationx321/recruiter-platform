@@ -9,6 +9,10 @@ import {
   feedbackAdded,
   interviewCancelled,
   interviewScheduled,
+  joiningExited,
+  joiningRecorded,
+  offerMade,
+  offerUpdated,
   type PlannedMessage,
   rescheduleRequested,
   submissionCreated,
@@ -29,6 +33,10 @@ export const ACTIVITY_EVENTS = [
   'interview.cancelled',
   'interview.reschedule_requested',
   'interview.feedback_added',
+  'offer.made',
+  'offer.updated',
+  'joining.recorded',
+  'joining.exited',
 ] as const;
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 
@@ -113,6 +121,33 @@ export class NotifyUseCase {
         if (!fb) return [];
         const [by] = await this.repository.users([fb.userId]);
         return feedbackAdded(ctx, iv, by?.fullName ?? null, fb.recommendation);
+      }
+      case 'offer.made':
+      case 'offer.updated': {
+        const { offerId } = (job as OutboxJobData<'offer.made'>).payload;
+        const offer = await this.repository.offer(offerId);
+        const ctx = offer ? await this.repository.application(offer.applicationId) : null;
+        if (!offer || !ctx) return [];
+        const clients = await this.repository.clientReviewers(offer.clientOrgId);
+        if (job.eventType === 'offer.made') return offerMade(ctx, offer, clients);
+        const { status } = (job as OutboxJobData<'offer.updated'>).payload;
+        return offerUpdated(ctx, status, clients);
+      }
+      case 'joining.recorded':
+      case 'joining.exited': {
+        const { joiningId } = (job as OutboxJobData<'joining.recorded'>).payload;
+        const joining = await this.repository.joining(joiningId);
+        const ctx = joining ? await this.repository.application(joining.applicationId) : null;
+        if (!joining || !ctx) return [];
+        const manager = joining.accountManagerId
+          ? await this.repository.users([joining.accountManagerId])
+          : [];
+        if (job.eventType === 'joining.recorded') {
+          const clients = await this.repository.clientReviewers(joining.clientOrgId);
+          return joiningRecorded(ctx, joining, [...manager, ...clients]);
+        }
+        const { replacementDue } = (job as OutboxJobData<'joining.exited'>).payload;
+        return joiningExited(ctx, replacementDue, manager);
       }
     }
   }

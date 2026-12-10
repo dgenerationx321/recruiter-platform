@@ -5,6 +5,9 @@ import {
   type InterviewContext,
   interviewScheduled,
   istTime,
+  joiningExited,
+  joiningRecorded,
+  offerMade,
   type Recipient,
   rescheduleRequested,
   submissionCreated,
@@ -124,6 +127,40 @@ describe('notification plan', () => {
       expect(msgs.map((m) => m.to.userId)).toEqual(['P1', 'R1']);
       expect(msgs[0]?.body).toBe('Mornings please');
       expect(msgs[1]?.email).not.toBeNull();
+    });
+  });
+
+  describe('offers and joining', () => {
+    const client: Recipient = {
+      userId: 'K1',
+      email: 'hr@acme.in',
+      fullName: 'Amit',
+      portal: 'client',
+    };
+
+    it('tells the candidate the terms without naming a confidential client', () => {
+      const msgs = offerMade(
+        ctx,
+        { status: 'made', offeredCtcPaise: 245_000_000, expectedJoiningDate: '2027-01-04' },
+        [client],
+      );
+      expect(msgs.map((m) => m.to.userId)).toEqual(['C1', 'R1', 'K1']);
+      expect(msgs[0]?.body).toBe('₹24.5 lakh a year, joining 4 Jan 2027');
+      expect(JSON.stringify(msgs[0])).not.toContain('Acme Bank');
+      expect(msgs[2]?.link).toBe('/jobs/J1/candidates');
+    });
+
+    it('announces a joining with the guarantee date, and flags a replacement on exit', () => {
+      const joined = joiningRecorded(
+        ctx,
+        { status: 'joined', joinedOn: '2027-01-04', guaranteeEndsOn: '2027-04-04' },
+        [client],
+      );
+      expect(joined[0]?.body).toContain('guarantee until 4 Apr 2027');
+      expect(joined.at(-1)?.to.userId).toBe('C1');
+      const left = joiningExited(ctx, true, []);
+      expect(left[0]?.title).toMatch(/^Replacement due/);
+      expect(left[0]?.email).not.toBeNull();
     });
   });
 });

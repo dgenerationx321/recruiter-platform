@@ -138,17 +138,45 @@ export class ApplicationMover {
    * The client rejects a submitted application (FR-CLI-07): the same close as ours, recorded as
    * the client's, inside the decision's transaction.
    */
-  async rejectByClient(
+  rejectByClient(
     app: ApplicationRow,
     actorId: string,
     reasonCodeId: bigint,
     note: string | null,
     tx: DbClient,
   ): Promise<void> {
+    return this.closeInWorkflow(
+      app,
+      'reject',
+      { userId: actorId, type: 'client' },
+      reasonCodeId,
+      note,
+      tx,
+    );
+  }
+
+  /**
+   * A workflow step closes the application with a reason (an offer declined or revoked, a
+   * no-show), inside the step's own transaction.
+   */
+  async closeInWorkflow(
+    app: ApplicationRow,
+    action: 'reject' | 'withdraw',
+    actor: { userId: string; type: 'internal' | 'client' | 'candidate' },
+    reasonCodeId: bigint,
+    note: string | null,
+    tx: DbClient,
+  ): Promise<void> {
     const from = { stage: app.stage as ApplicationStage, status: app.status as ApplicationStatus };
-    const decision = decide(from, 'reject', { rights: { move: true, skip: false }, jobOpen: true });
+    const decision = decide(from, action, { rights: { move: true, skip: false }, jobOpen: true });
     if (!decision.ok) throw ApplicationErrors.machine(decision.code, decision.message);
-    const ok = await this.repository.moveIfVersion(app.id, app.version, decision.next, actorId, tx);
+    const ok = await this.repository.moveIfVersion(
+      app.id,
+      app.version,
+      decision.next,
+      actor.userId,
+      tx,
+    );
     if (!ok) throw ApplicationErrors.versionConflict();
     await this.repository.addHistory(
       {
@@ -159,8 +187,8 @@ export class ApplicationMover {
         toStatus: decision.next.status,
         reasonCodeId,
         note,
-        actorId,
-        actorType: 'client',
+        actorId: actor.userId,
+        actorType: actor.type,
       },
       tx,
     );

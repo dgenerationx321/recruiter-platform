@@ -54,6 +54,15 @@ export const EventSchemas = {
     interviewId: z.string(),
     feedbackId: z.string(),
   }),
+  'offer.made': z.object({ v: z.literal(1), offerId: z.string() }),
+  'offer.updated': z.object({ v: z.literal(1), offerId: z.string(), status: z.string() }),
+  /** Joined or did not join; joining starts the guarantee and, later, the invoice. */
+  'joining.recorded': z.object({ v: z.literal(1), joiningId: z.string(), status: z.string() }),
+  'joining.exited': z.object({
+    v: z.literal(1),
+    joiningId: z.string(),
+    replacementDue: z.boolean(),
+  }),
   'application.stage_changed': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -113,6 +122,10 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'interview.cancelled': [QUEUES.notifications],
   'interview.reschedule_requested': [QUEUES.notifications],
   'interview.feedback_added': [QUEUES.notifications],
+  'offer.made': [QUEUES.notifications],
+  'offer.updated': [QUEUES.notifications],
+  'joining.recorded': [QUEUES.notifications],
+  'joining.exited': [QUEUES.notifications],
 };
 
 /** The BullMQ job data for an outbox event. */
