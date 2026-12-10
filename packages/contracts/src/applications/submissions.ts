@@ -102,6 +102,29 @@ export const CLIENT_DECISION_RESULT: Record<ClientDecision, ClientSubmissionStat
   request_info: 'info_requested',
 };
 
+/** Decisions a client can apply to several profiles at once (FR-CLI-08); asking for info needs a note each. */
+export const BULK_CLIENT_DECISIONS = ['shortlist', 'hold', 'reject'] as const;
+export type BulkClientDecision = (typeof BULK_CLIENT_DECISIONS)[number];
+
+/** The picked submissions a bulk decision applies to; the rest are left as they are. */
+export function bulkDecisionTargets<T extends { status: ClientSubmissionStatus }>(
+  items: readonly T[],
+  decision: BulkClientDecision,
+): T[] {
+  return items.filter((s) => CLIENT_DECISION_FROM[s.status].includes(decision));
+}
+
+/** Most profiles shown side by side; more stop being readable on a laptop. */
+export const COMPARE_MAX = 4;
+
+/** Skills every compared profile has, matched case-insensitively, in the first profile's order. */
+export function sharedSkills(lists: readonly (readonly string[])[]): string[] {
+  const [first, ...rest] = lists;
+  if (!first || rest.length === 0) return [];
+  const sets = rest.map((l) => new Set(l.map((k) => k.toLowerCase())));
+  return first.filter((k) => sets.every((set) => set.has(k.toLowerCase())));
+}
+
 export const ClientDecisionRequestSchema = z
   .object({
     decision: z.enum(CLIENT_DECISIONS),
