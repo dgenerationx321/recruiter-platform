@@ -34,4 +34,44 @@ test.describe('Integrations', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete webhook' }).click();
     await expect(card).toBeHidden();
   });
+
+  test('a super admin issues a partner API key, uses it once, then revokes it', async ({
+    page,
+    request,
+  }) => {
+    const run = Date.now().toString(36);
+    const admin = await createUser({ roleKey: 'super_admin', fullName: 'Nisha Rao' });
+    const name = `Career site ${run}`;
+
+    await signInThroughUi(page, URLS.internal, admin);
+    await page.goto(`${URLS.internal}/admin/integrations`);
+    await page.getByRole('button', { name: 'New key' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New API key' });
+    await dialog.getByLabel('Used by').fill(name);
+    await dialog.getByRole('checkbox', { name: 'jobs:read' }).click();
+    await dialog.getByRole('button', { name: 'Create key' }).click();
+    const shown = page.getByLabel('API key');
+    await expect(shown).toHaveText(/^rk_[A-Za-z0-9]{10}_/);
+    const key = (await shown.textContent()) ?? '';
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    const ok = await request.get(`${URLS.api}/partner/v1/jobs?limit=1`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    expect(ok.status()).toBe(200);
+    const denied = await request.get(`${URLS.api}/partner/v1/leads`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    expect(denied.status()).toBe(403);
+
+    const row = page.getByRole('listitem').filter({ hasText: name });
+    await expect(row.getByText('Active')).toBeVisible();
+    await row.getByRole('button', { name: `Revoke ${name}` }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke key' }).click();
+    await expect(row.getByText('Revoked')).toBeVisible();
+    const after = await request.get(`${URLS.api}/partner/v1/jobs`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    expect(after.status()).toBe(401);
+  });
 });

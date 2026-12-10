@@ -125,6 +125,9 @@ import type {
   CandidateProfile,
   CandidateSearchResult,
   CreateCandidateInput,
+  ApiKeyCreated,
+  ApiKeyItem,
+  CreateApiKeyInput,
   ExportInvoicesRequest,
   WebhookDeliveryItem,
   WebhookEndpointInput,
@@ -766,6 +769,13 @@ export function createApiClient(options: HttpOptions) {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
       roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      /** FR-PLT-09: partner API keys. */
+      apiKeys: {
+        list: () => http.request<ApiKeyItem[]>('GET', '/admin/api-keys'),
+        create: (body: CreateApiKeyInput) =>
+          http.request<ApiKeyCreated>('POST', '/admin/api-keys', body),
+        revoke: (id: string) => http.request<ApiKeyItem>('POST', `/admin/api-keys/${id}/revoke`),
+      },
       /** FR-BD-03, FR-PLT-09: outgoing webhooks. */
       webhooks: {
         list: () => http.request<WebhookEndpointItem[]>('GET', '/admin/webhooks'),

@@ -560,6 +560,8 @@ model Job {
 
   @@unique([slug])
   @@index([clientOrgId, status])
+  /// Partner sync reads jobs by last change (FR-PLT-09).
+  @@index([updatedAt, id])
   @@index([status, publishedAt])
   @@index([orgId, status])
   @@map("jobs")
@@ -1796,6 +1798,8 @@ model Lead {
   notes LeadNote[]
 
   @@index([orgId, stage, updatedAt])
+  /// Partner sync reads leads by last change (FR-PLT-09).
+  @@index([updatedAt, id])
   @@index([ownerId, stage])
   @@index([email])
   @@map("leads")
@@ -1920,4 +1924,26 @@ model WebhookDelivery {
   @@index([status, nextAttemptAt])
   @@index([endpointId, createdAt])
   @@map("webhook_deliveries")
+}
+
+/// FR-PLT-09: a key a partner or CRM uses on /partner/v1. Only a hash of the secret is kept.
+model ApiKey {
+  id         String    @id @db.Char(26)
+  orgId      String    @map("org_id") @db.Char(26)
+  name       String    @db.VarChar(80)
+  /// The public part, `rk_<prefix>_...`; finds the key.
+  prefix     String    @unique @db.Char(10)
+  /// SHA-256 of the secret part.
+  secretHash String    @map("secret_hash") @db.Char(64)
+  /// JSON array of API_KEY_SCOPES.
+  scopes     Json
+  lastUsedAt DateTime? @map("last_used_at") @db.DateTime(3)
+  expiresAt  DateTime? @map("expires_at") @db.DateTime(3)
+  revokedAt  DateTime? @map("revoked_at") @db.DateTime(3)
+  createdBy  String    @map("created_by") @db.Char(26)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([orgId, createdAt])
+  @@map("api_keys")
 }
