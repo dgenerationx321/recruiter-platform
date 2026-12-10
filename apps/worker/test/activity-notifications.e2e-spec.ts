@@ -11,6 +11,7 @@ import {
 import type { Queue } from 'bullmq';
 import Redis from 'ioredis';
 import { parseWorkerEnv } from '../src/config/env';
+import { RemindersService } from '../src/modules/notifications/application/reminders.service';
 import { WorkerModule } from '../src/worker.module';
 
 const MAILPIT = process.env.TEST_MAILPIT_URL ?? 'http://localhost:8026';
@@ -51,7 +52,12 @@ describe('Activity notifications (e2e)', () => {
   };
 
   beforeAll(async () => {
-    const env = parseWorkerEnv({ ...process.env, OUTBOX_POLL_MS: '200' });
+    // Reminders are swept by hand in the test, not by the background timer.
+    const env = parseWorkerEnv({
+      ...process.env,
+      OUTBOX_POLL_MS: '200',
+      REMINDER_POLL_MS: '600000',
+    });
     prisma = createPrismaClient({ url: env.DATABASE_URL, connectionLimit: 2 });
     redis = new Redis(env.REDIS_URL);
     await resetDatabase(prisma);
@@ -256,6 +262,59 @@ describe('Activity notifications (e2e)', () => {
     expect(sent.providerMessageId).toBeTruthy();
     const res = await fetch(
       `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"Quick question, Asha (${run})"`)}`,
+    );
+    expect(((await res.json()) as { messages: unknown[] }).messages).toHaveLength(1);
+  });
+
+  it("reminds people of due tasks and tomorrow's interviews, once", async () => {
+    const orgId = (await prisma.organization.findFirstOrThrow({ where: { type: 'platform' } })).id;
+    const taskId = newId();
+    await prisma.task.create({
+      data: {
+        id: taskId,
+        orgId,
+        title: 'Call Asha back',
+        dueAt: new Date(Date.now() - 60_000),
+        assigneeId: ids.recruiter,
+        createdBy: ids.recruiter,
+        subjectType: 'application',
+        subjectId: ids.app,
+      },
+    });
+    const interviewId = newId();
+    const start = new Date(Date.now() + 2 * 3_600_000);
+    await prisma.interview.create({
+      data: {
+        id: interviewId,
+        orgId,
+        applicationId: ids.app,
+        jobId: (await prisma.application.findUniqueOrThrow({ where: { id: ids.app } })).jobId,
+        candidateId: ids.candidate,
+        clientOrgId: ids.client,
+        roundNo: 1,
+        title: 'Technical',
+        mode: 'video',
+        status: 'scheduled',
+        scheduledStart: start,
+        scheduledEnd: new Date(start.getTime() + 3_600_000),
+        createdBy: ids.reviewer,
+        createdByType: 'client',
+      },
+    });
+    const reminders = app.get(RemindersService);
+    expect(await reminders.sweep()).toBe(2);
+    expect(await reminders.sweep()).toBe(0);
+    expect(
+      await prisma.notification.findMany({ where: { userId: ids.recruiter, kind: 'task.due' } }),
+    ).toEqual([
+      expect.objectContaining({
+        title: 'Due now: Call Asha back',
+        link: expect.stringMatching(/pipeline\?open=/),
+      }),
+    ]);
+    expect(await subjectTo(`asha.${run}@example.com`)).toBeDefined();
+    const res = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"asha.${run}@example.com" subject:"Your interview is coming up"`)}`,
     );
     expect(((await res.json()) as { messages: unknown[] }).messages).toHaveLength(1);
   });

@@ -58,6 +58,10 @@ export const EventSchemas = {
   'message.requested': z.object({ v: z.literal(1), messageId: z.string() }),
   /** A candidate or our team posted in an application's conversation. */
   'conversation.posted': z.object({ v: z.literal(1), messageId: z.string() }),
+  /** Someone was given a task by someone else. */
+  'task.assigned': z.object({ v: z.literal(1), taskId: z.string() }),
+  /** A comment mentioned people (or was shared with the client). */
+  'comment.posted': z.object({ v: z.literal(1), commentId: z.string() }),
   'offer.made': z.object({ v: z.literal(1), offerId: z.string() }),
   'offer.updated': z.object({ v: z.literal(1), offerId: z.string(), status: z.string() }),
   /** Joined or did not join; joining starts the guarantee and, later, the invoice. */
@@ -128,6 +132,8 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'interview.feedback_added': [QUEUES.notifications],
   'message.requested': [QUEUES.notifications],
   'conversation.posted': [QUEUES.notifications],
+  'task.assigned': [QUEUES.notifications],
+  'comment.posted': [QUEUES.notifications],
   'offer.made': [QUEUES.notifications],
   'offer.updated': [QUEUES.notifications],
   'joining.recorded': [QUEUES.notifications],

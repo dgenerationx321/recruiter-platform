@@ -1,10 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { OutboxJobData } from '@recruit/contracts';
+import { newId, type OutboxJobData } from '@recruit/contracts';
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
 import {
   applicationCreated,
   consentRequested,
+  commentPosted,
   consentResponded,
   conversationPosted,
   feedbackAdded,
@@ -15,7 +16,9 @@ import {
   offerMade,
   offerUpdated,
   type PlannedMessage,
+  type Recipient,
   rescheduleRequested,
+  taskMessage,
   submissionCreated,
   submissionDecided,
   uniqueRecipients,
@@ -41,6 +44,8 @@ export const ACTIVITY_EVENTS = [
   'joining.recorded',
   'joining.exited',
   'conversation.posted',
+  'task.assigned',
+  'comment.posted',
 ] as const;
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 
@@ -60,7 +65,15 @@ export class NotifyUseCase {
   ) {}
 
   async execute(job: OutboxJobData<ActivityEvent>): Promise<'sent' | 'skipped'> {
-    const messages = uniqueRecipients(await this.plan(job));
+    return this.send(await this.plan(job), `${job.eventType}:${job.outboxId}`);
+  }
+
+  /**
+   * Delivers planned messages once per person and `dedupeKey`: in-app always, email and
+   * WhatsApp by each candidate's choice. Also used by the reminder sweep.
+   */
+  async send(planned: PlannedMessage[], dedupeKey: string): Promise<'sent' | 'skipped'> {
+    const messages = uniqueRecipients(planned);
     if (messages.length === 0) return 'skipped';
     // Candidates choose their channels (FR-CAN-09); staff always get email when there is one.
     const prefs = await this.repository.preferences(
@@ -68,7 +81,7 @@ export class NotifyUseCase {
     );
     for (const m of messages) {
       const pref = m.to.userId ? prefs.get(m.to.userId) : undefined;
-      await this.deliver(m, `${job.eventType}:${job.outboxId}`, {
+      await this.deliver(m, dedupeKey, {
         email: m.to.portal !== 'candidate' || (pref?.email ?? true),
         whatsapp: m.to.portal === 'candidate' && (pref?.whatsapp ?? true),
       });
@@ -110,6 +123,21 @@ export class NotifyUseCase {
             Boolean(v),
           ),
         );
+        // A client question becomes a task for whoever owns the candidate (docs/lld-api.md §11.3).
+        if (submission.clientStatus === 'info_requested') {
+          await this.repository.createSystemTask({
+            id: newId(),
+            orgId: submission.orgId,
+            title: `Answer ${ctx.clientName}'s question about ${ctx.candidateName ?? 'a candidate'}`,
+            kind: 'client',
+            dueAt: new Date(Date.now() + 24 * 3_600_000),
+            assigneeId: submission.ownerRecruiterId ?? submission.submittedBy,
+            subjectType: 'application',
+            subjectId: submission.applicationId,
+            sourceKey: `submission-info:${job.outboxId}`,
+            note: submission.clientFeedback,
+          });
+        }
         return submissionDecided(ctx, submission.clientStatus, [...team, ...ctx.recruiters]);
       }
       case 'interview.scheduled':
@@ -147,6 +175,60 @@ export class NotifyUseCase {
         if (job.eventType === 'offer.made') return offerMade(ctx, offer, clients);
         const { status } = (job as OutboxJobData<'offer.updated'>).payload;
         return offerUpdated(ctx, status, clients);
+      }
+      case 'task.assigned': {
+        const { taskId } = (job as OutboxJobData<'task.assigned'>).payload;
+        const task = await this.repository.task(taskId);
+        if (!task) return [];
+        const [to] = await this.repository.users([task.assigneeId]);
+        const [by] = task.createdBy ? await this.repository.users([task.createdBy]) : [];
+        const subject =
+          task.subjectType && task.subjectId
+            ? await this.repository.subject(task.subjectType, task.subjectId)
+            : null;
+        return to
+          ? [
+              taskMessage(
+                to,
+                { title: task.title, dueAt: task.dueAt, link: subject?.internal ?? null },
+                'task.assigned',
+                by?.fullName ?? null,
+              ),
+            ]
+          : [];
+      }
+      case 'comment.posted': {
+        const { commentId } = (job as OutboxJobData<'comment.posted'>).payload;
+        const comment = await this.repository.comment(commentId);
+        if (!comment) return [];
+        const subject = await this.repository.subject(comment.subjectType, comment.subjectId);
+        if (!subject) return [];
+        const [author] = await this.repository.users([comment.authorId]);
+        const mentionIds = Array.isArray(comment.mentions)
+          ? comment.mentions.filter((m): m is string => typeof m === 'string')
+          : [];
+        const mentioned = (await this.repository.users(mentionIds)).filter(
+          (r) => r.userId !== comment.authorId,
+        );
+        // A shared comment reaches the other side of the client line.
+        let watchers: Recipient[] = [];
+        if (comment.visibility === 'shared') {
+          watchers =
+            comment.authorType === 'client'
+              ? subject.jobId
+                ? await this.repository.jobTeam(subject.jobId)
+                : []
+              : comment.clientOrgId
+                ? await this.repository.clientReviewers(comment.clientOrgId)
+                : [];
+        }
+        const mentionedIds = new Set(mentioned.map((r) => r.userId));
+        return commentPosted(
+          { author: author?.fullName ?? null, body: comment.body, subjectLabel: subject.label },
+          mentioned,
+          watchers.filter((r) => r.userId !== comment.authorId && !mentionedIds.has(r.userId)),
+          { internal: subject.internal, client: subject.client },
+        );
       }
       case 'conversation.posted': {
         const { messageId } = (job as OutboxJobData<'conversation.posted'>).payload;
