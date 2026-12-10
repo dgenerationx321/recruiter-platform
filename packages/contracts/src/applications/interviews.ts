@@ -308,3 +308,80 @@ export function interviewIcs(input: {
   ];
   return lines.join('\r\n') + '\r\n';
 }
+
+export interface CalendarEvent {
+  uid: string;
+  title: string;
+  start: string;
+  end: string;
+  location?: string | null;
+  description?: string | null;
+  /** Cancelled rounds stay in the feed so subscribed calendars remove them. */
+  cancelled?: boolean;
+  /** Bumped whenever the event changes, so calendars pick up the new version. */
+  sequence?: number;
+}
+
+/** Fold lines at 75 octets (RFC 5545 §3.1), never splitting a character; apps reject longer. */
+function fold(line: string): string {
+  const encoder = new TextEncoder();
+  const parts: string[] = [];
+  let current = '';
+  let bytes = 0;
+  for (const ch of line) {
+    const size = encoder.encode(ch).length;
+    // Continuation lines start with a space, which counts towards their 75 octets.
+    const limit = parts.length === 0 ? 75 : 74;
+    if (bytes + size > limit) {
+      parts.push(current);
+      current = '';
+      bytes = 0;
+    }
+    current += ch;
+    bytes += size;
+  }
+  parts.push(current);
+  return parts.join('\r\n ');
+}
+
+/** A subscribable calendar (FR-PLT-08): every round in one feed, refreshed by the calendar app. */
+export function calendarIcs(name: string, events: CalendarEvent[], now = new Date()): string {
+  const stamp = icsDate(now.toISOString());
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Recruit Platform//Interviews//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsText(name)}`,
+    'X-PUBLISHED-TTL:PT1H',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    ...events.flatMap((e) => [
+      'BEGIN:VEVENT',
+      `UID:${e.uid}@recruit-platform`,
+      `DTSTAMP:${stamp}`,
+      `SEQUENCE:${e.sequence ?? 0}`,
+      `DTSTART:${icsDate(e.start)}`,
+      `DTEND:${icsDate(e.end)}`,
+      `SUMMARY:${icsText(e.title)}`,
+      `STATUS:${e.cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
+      ...(e.location ? [`LOCATION:${icsText(e.location)}`] : []),
+      ...(e.description ? [`DESCRIPTION:${icsText(e.description)}`] : []),
+      'END:VEVENT',
+    ]),
+    'END:VCALENDAR',
+  ];
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+
+/** Whether a personal calendar feed is set up; the link itself is shown only when created. */
+export interface CalendarFeedStatus {
+  active: boolean;
+  createdAt: string | null;
+  lastFetchedAt: string | null;
+}
+
+export interface CalendarFeedCreated {
+  /** Secret: whoever has it can read the calendar. Shown once. */
+  token: string;
+}

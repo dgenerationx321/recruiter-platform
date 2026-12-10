@@ -1,7 +1,12 @@
 'use client';
 
 import { useMe } from '@recruit/auth-client/react';
-import { AccountSecurity, NotificationPreferencesCard, PageHeading } from '@recruit/auth-ui';
+import {
+  AccountSecurity,
+  CalendarFeedCard,
+  NotificationPreferencesCard,
+  PageHeading,
+} from '@recruit/auth-ui';
 import { Card, CardContent, Skeleton } from '@recruit/ui';
 import { PrivacyCard } from '../../../../components/privacy-card';
 
@@ -36,6 +41,7 @@ export default function SecurityPage() {
         </CardContent>
       </Card>
       <NotificationPreferencesCard />
+      <CalendarFeedCard />
       <AccountSecurity signInHref="/login" />
       <PrivacyCard />
     </div>

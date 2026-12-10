@@ -93,4 +93,9 @@ export class CandidateDirectory {
       hasResume: row.documents.some((d) => d.docType === 'resume'),
     };
   }
+
+  /** The profile linked to a candidate login, for reads outside a request (calendar feeds). */
+  async idForUser(userId: string, orgId: string): Promise<string | null> {
+    return (await this.repository.findByUser(userId, orgId))?.id ?? null;
+  }
 }

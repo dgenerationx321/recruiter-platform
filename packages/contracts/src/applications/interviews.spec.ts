@@ -1,4 +1,5 @@
 import {
+  calendarIcs,
   InterviewFeedbackRequestSchema,
   interviewIcs,
   ScheduleInterviewRequestSchema,
@@ -70,5 +71,40 @@ describe('interviewIcs', () => {
     expect(ics).toContain('SUMMARY:Interview: Backend\\, Round 1');
     expect(ics).toContain('LOCATION:MG Road\\; Floor 3');
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+});
+
+describe('calendarIcs', () => {
+  it('builds one calendar with confirmed and cancelled rounds, folding long lines', () => {
+    const ics = calendarIcs(
+      'Interviews',
+      [
+        {
+          uid: 'a',
+          title:
+            'Interview: Priya Sharma for Senior Data Engineer, round 2 (video call with the panel)',
+          start: '2026-12-20T05:30:00.000Z',
+          end: '2026-12-20T06:30:00.000Z',
+          sequence: 3,
+        },
+        {
+          uid: 'b',
+          title: 'साक्षात्कार',
+          start: '2026-12-21T05:30:00.000Z',
+          end: '2026-12-21T06:00:00.000Z',
+          cancelled: true,
+        },
+      ],
+      new Date('2026-12-15T00:00:00.000Z'),
+    );
+    expect(ics).toContain('X-WR-CALNAME:Interviews');
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).toContain('SEQUENCE:3');
+    expect(ics).toContain('STATUS:CANCELLED');
+    const lines = ics.split('\r\n');
+    expect(lines.every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+    expect(lines.some((l) => l.startsWith(' '))).toBe(true);
+    const unfolded = ics.replace(/\r\n /g, '');
+    expect(unfolded).toContain('(video call with the panel)');
   });
 });
