@@ -1,4 +1,10 @@
 import type {
+  CommentThread,
+  CreateTaskInput,
+  ListCommentsQuery,
+  ListTasksQuery,
+  PostCommentInput,
+  TaskItem,
   Conversation,
   ConversationSummary,
   ListTemplatesQuery,
@@ -135,6 +141,16 @@ import { Http, type HttpOptions } from './http';
 const NO_REFRESH = { refreshOnUnauthorized: false } as const;
 
 /** One file in the `file` field of a multipart body. */
+/** Comments: our team and clients use the same calls under their own prefix. */
+function commentsApi(http: Http, base: string) {
+  return {
+    thread: (query: ListCommentsQuery) =>
+      http.request<CommentThread>('GET', base, undefined, { query }),
+    post: (body: PostCommentInput) => http.request<CommentThread>('POST', base, body),
+    remove: (id: string) => http.request<void>('DELETE', `${base}/${id}`),
+  };
+}
+
 /** A conversation post: its text, and a file when one is attached. */
 function postForm(body: string, file: File | null): FormData | { body: string } {
   if (!file) return { body };
@@ -321,6 +337,7 @@ export function createApiClient(options: HttpOptions) {
         updateOffer: (offerId: string, body: UpdateOfferInput) =>
           http.request<ClientSubmissionDetail>('POST', `/client/offers/${offerId}`, body),
       },
+      comments: commentsApi(http, '/client/comments'),
       interviews: {
         list: (query: Partial<ClientInterviewsQuery> = {}) =>
           http.request<ClientInterviewListItem[]>('GET', '/client/interviews', undefined, {
@@ -425,6 +442,16 @@ export function createApiClient(options: HttpOptions) {
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
       },
+      tasks: {
+        list: (query: Partial<ListTasksQuery> = {}) =>
+          http.request<TaskItem[]>('GET', '/internal/tasks', undefined, { query }),
+        assignees: () => http.request<PersonRef[]>('GET', '/internal/tasks/assignees'),
+        create: (body: CreateTaskInput) => http.request<TaskItem>('POST', '/internal/tasks', body),
+        complete: (id: string) => http.request<TaskItem>('POST', `/internal/tasks/${id}/complete`),
+        reopen: (id: string) => http.request<TaskItem>('POST', `/internal/tasks/${id}/reopen`),
+        cancel: (id: string) => http.request<TaskItem>('POST', `/internal/tasks/${id}/cancel`),
+      },
+      comments: commentsApi(http, '/internal/comments'),
       conversations: {
         thread: (applicationId: string) =>
           http.request<Conversation>('GET', `/internal/applications/${applicationId}/conversation`),

@@ -31,6 +31,7 @@ import { ArrowLeft, Mail, Phone, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { InterviewRounds } from '../interviews/interview-rounds';
+import { CommentsThread } from '../collaboration/comments-thread';
 import { OfferSection } from '../offers/offer-section';
 import { ReasonDialog } from '../lib/reason-dialog';
 
@@ -430,6 +431,11 @@ function SubmissionDialog({
                   recordJoining: async (body) =>
                     save(await api.client.submissions.recordJoining(d.id, body)),
                 }}
+              />
+              <CommentsThread
+                side="client"
+                subject={{ type: 'application', id: d.applicationId }}
+                title="Questions for our team"
               />
               <ReasonDialog
                 open={rejecting}

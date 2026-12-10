@@ -27,6 +27,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         signInHref="/login"
         nav={[
           { href: '/', label: 'Home' },
+          { href: '/tasks', label: 'Tasks' },
           { href: '/jobs', label: 'Jobs', visible: canSeeJobs },
           { href: '/candidates', label: 'Candidates', visible: canSeeCandidates },
           { href: '/qc', label: 'QC queue', visible: canQc },
