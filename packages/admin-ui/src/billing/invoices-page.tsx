@@ -1,7 +1,7 @@
 'use client';
 
 import { useApiClient } from '@recruit/auth-client/react';
-import { describeError, PageHeading } from '@recruit/auth-ui';
+import { describeError, ExportButton, PageHeading } from '@recruit/auth-ui';
 import {
   formatPaise,
   INVOICE_STATUS_LABEL,
@@ -109,11 +109,18 @@ export function InvoicesPage({ mode, basePath }: { mode: 'admin' | 'client'; bas
           }
         />
         {mode === 'admin' ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`${basePath}/billing-details`}>
-              <Settings2 aria-hidden /> Our billing details
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {/* The register for the accountant; the status filter carries over. */}
+            <ExportButton
+              key={status}
+              start={() => api.admin.invoices.export({ status: status || null })}
+            />
+            <Button asChild variant="outline" size="sm">
+              <Link href={`${basePath}/billing-details`}>
+                <Settings2 aria-hidden /> Our billing details
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </div>
 

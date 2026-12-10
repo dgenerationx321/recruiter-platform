@@ -1,4 +1,4 @@
-import { AccountSecurity, CalendarFeedCard, PageHeading } from '@recruit/auth-ui';
+import { AccountSecurity, CalendarFeedCard, ExportsCard, PageHeading } from '@recruit/auth-ui';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Account security' };
@@ -12,6 +12,7 @@ export default function AccountSecurityPage() {
       />
       <AccountSecurity signInHref="/login" />
       <CalendarFeedCard />
+      <ExportsCard />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
-import { useApiClient } from '@recruit/auth-client/react';
-import { describeError } from '@recruit/auth-ui';
+import { useApiClient, useCan } from '@recruit/auth-client/react';
+import { describeError, ExportButton } from '@recruit/auth-ui';
 import { CANDIDATE_SEARCH_SORTS, type CandidateSearchSort } from '@recruit/contracts';
 import {
   Alert,
@@ -89,6 +89,7 @@ function SearchScreen({ basePath, canAdd, canImport }: SearchProps) {
   const [draft, setDraft] = useState(saved?.state.keywords ?? '');
   const [page, setPage] = useState(saved?.page ?? 1);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const canExport = useCan('candidates.candidate.export');
 
   useEffect(() => saveSearch(state, page), [state, page]);
 
@@ -208,7 +209,13 @@ function SearchScreen({ basePath, canAdd, canImport }: SearchProps) {
                 ? `${data.total.toLocaleString('en-IN')}${data.totalIsLowerBound ? '+' : ''} candidate${data.total === 1 ? '' : 's'}`
                 : 'Searching…'}
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {canExport && data && data.total > 0 ? (
+                <ExportButton
+                  key={JSON.stringify({ ...request, page: 1 })}
+                  start={() => api.internal.candidates.export({ ...request, page: 1 })}
+                />
+              ) : null}
               <Button variant="outline" className="lg:hidden" onClick={() => setFiltersOpen(true)}>
                 <SlidersHorizontal aria-hidden /> Filters
                 {filterCount > 0 ? (

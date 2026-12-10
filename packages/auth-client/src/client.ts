@@ -125,6 +125,8 @@ import type {
   CandidateProfile,
   CandidateSearchResult,
   CreateCandidateInput,
+  ExportInvoicesRequest,
+  ExportJobItem,
   FileDownload,
   ImportJobItem,
   ImportRowItem,
@@ -396,6 +398,12 @@ export function createApiClient(options: HttpOptions) {
       markRead: (body: MarkNotificationsReadRequest) =>
         http.request<NotificationList>('POST', '/me/notifications/read', body),
     },
+    /** FR-PLT-07: the signed-in person's spreadsheet exports. */
+    exports: {
+      list: () => http.request<{ items: ExportJobItem[] }>('GET', '/me/exports'),
+      get: (id: string) => http.request<ExportJobItem>('GET', `/me/exports/${id}`),
+      download: (id: string) => http.request<FileDownload>('GET', `/me/exports/${id}/download`),
+    },
     calendarFeed: {
       status: () => http.request<CalendarFeedStatus>('GET', '/me/calendar-feed'),
       create: () => http.request<CalendarFeedCreated>('POST', '/me/calendar-feed'),
@@ -526,6 +534,8 @@ export function createApiClient(options: HttpOptions) {
       candidates: {
         search: (body: SearchCandidatesInput) =>
           http.request<CandidateSearchResult>('POST', '/internal/candidates/search', body),
+        export: (body: SearchCandidatesInput) =>
+          http.request<ExportJobItem>('POST', '/internal/candidates/export', body),
         interpret: (text: string) =>
           http.request<InterpretedSearch>('POST', '/internal/candidates/search/interpret', {
             text,
@@ -557,6 +567,8 @@ export function createApiClient(options: HttpOptions) {
       applications: {
         pipeline: (jobId: string) =>
           http.request<PipelineSummary>('GET', `/internal/jobs/${jobId}/pipeline`),
+        exportPipeline: (jobId: string) =>
+          http.request<ExportJobItem>('POST', `/internal/jobs/${jobId}/pipeline/export`),
         list: (jobId: string, query: Partial<ListApplicationsQuery> = {}) =>
           http.request<Page<ApplicationCard>>(
             'GET',
@@ -754,6 +766,8 @@ export function createApiClient(options: HttpOptions) {
         list: (query: InvoiceListParams = {}) =>
           http.request<InvoicePage>('GET', '/admin/invoices', undefined, { query }),
         revenue: () => http.request<RevenueSummary>('GET', '/admin/invoices/revenue'),
+        export: (body: Partial<ExportInvoicesRequest> = {}) =>
+          http.request<ExportJobItem>('POST', '/admin/invoices/export', body),
         get: (id: string) => http.request<InvoiceDetail>('GET', `/admin/invoices/${id}`),
         create: (orgId: string, body: DraftInvoiceInput) =>
           http.request<InvoiceDetail>('POST', `/admin/orgs/${orgId}/invoices`, body),

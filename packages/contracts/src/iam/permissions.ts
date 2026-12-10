@@ -16,6 +16,7 @@ export const PERMISSIONS = {
   'candidates.candidate.read': 'View candidate profiles',
   'candidates.candidate.manage': 'Add and edit candidate profiles and resumes',
   'candidates.candidate.import': 'Bulk-import candidates',
+  'candidates.candidate.export': 'Export candidate lists to a spreadsheet',
   'candidates.contact.reveal': 'See candidate phone and email',
   // Screening
   'screening.ai.run': 'Run AI screening',

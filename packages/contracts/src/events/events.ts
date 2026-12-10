@@ -25,6 +25,8 @@ export const EventSchemas = {
   'resume.parsed': z.object({ v: z.literal(1), documentId: z.string(), candidateId: z.string() }),
   /** A bulk import was uploaded; the worker reads the file and adds the candidates. */
   'import.requested': z.object({ v: z.literal(1), importId: z.string() }),
+  /** Someone asked for a spreadsheet (FR-PLT-07); the worker builds and stores it. */
+  'export.requested': z.object({ v: z.literal(1), exportId: z.string() }),
   'application.created': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -122,6 +124,7 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   // The parse already applied what it found; the index picks up the resume text.
   'resume.parsed': [QUEUES.searchIndex],
   'import.requested': [QUEUES.importsExports],
+  'export.requested': [QUEUES.importsExports],
   'rubric.requested': [QUEUES.screening],
   'screening.requested': [QUEUES.screening],
   // Screening, notifications and reports subscribe as those modules arrive; until then the

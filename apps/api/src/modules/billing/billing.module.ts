@@ -8,12 +8,14 @@ import { ClientInvoicesController, InvoicesController } from './api/invoices.con
 import { ContractDirectory } from './application/contract-directory.service';
 import { ContractsUseCase } from './application/contracts.usecase';
 import { InvoiceDrafts } from './application/invoice-drafts.service';
+import { ExportInvoicesUseCase } from './application/export-invoices.usecase';
 import { InvoicesUseCase } from './application/invoices.usecase';
+import { ExportsModule } from '../exports';
 import { InvoicesRepository } from './infra/invoices.repository';
 
 /** Billing (FR-ADM-02, FR-ADM-09, FR-CLI-13): contracts, invoices, payments, credit notes. */
 @Module({
-  imports: [IamModule, ActivityAuditModule, OrganizationsModule, SettingsModule],
+  imports: [IamModule, ActivityAuditModule, OrganizationsModule, SettingsModule, ExportsModule],
   controllers: [ContractsController, InvoicesController, ClientInvoicesController],
   providers: [
     ContractsUseCase,
@@ -21,6 +23,7 @@ import { InvoicesRepository } from './infra/invoices.repository';
     InvoicesUseCase,
     InvoicesRepository,
     InvoiceDrafts,
+    ExportInvoicesUseCase,
   ],
   exports: [ContractDirectory, InvoiceDrafts],
 })
