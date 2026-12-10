@@ -14,9 +14,10 @@ import {
 } from '@recruit/contracts';
 import { Alert, Badge, Button, cn, Select, Skeleton, toast } from '@recruit/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, Sparkles, TriangleAlert, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Lock, Send, Sparkles, TriangleAlert, UserPlus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { SendMessageDialog } from '../communications/send-message-dialog';
 import { PIPELINE_KEY, pipelineKey } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 import { AddCandidatesDialog } from './add-candidates-dialog';
@@ -49,6 +50,7 @@ export function PipelineView({
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [messaging, setMessaging] = useState(false);
   const canScreen = useCan('screening.ai.run');
   const [screening, setScreening] = useState(false);
   const summary = useQuery({
@@ -187,8 +189,18 @@ export function PipelineView({
           summary={s}
           onClear={() => setSelected(new Set())}
           onRun={(body, done) => moveMany(body, [...selected], done)}
+          onMessage={() => setMessaging(true)}
         />
       ) : null}
+      <SendMessageDialog
+        open={messaging}
+        onOpenChange={setMessaging}
+        jobId={jobId}
+        applicationIds={[...selected]}
+        onSent={(r) => {
+          if (r.skipped.length === 0) setSelected(new Set());
+        }}
+      />
 
       {cards.isPending ? (
         <Skeleton className="h-96" aria-busy aria-label="Loading candidates" />
@@ -388,16 +400,19 @@ function BulkBar({
   summary,
   onClear,
   onRun,
+  onMessage,
 }: {
   count: number;
   status: ApplicationStatus;
   summary: PipelineSummary;
   onClear: () => void;
   onRun: (body: Omit<BulkMoveInput, 'applicationIds'>, done: string) => Promise<void>;
+  onMessage: () => void;
 }) {
   const [stage, setStage] = useState('');
   const [rejecting, setRejecting] = useState(false);
-  if (!summary.can.move) return null;
+  const canMessage = useCan('communications.message.send');
+  if (!summary.can.move && !canMessage) return null;
   return (
     <div
       role="region"
@@ -405,7 +420,7 @@ function BulkBar({
       className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-pop"
     >
       <span className="px-2 text-sm font-semibold">{count} selected</span>
-      {status === 'active' ? (
+      {summary.can.move && status === 'active' ? (
         <>
           <label htmlFor="bulk-stage" className="sr-only">
             Move selected to
@@ -445,7 +460,7 @@ function BulkBar({
             Hold
           </Button>
         </>
-      ) : status === 'on_hold' ? (
+      ) : summary.can.move && status === 'on_hold' ? (
         <Button
           size="sm"
           variant="outline"
@@ -454,7 +469,7 @@ function BulkBar({
           Take off hold
         </Button>
       ) : null}
-      {status === 'active' || status === 'on_hold' ? (
+      {summary.can.move && (status === 'active' || status === 'on_hold') ? (
         <Button
           size="sm"
           variant="outline"
@@ -462,6 +477,11 @@ function BulkBar({
           onClick={() => setRejecting(true)}
         >
           Reject
+        </Button>
+      ) : null}
+      {canMessage && (status === 'active' || status === 'on_hold') ? (
+        <Button size="sm" variant="outline" onClick={onMessage}>
+          <Send aria-hidden /> Message
         </Button>
       ) : null}
       <Button size="sm" variant="ghost" onClick={onClear} className="ml-auto">

@@ -2,7 +2,15 @@
 
 import { AdminShell } from '@recruit/admin-ui';
 import { useCan } from '@recruit/auth-client/react';
-import { Building2, Database, KeyRound, ScrollText, UsersRound, UserCog } from 'lucide-react';
+import {
+  Building2,
+  Database,
+  KeyRound,
+  MessageSquareText,
+  ScrollText,
+  UsersRound,
+  UserCog,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -12,6 +20,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const canManageSettings = useCan('settings.setting.manage', 'all');
   const canManageMasters = useCan('masters.master.manage', 'all');
   const canReadAudit = useCan('audit.log.read', 'all');
+  const canManageTemplates = useCan('communications.template.manage');
   return (
     <AdminShell
       nav={[
@@ -23,6 +32,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           label: 'Master data',
           icon: <Database />,
           visible: canManageMasters,
+        },
+        {
+          href: '/admin/templates',
+          label: 'Message templates',
+          icon: <MessageSquareText />,
+          visible: canManageTemplates,
         },
         {
           href: '/admin/audit-logs',

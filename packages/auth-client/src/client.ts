@@ -1,4 +1,11 @@
 import type {
+  ListTemplatesQuery,
+  MessageItem,
+  MessageTemplate,
+  MessageTemplateInput,
+  NotificationPreferences,
+  SendMessagesRequest,
+  SendMessagesResult,
   FollowUpQuery,
   FollowUpQueueItem,
   MakeOfferInput,
@@ -254,6 +261,10 @@ export function createApiClient(options: HttpOptions) {
       },
     },
     notifications: {
+      preferences: () =>
+        http.request<NotificationPreferences>('GET', '/me/notification-preferences'),
+      savePreferences: (body: NotificationPreferences) =>
+        http.request<NotificationPreferences>('PUT', '/me/notification-preferences', body),
       list: () => http.request<NotificationList>('GET', '/me/notifications'),
       markRead: (body: MarkNotificationsReadRequest) =>
         http.request<NotificationList>('POST', '/me/notifications/read', body),
@@ -386,6 +397,29 @@ export function createApiClient(options: HttpOptions) {
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/submit`, body),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      communications: {
+        templates: (
+          query: Partial<{
+            channel: ListTemplatesQuery['channel'];
+            includeArchived: 'true' | 'false';
+          }> = {},
+        ) =>
+          http.request<MessageTemplate[]>('GET', '/internal/message-templates', undefined, {
+            query,
+          }),
+        createTemplate: (body: MessageTemplateInput) =>
+          http.request<MessageTemplate>('POST', '/internal/message-templates', body),
+        updateTemplate: (id: string, body: MessageTemplateInput) =>
+          http.request<MessageTemplate>('PUT', `/internal/message-templates/${id}`, body),
+        archiveTemplate: (id: string) =>
+          http.request<MessageTemplate>('POST', `/internal/message-templates/${id}/archive`),
+        restoreTemplate: (id: string) =>
+          http.request<MessageTemplate>('POST', `/internal/message-templates/${id}/restore`),
+        send: (jobId: string, body: SendMessagesRequest) =>
+          http.request<SendMessagesResult>('POST', `/internal/jobs/${jobId}/messages`, body),
+        log: (applicationId: string) =>
+          http.request<MessageItem[]>('GET', `/internal/applications/${applicationId}/messages`),
       },
       offers: {
         make: (applicationId: string, body: MakeOfferInput) =>
