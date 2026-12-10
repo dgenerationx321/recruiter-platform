@@ -58,6 +58,12 @@ import { ApplicationsRepository } from './infra/applications.repository';
  */
 import { ExportsModule } from '../exports';
 import { ExportPipelineUseCase } from './application/export-pipeline.usecase';
+import {
+  CandidateOffersController,
+  InternalJoiningDocumentsController,
+} from './api/joining-documents.controller';
+import { JoiningDocumentsUseCase } from './application/joining-documents.usecase';
+import { FilesModule } from '../files';
 @Module({
   imports: [
     AuthModule,
@@ -69,8 +75,11 @@ import { ExportPipelineUseCase } from './application/export-pipeline.usecase';
     SettingsModule,
     BillingModule,
     ExportsModule,
+    FilesModule,
   ],
   controllers: [
+    CandidateOffersController,
+    InternalJoiningDocumentsController,
     CandidateApplicationsController,
     InternalApplicationsController,
     ClientSubmissionsController,
@@ -87,6 +96,7 @@ import { ExportPipelineUseCase } from './application/export-pipeline.usecase';
   providers: [
     ApplicationsRepository,
     ExportPipelineUseCase,
+    JoiningDocumentsUseCase,
     ApplicationAccess,
     ApplicationMover,
     ApplicationViews,

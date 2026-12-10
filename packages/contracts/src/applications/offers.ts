@@ -145,6 +145,67 @@ export const FollowUpQuerySchema = z.object({
 });
 export type FollowUpQuery = z.output<typeof FollowUpQuerySchema>;
 
+/** FR-CAN-15: the candidate accepts or declines the offer themselves. */
+export const CandidateOfferResponseSchema = z
+  .object({
+    decision: z.enum(['accept', 'decline']),
+    /** A candidate_drop reason, required to decline. */
+    reasonId: reasonId.optional(),
+    note: optionalNote(OFFER_LIMITS.reasonChars),
+    version: z.number().int().positive(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.decision === 'decline' && !v.reasonId) {
+      ctx.addIssue({ code: 'custom', path: ['reasonId'], message: 'Choose a reason' });
+    }
+  });
+export type CandidateOfferResponse = z.output<typeof CandidateOfferResponseSchema>;
+export type CandidateOfferResponseInput = z.input<typeof CandidateOfferResponseSchema>;
+
+/** FR-CAN-15: what a candidate uploads for joining. */
+export const JOINING_DOC_TYPES = [
+  'signed_offer',
+  'id_proof',
+  'address_proof',
+  'education',
+  'experience',
+  'payslip',
+  'bank',
+  'photo',
+  'other',
+] as const;
+export type JoiningDocType = (typeof JOINING_DOC_TYPES)[number];
+export const JOINING_DOC_TYPE_LABEL: Record<JoiningDocType, string> = {
+  signed_offer: 'Signed offer letter',
+  id_proof: 'ID proof (PAN, Aadhaar, passport)',
+  address_proof: 'Address proof',
+  education: 'Education certificate',
+  experience: 'Experience or relieving letter',
+  payslip: 'Recent payslip',
+  bank: 'Bank details (cancelled cheque)',
+  photo: 'Photograph',
+  other: 'Other',
+};
+
+export const JOINING_DOC_LIMITS = { perOffer: 20, bytes: 5 * 1024 * 1024 } as const;
+
+export const JoiningDocTypeSchema = z.object({ docType: z.enum(JOINING_DOC_TYPES) });
+
+export interface JoiningDocumentItem {
+  id: string;
+  docType: JoiningDocType;
+  fileName: string;
+  size: number;
+  uploadedAt: string;
+  /** False while the virus scan runs, or if it failed. */
+  ready: boolean;
+}
+
+/** Uploads are open once the offer is accepted, until the candidate did not join. */
+export function canUploadJoiningDocs(offerStatus: OfferStatus, joiningStatus: string | null) {
+  return offerStatus === 'accepted' && joiningStatus !== 'no_show';
+}
+
 // ── Responses ──
 
 export interface OfferItem {
@@ -194,6 +255,13 @@ export interface JoiningItem {
 
 /** FR-CAN-07: what the candidate sees of their offer. */
 export interface CandidateOffer {
+  id: string;
+  version: number;
+  offerDate: string;
+  /** The candidate may accept or decline (FR-CAN-15). */
+  canRespond: boolean;
+  /** The candidate may upload joining documents. */
+  canUpload: boolean;
   status: OfferStatus;
   offeredCtcPaise: number;
   expectedJoiningDate: string | null;

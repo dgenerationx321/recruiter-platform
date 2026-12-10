@@ -37,7 +37,7 @@ import { ApplicationMover } from './application-mover.service';
 
 export interface OfferActor {
   userId: string;
-  type: 'internal' | 'client';
+  type: 'internal' | 'client' | 'candidate';
 }
 
 const notNow = (message: string) =>

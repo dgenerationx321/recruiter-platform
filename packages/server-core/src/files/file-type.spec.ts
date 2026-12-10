@@ -1,4 +1,4 @@
-import { detectImportType, detectResumeType, safeFileName } from './file-type';
+import { detectImportType, detectResumeType, detectScanType, safeFileName } from './file-type';
 
 const zip = (entries: string) =>
   Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(entries)]);
@@ -36,5 +36,16 @@ describe('detectImportType', () => {
     expect(detectImportType(zip('riya.pdf'), 'sheet.xlsx')).toBeNull();
     expect(detectImportType(Buffer.from('a,b,c'), 'list.zip')).toBeNull();
     expect(detectImportType(zip('...xl/workbook.xml...'), 'book.xls')).toBeNull();
+  });
+});
+
+describe('detectScanType', () => {
+  it('reads PDF, JPEG and PNG from the bytes only', () => {
+    expect(detectScanType(Buffer.from('%PDF-1.7 ...'))?.ext).toBe('pdf');
+    expect(detectScanType(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]))?.ext).toBe('jpg');
+    expect(
+      detectScanType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]))?.ext,
+    ).toBe('png');
+    expect(detectScanType(Buffer.from('<svg onload=alert(1)>'))).toBeNull();
   });
 });

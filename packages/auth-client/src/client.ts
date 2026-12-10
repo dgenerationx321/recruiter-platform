@@ -126,6 +126,9 @@ import type {
   CandidateSearchResult,
   CreateCandidateInput,
   ApiKeyCreated,
+  CandidateOfferResponseInput,
+  JoiningDocType,
+  JoiningDocumentItem,
   CmsHome,
   CmsHomeInput,
   CmsPageDetail,
@@ -339,6 +342,32 @@ export function createApiClient(options: HttpOptions) {
           ),
         downloadResume: (documentId: string) =>
           http.request<FileDownload>('GET', `/candidate/resumes/${documentId}/download`),
+      },
+      /** FR-CAN-15: answering an offer and joining documents. */
+      offers: {
+        respond: (offerId: string, body: CandidateOfferResponseInput) =>
+          http.request<MyApplication>('POST', `/candidate/offers/${offerId}/respond`, body),
+        documents: (offerId: string) =>
+          http.request<JoiningDocumentItem[]>('GET', `/candidate/offers/${offerId}/documents`),
+        upload: (offerId: string, docType: JoiningDocType, file: File) => {
+          const form = formWith(file);
+          form.append('docType', docType);
+          return http.request<JoiningDocumentItem[]>(
+            'POST',
+            `/candidate/offers/${offerId}/documents`,
+            form,
+          );
+        },
+        remove: (offerId: string, documentId: string) =>
+          http.request<JoiningDocumentItem[]>(
+            'DELETE',
+            `/candidate/offers/${offerId}/documents/${documentId}`,
+          ),
+        download: (offerId: string, documentId: string) =>
+          http.request<FileDownload>(
+            'GET',
+            `/candidate/offers/${offerId}/documents/${documentId}/download`,
+          ),
       },
       applications: {
         apply: (jobId: string, body: ApplyInput) =>
@@ -678,6 +707,13 @@ export function createApiClient(options: HttpOptions) {
           http.request<MessageItem[]>('GET', `/internal/applications/${applicationId}/messages`),
       },
       offers: {
+        joiningDocuments: (offerId: string) =>
+          http.request<JoiningDocumentItem[]>('GET', `/internal/offers/${offerId}/documents`),
+        downloadJoiningDocument: (offerId: string, documentId: string) =>
+          http.request<FileDownload>(
+            'GET',
+            `/internal/offers/${offerId}/documents/${documentId}/download`,
+          ),
         make: (applicationId: string, body: MakeOfferInput) =>
           http.request<ApplicationDetail>(
             'POST',

@@ -4,6 +4,7 @@ import { type OutboxJobData, QUEUES } from '@recruit/contracts';
 import { RequestContext } from '@recruit/server-core';
 import type { Job } from 'bullmq';
 import { type ExportOutcome, RunExportUseCase } from '../../exports';
+import { FileScanner } from '../../files';
 import { EraseCandidateUseCase, type EraseOutcome } from '../application/erase-candidate.usecase';
 import { type ImportOutcome, RunImportUseCase } from '../application/run-import.usecase';
 
@@ -20,6 +21,7 @@ export class ImportsProcessor extends WorkerHost {
     private readonly runImport: RunImportUseCase,
     private readonly eraseCandidate: EraseCandidateUseCase,
     private readonly runExport: RunExportUseCase,
+    private readonly scanner: FileScanner,
   ) {
     super();
   }
@@ -29,8 +31,9 @@ export class ImportsProcessor extends WorkerHost {
       | OutboxJobData<'import.requested'>
       | OutboxJobData<'candidate.erased'>
       | OutboxJobData<'export.requested'>
+      | OutboxJobData<'file.uploaded'>
     >,
-  ): Promise<ImportOutcome | EraseOutcome | ExportOutcome> {
+  ): Promise<ImportOutcome | EraseOutcome | ExportOutcome | 'scanned' | 'missing'> {
     const requestId = job.data.requestId ?? `job-${job.id ?? 'unknown'}`;
     return RequestContext.run({ requestId }, async () => {
       if (job.data.eventType === 'candidate.erased') {
@@ -38,6 +41,11 @@ export class ImportsProcessor extends WorkerHost {
         const outcome = await this.eraseCandidate.execute(candidateId);
         this.logger.log({ requestId, candidateId, outcome }, 'Erasure follow-up done');
         return outcome;
+      }
+      if (job.data.eventType === 'file.uploaded') {
+        // Scans and stores the verdict; a clamd error throws, so the job retries.
+        const scanned = await this.scanner.fetchScanned(job.data.payload.fileId);
+        return scanned ? 'scanned' : 'missing';
       }
       if (job.data.eventType === 'export.requested') {
         const { exportId } = job.data.payload;

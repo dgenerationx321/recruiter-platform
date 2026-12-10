@@ -8,8 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BriefcaseBusiness, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { formatLakhs } from '@recruit/candidates-ui';
 import { CandidateInterviews } from '../interviews/candidate-interviews';
+import { CandidateOfferCard } from './candidate-offer';
 import { MY_APPLICATIONS_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 
@@ -112,24 +112,7 @@ function ApplicationItem({ application: a }: { application: MyApplication }) {
 
       {a.consent?.status === 'pending' ? <ConsentCard application={a} /> : null}
 
-      {a.offer && a.offer.status !== 'declined' ? (
-        <section
-          aria-label="Your offer"
-          className="grid gap-1 rounded-xl border border-success/30 bg-success-soft/60 p-4 text-sm"
-        >
-          <p className="font-semibold">
-            {a.offer.joinedOn ? 'You joined' : 'Offer'}: {formatLakhs(a.offer.offeredCtcPaise)} a
-            year
-          </p>
-          <p className="text-muted-foreground">
-            {a.offer.joinedOn
-              ? `Joined ${day(a.offer.joinedOn)}. All the best in your new role.`
-              : a.offer.expectedJoiningDate
-                ? `Expected joining ${day(a.offer.expectedJoiningDate)}. Your recruiter will help with the next steps.`
-                : 'Your recruiter will help with the next steps.'}
-          </p>
-        </section>
-      ) : null}
+      <CandidateOfferCard application={a} />
 
       <CandidateInterviews application={a} />
 
