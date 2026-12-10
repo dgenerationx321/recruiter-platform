@@ -3,6 +3,7 @@ import type { ApplicationStage, ApplicationStatus } from '@recruit/contracts';
 import type { DbClient, Prisma } from '@recruit/db';
 import { PrismaService } from '../../../infra/prisma.service';
 import { INTERVIEW_INCLUDE } from './interviews.repository';
+import { JOINING_INCLUDE } from './offers.repository';
 
 const WITH_DETAIL = {
   history: { orderBy: { id: 'asc' } },
@@ -12,6 +13,8 @@ const WITH_DETAIL = {
   consents: { orderBy: { requestedAt: 'desc' }, take: 1 },
   submission: true,
   interviews: { orderBy: { roundNo: 'asc' }, include: INTERVIEW_INCLUDE },
+  offer: true,
+  joining: { include: JOINING_INCLUDE },
 } satisfies Prisma.ApplicationInclude;
 
 export type ApplicationRow = Prisma.ApplicationGetPayload<object>;
@@ -119,6 +122,8 @@ export class ApplicationsRepository {
         history: { orderBy: { id: 'asc' } },
         consents: { orderBy: { requestedAt: 'desc' }, take: 1 },
         interviews: { where: { status: { not: 'cancelled' } }, orderBy: { roundNo: 'asc' } },
+        offer: true,
+        joining: { select: { joinedOn: true, status: true } },
       },
       orderBy: { appliedAt: 'desc' },
       take: 200,
@@ -274,6 +279,8 @@ export class ApplicationsRepository {
             // Read-only: the AI summary the client is allowed to see (docs/prd.md §6.3).
             screening: { select: { summary: true } },
             interviews: { orderBy: { roundNo: 'asc' }, include: INTERVIEW_INCLUDE },
+            offer: true,
+            joining: { include: JOINING_INCLUDE },
           },
         },
       },

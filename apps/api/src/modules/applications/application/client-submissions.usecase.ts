@@ -19,11 +19,13 @@ import { currentScope } from '../../iam';
 import { MasterRefs } from '../../masters';
 import { ApplicationErrors } from '../domain/application-errors';
 import { canScheduleRound } from '../domain/interview-rules';
+import { canMakeOffer } from '../domain/offer-rules';
 import { ApplicationsRepository } from '../infra/applications.repository';
 import { InterviewsRepository } from '../infra/interviews.repository';
 import { ApplicationAccess } from './application-access.service';
 import { ApplicationMover } from './application-mover.service';
 import { clientViewer, InterviewViews } from './interview-views.service';
+import { OfferViews } from './offer-views.service';
 
 type Row = Awaited<ReturnType<ApplicationsRepository['clientSubmissions']>>[number];
 
@@ -47,6 +49,7 @@ export class ClientSubmissionsUseCase {
     private readonly outbox: OutboxService,
     private readonly interviews: InterviewsRepository,
     private readonly interviewViews: InterviewViews,
+    private readonly offerViews: OfferViews,
   ) {}
 
   async list(jobId: string): Promise<ClientSubmissionItem[]> {
@@ -69,10 +72,18 @@ export class ClientSubmissionsUseCase {
     );
     if (!row) throw notFound();
     const viewer = clientViewer(actor.userId);
-    const [cards, profile, interviews] = await Promise.all([
+    const manageOffer = currentScope('offers.offer.manage') !== undefined;
+    const appStatus = row.application.status as ApplicationStatus;
+    const [cards, profile, interviews, offer] = await Promise.all([
       this.candidates.cards([row.candidateId]),
       this.candidates.profile(row.candidateId),
       this.interviewViews.items(row.application.interviews, viewer),
+      currentScope('offers.offer.read') === undefined
+        ? Promise.resolve({ offer: null, joining: null })
+        : this.offerViews.build(row.application.offer, row.application.joining, {
+            manage: manageOffer,
+            appStatus,
+          }),
     ]);
     const status = row.clientStatus as ClientSubmissionStatus;
     let contact: ClientSubmissionDetail['contact'] = null;
@@ -104,11 +115,21 @@ export class ClientSubmissionsUseCase {
       })),
       contact,
       interviews,
+      offer: offer.offer,
+      joining: offer.joining,
       can: {
         decide:
           currentScope('submissions.submission.decide') === undefined
             ? []
             : [...CLIENT_DECISION_FROM[status]],
+        makeOffer:
+          manageOffer &&
+          canMakeOffer({
+            stage: row.application.stage as ApplicationStage,
+            status: appStatus,
+            clientStatus: status,
+            hasOffer: row.application.offer !== null,
+          }),
         scheduleInterview:
           viewer.manage &&
           canScheduleRound({

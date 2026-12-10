@@ -155,6 +155,10 @@ export const WORKFLOW_ENTRY: Partial<Record<ApplicationStage, readonly Applicati
   client_shortlisted: ['submitted'],
   // The first interview round set up after the client shortlisted the profile.
   interview: ['client_shortlisted'],
+  // An offer may follow interviews, or come straight after a shortlist.
+  offered: ['client_shortlisted', 'interview'],
+  // Joining closes the application as a hire.
+  joined: ['offered'],
 };
 
 /** May a workflow step move an active application into `target` now? */
@@ -169,5 +173,5 @@ export function decideWorkflow(state: MachineState, target: ApplicationStage): D
       `${STAGE_DEFINITIONS[target].name} cannot follow ${STAGE_DEFINITIONS[state.stage].name}`,
     );
   }
-  return { ok: true, next: { stage: target, status: 'active' } };
+  return { ok: true, next: { stage: target, status: target === 'joined' ? 'hired' : 'active' } };
 }

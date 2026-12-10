@@ -977,6 +977,8 @@ model Application {
   consents   Consent[]
   submission Submission?
   interviews Interview[]
+  offer      Offer?
+  joining    Joining?
 
   @@unique([jobId, candidateId])
   @@index([jobId, status, stage])
@@ -1313,4 +1315,91 @@ model InterviewFeedback {
 
   @@unique([interviewId, userId])
   @@map("interview_feedback")
+}
+
+/// The offer the client made for one application (FR-CLI-10, FR-REC-17). Money in paise.
+model Offer {
+  id                  String    @id @db.Char(26)
+  orgId               String    @map("org_id") @db.Char(26)
+  applicationId       String    @unique @map("application_id") @db.Char(26)
+  jobId               String    @map("job_id") @db.Char(26)
+  candidateId         String    @map("candidate_id") @db.Char(26)
+  clientOrgId         String    @map("client_org_id") @db.Char(26)
+  offeredCtcPaise     BigInt    @map("offered_ctc_paise") @db.UnsignedBigInt
+  offerDate           DateTime  @map("offer_date") @db.Date
+  expectedJoiningDate DateTime? @map("expected_joining_date") @db.Date
+  /// made | accepted | declined | revoked
+  status              String    @default("made") @db.VarChar(20)
+  reasonCodeId        BigInt?   @map("reason_code_id") @db.UnsignedBigInt
+  notes               String?   @db.VarChar(1000)
+  respondedAt         DateTime? @map("responded_at") @db.DateTime(3)
+  createdBy           String    @map("created_by") @db.Char(26)
+  /// internal | client
+  createdByType       String    @map("created_by_type") @db.VarChar(20)
+  updatedBy           String?   @map("updated_by") @db.Char(26)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  version             Int       @default(1)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  joining     Joining?
+
+  @@index([clientOrgId, status])
+  @@index([orgId, status, expectedJoiningDate])
+  @@map("offers")
+}
+
+/// Joining after an accepted offer, and the replacement guarantee that starts with it.
+model Joining {
+  id               String    @id @db.Char(26)
+  orgId            String    @map("org_id") @db.Char(26)
+  applicationId    String    @unique @map("application_id") @db.Char(26)
+  offerId          String    @unique @map("offer_id") @db.Char(26)
+  jobId            String    @map("job_id") @db.Char(26)
+  candidateId      String    @map("candidate_id") @db.Char(26)
+  clientOrgId      String    @map("client_org_id") @db.Char(26)
+  /// joined | no_show | exited
+  status           String    @db.VarChar(20)
+  joinedOn         DateTime? @map("joined_on") @db.Date
+  /// The guarantee term this joining was recorded with.
+  replacementDays  Int       @map("replacement_days") @db.UnsignedSmallInt
+  replacementDueBy DateTime? @map("replacement_due_by") @db.Date
+  exitDate         DateTime? @map("exit_date") @db.Date
+  exitReason       String?   @map("exit_reason") @db.VarChar(500)
+  replacementOwed  Boolean?  @map("replacement_owed")
+  reasonCodeId     BigInt?   @map("reason_code_id") @db.UnsignedBigInt
+  note             String?   @db.VarChar(500)
+  createdBy        String    @map("created_by") @db.Char(26)
+  updatedBy        String?   @map("updated_by") @db.Char(26)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  version          Int       @default(1)
+
+  application Application       @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  offer       Offer             @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  followUps   JoiningFollowUp[]
+
+  @@index([clientOrgId, status, joinedOn])
+  @@index([orgId, status, replacementDueBy])
+  @@map("joinings")
+}
+
+/// A post-joining check-in on day 1, 30, 60 and 90 (FR-REC-17).
+model JoiningFollowUp {
+  id        String    @id @db.Char(26)
+  joiningId String    @map("joining_id") @db.Char(26)
+  day       Int       @db.UnsignedSmallInt
+  dueOn     DateTime  @map("due_on") @db.Date
+  /// settled | at_risk | unreachable; null while pending
+  outcome   String?   @db.VarChar(20)
+  note      String?   @db.VarChar(1000)
+  doneBy    String?   @map("done_by") @db.Char(26)
+  doneAt    DateTime? @map("done_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  joining Joining @relation(fields: [joiningId], references: [id], onDelete: Cascade)
+
+  @@unique([joiningId, day])
+  @@index([doneAt, dueOn])
+  @@map("joining_follow_ups")
 }

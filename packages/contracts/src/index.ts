@@ -24,6 +24,7 @@ export * from './applications/applications';
 export * from './applications/qc';
 export * from './applications/submissions';
 export * from './applications/interviews';
+export * from './applications/offers';
 export * from './screening/rubric';
 export * from './screening/scores';
 export * from './notifications/notifications';

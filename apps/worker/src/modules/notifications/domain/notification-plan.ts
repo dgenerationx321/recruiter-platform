@@ -398,6 +398,153 @@ export function feedbackAdded(
   }));
 }
 
+const lakhs = (paise: number) =>
+  `₹${(paise / 10_000_000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} lakh`;
+const day = (iso: string) =>
+  new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(`${iso}T00:00:00.000Z`));
+
+export interface OfferContext {
+  status: string;
+  offeredCtcPaise: number;
+  expectedJoiningDate: string | null;
+}
+
+/** FR-REC-17: an offer was made. The candidate hears the good news; our team and the client too. */
+export function offerMade(
+  c: ApplicationContext,
+  o: OfferContext,
+  clients: Recipient[],
+): PlannedMessage[] {
+  const company = c.publicCompany ?? 'The employer';
+  return [
+    {
+      to: c.candidate,
+      kind: 'offer.made',
+      title: `Offer received: ${c.jobTitle}`,
+      body: `${lakhs(o.offeredCtcPaise)} a year${o.expectedJoiningDate ? `, joining ${day(o.expectedJoiningDate)}` : ''}`,
+      link: '/account/applications',
+      email: {
+        heading: 'Congratulations, you have an offer',
+        lines: [
+          `${company} has made you an offer for ${c.jobTitle}: ${lakhs(o.offeredCtcPaise)} a year.`,
+          ...(o.expectedJoiningDate
+            ? [`The expected joining date is ${day(o.expectedJoiningDate)}.`]
+            : []),
+          'Our recruiter will call you to talk it through.',
+        ],
+        cta: 'See your application',
+      },
+    },
+    ...[...c.recruiters, ...clients].map((to) => ({
+      to,
+      kind: 'offer.made',
+      title: `Offer made to ${name(c.candidateName)}`,
+      body: `${c.jobTitle} · ${lakhs(o.offeredCtcPaise)}`,
+      link:
+        to.portal === 'client'
+          ? `/jobs/${c.jobId}/candidates`
+          : `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+      email: null,
+    })),
+  ];
+}
+
+const OFFER_WORD: Record<string, string> = {
+  accepted: 'accepted the offer',
+  declined: 'declined the offer',
+  revoked: 'offer was withdrawn',
+  updated: 'offer was updated',
+};
+
+/** The candidate's answer or a change; the people working the hire hear of it in the app. */
+export function offerUpdated(
+  c: ApplicationContext,
+  status: string,
+  people: Recipient[],
+): PlannedMessage[] {
+  const out: PlannedMessage[] = [...c.recruiters, ...people].map((to) => ({
+    to,
+    kind: 'offer.updated',
+    title: `${name(c.candidateName)}: ${OFFER_WORD[status] ?? 'offer updated'}`,
+    body: c.jobTitle,
+    link:
+      to.portal === 'client'
+        ? `/jobs/${c.jobId}/candidates`
+        : `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email: null,
+  }));
+  return out;
+}
+
+/** Joined (the guarantee starts) or did not join. Our team and the client both need to know. */
+export function joiningRecorded(
+  c: ApplicationContext,
+  joined: { status: string; joinedOn: string | null; guaranteeEndsOn: string | null },
+  people: Recipient[],
+): PlannedMessage[] {
+  const didJoin = joined.status === 'joined';
+  const out: PlannedMessage[] = [...c.recruiters, ...people].map((to) => ({
+    to,
+    kind: 'joining.recorded',
+    title: didJoin
+      ? `${name(c.candidateName)} joined${joined.joinedOn ? ` on ${day(joined.joinedOn)}` : ''}`
+      : `${name(c.candidateName)} did not join`,
+    body:
+      didJoin && joined.guaranteeEndsOn
+        ? `${c.jobTitle} · guarantee until ${day(joined.guaranteeEndsOn)}`
+        : c.jobTitle,
+    link:
+      to.portal === 'client'
+        ? `/jobs/${c.jobId}/candidates`
+        : `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email: null,
+  }));
+  if (didJoin) {
+    out.push({
+      to: c.candidate,
+      kind: 'joining.recorded',
+      title: `Welcome aboard: ${c.jobTitle}`,
+      body: 'All the best in your new role.',
+      link: '/account/applications',
+      email: null,
+    });
+  }
+  return out;
+}
+
+/** A hire left; inside the guarantee our team owes a replacement. */
+export function joiningExited(
+  c: ApplicationContext,
+  replacementDue: boolean,
+  people: Recipient[],
+): PlannedMessage[] {
+  return [...c.recruiters, ...people].map((to) => ({
+    to,
+    kind: 'joining.exited',
+    title: replacementDue
+      ? `Replacement due: ${name(c.candidateName)} left ${c.clientName}`
+      : `${name(c.candidateName)} left ${c.clientName}`,
+    body: c.jobTitle,
+    link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email:
+      replacementDue && to.portal === 'internal'
+        ? {
+            heading: `A replacement is due for ${c.jobTitle}`,
+            lines: [
+              `${name(c.candidateName)} has left ${c.clientName} within the replacement guarantee.`,
+              'Start sourcing a replacement for this role.',
+            ],
+            cta: 'Open the job',
+          }
+        : null,
+  }));
+}
+
 /** One message per user (a person can be both recruiter and submitter). */
 export function uniqueRecipients(messages: PlannedMessage[]): PlannedMessage[] {
   const seen = new Set<string>();

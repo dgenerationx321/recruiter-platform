@@ -4,6 +4,7 @@ import type { PersonRef } from '../organizations/organizations';
 import type { ScoreBucket } from '../screening/scores';
 import type { QcReviewItem, ScreeningCallItem } from './qc';
 import type { CandidateInterview, InterviewItem } from './interviews';
+import type { CandidateOffer, JoiningItem, OfferItem } from './offers';
 import type { ConsentItem, SubmissionItem, SubmitReadiness } from './submissions';
 
 // ── Pipeline (docs/prd.md §4.2, docs/lld-api.md §11.2) ──
@@ -362,6 +363,10 @@ export interface ApplicationDetail extends ApplicationCard {
   submit: SubmitReadiness | null;
   /** Interview rounds, in order (FR-REC-16). */
   interviews: InterviewItem[];
+  /** The offer, once the client makes one (FR-REC-17). */
+  offer: OfferItem | null;
+  /** Joining (or not), the guarantee and the post-joining follow-ups. */
+  joining: JoiningItem | null;
   can: ApplicationPermissions & {
     logCall: boolean;
     requestQc: boolean;
@@ -369,6 +374,7 @@ export interface ApplicationDetail extends ApplicationCard {
     requestConsent: boolean;
     submit: boolean;
     scheduleInterview: boolean;
+    makeOffer: boolean;
   };
 }
 
@@ -427,4 +433,6 @@ export interface MyApplication {
   consent: ConsentItem | null;
   /** Interview rounds that are proposed, scheduled or done (FR-CAN-13). */
   interviews: CandidateInterview[];
+  /** The offer made to them, if any. */
+  offer: CandidateOffer | null;
 }

@@ -11,6 +11,13 @@ import { ClientInterviewsController } from './api/client-interviews.controller';
 import { ClientSubmissionsController } from './api/client-submissions.controller';
 import { InternalApplicationsController } from './api/internal-applications.controller';
 import { InternalInterviewsController } from './api/internal-interviews.controller';
+import { ClientOffersController } from './api/client-offers.controller';
+import { InternalOffersController } from './api/internal-offers.controller';
+import { ClientOffersUseCase } from './application/client-offers.usecase';
+import { InternalOffersUseCase } from './application/internal-offers.usecase';
+import { OfferViews } from './application/offer-views.service';
+import { OfferWorkflow } from './application/offer-workflow.service';
+import { OffersRepository } from './infra/offers.repository';
 import { CandidateInterviewsUseCase } from './application/candidate-interviews.usecase';
 import { ClientInterviewsUseCase } from './application/client-interviews.usecase';
 import { InternalInterviewsUseCase } from './application/internal-interviews.usecase';
@@ -36,7 +43,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
 /**
  * Applications and the pipeline (FR-CAN-06, FR-CAN-07, FR-REC-08, FR-REC-09): applying,
  * tagging, the stage machine, the candidate's tracker, and the steps that own workflow stages
- * (QC, consent, submission, the client's review and interviews: FR-CLI-09, FR-REC-16). Jobs and candidates are reached
+ * (QC, consent, submission, the client's review, interviews, offers and joining: FR-CLI-09,
+ * FR-CLI-10, FR-REC-16, FR-REC-17). Jobs and candidates are reached
  * only through their modules' exported services.
  */
 @Module({
@@ -55,6 +63,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     InternalInterviewsController,
     ClientInterviewsController,
     CandidateInterviewsController,
+    InternalOffersController,
+    ClientOffersController,
   ],
   providers: [
     ApplicationsRepository,
@@ -78,6 +88,11 @@ import { ApplicationsRepository } from './infra/applications.repository';
     InternalInterviewsUseCase,
     ClientInterviewsUseCase,
     CandidateInterviewsUseCase,
+    OffersRepository,
+    OfferViews,
+    OfferWorkflow,
+    InternalOffersUseCase,
+    ClientOffersUseCase,
   ],
   exports: [ApplicationDirectory],
 })

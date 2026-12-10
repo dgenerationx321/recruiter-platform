@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PersonRef } from '../organizations/organizations';
 import type { InterviewItem } from './interviews';
+import type { JoiningItem, OfferItem } from './offers';
 
 // ── Consent to share with a client (FR-CAN-08, DPDP) ──
 
@@ -168,5 +169,8 @@ export interface ClientSubmissionDetail extends ClientSubmissionItem {
   contact: { email: string | null; phone: string | null } | null;
   /** Interview rounds, in order (FR-CLI-09). */
   interviews: InterviewItem[];
-  can: { decide: ClientDecision[]; scheduleInterview: boolean };
+  /** The offer and joining (FR-CLI-10). */
+  offer: OfferItem | null;
+  joining: JoiningItem | null;
+  can: { decide: ClientDecision[]; scheduleInterview: boolean; makeOffer: boolean };
 }
