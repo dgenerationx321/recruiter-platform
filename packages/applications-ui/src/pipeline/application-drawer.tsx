@@ -31,6 +31,7 @@ import { applicationKey, PIPELINE_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 import { ScreeningSection } from './screening-section';
 import { InterviewsSection } from './interviews-section';
+import { OfferPanel } from './offer-panel';
 import { SubmissionSection } from './submission-section';
 import { WorkflowSection } from './workflow-section';
 
@@ -132,6 +133,8 @@ function Detail({
       <SubmissionSection detail={d} />
 
       <InterviewsSection detail={d} />
+
+      <OfferPanel detail={d} />
 
       <ScreeningSection applicationId={d.id} />
 

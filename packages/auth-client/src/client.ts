@@ -1,4 +1,11 @@
 import type {
+  FollowUpQuery,
+  FollowUpQueueItem,
+  MakeOfferInput,
+  RecordExitRequest,
+  RecordFollowUpInput,
+  RecordJoiningInput,
+  UpdateOfferInput,
   CancelInterviewRequest,
   ClientInterviewDetail,
   ClientInterviewListItem,
@@ -269,6 +276,12 @@ export function createApiClient(options: HttpOptions) {
             `/client/submissions/${id}/interviews`,
             body,
           ),
+        makeOffer: (id: string, body: MakeOfferInput) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/submissions/${id}/offer`, body),
+        recordJoining: (id: string, body: RecordJoiningInput) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/submissions/${id}/joining`, body),
+        updateOffer: (offerId: string, body: UpdateOfferInput) =>
+          http.request<ClientSubmissionDetail>('POST', `/client/offers/${offerId}`, body),
       },
       interviews: {
         list: (query: Partial<ClientInterviewsQuery> = {}) =>
@@ -373,6 +386,28 @@ export function createApiClient(options: HttpOptions) {
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/submit`, body),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      offers: {
+        make: (applicationId: string, body: MakeOfferInput) =>
+          http.request<ApplicationDetail>(
+            'POST',
+            `/internal/applications/${applicationId}/offer`,
+            body,
+          ),
+        update: (offerId: string, body: UpdateOfferInput) =>
+          http.request<ApplicationDetail>('POST', `/internal/offers/${offerId}`, body),
+        recordJoining: (applicationId: string, body: RecordJoiningInput) =>
+          http.request<ApplicationDetail>(
+            'POST',
+            `/internal/applications/${applicationId}/joining`,
+            body,
+          ),
+        exit: (joiningId: string, body: RecordExitRequest) =>
+          http.request<ApplicationDetail>('POST', `/internal/joinings/${joiningId}/exit`, body),
+        followUp: (followUpId: string, body: RecordFollowUpInput) =>
+          http.request<ApplicationDetail>('POST', `/internal/follow-ups/${followUpId}`, body),
+        due: (query: Partial<FollowUpQuery> = {}) =>
+          http.request<FollowUpQueueItem[]>('GET', '/internal/follow-ups', undefined, { query }),
       },
       interviews: {
         interviewers: (applicationId: string) =>
