@@ -1,8 +1,13 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { INTERVIEW_REMINDER_HOURS } from '@recruit/contracts';
+import {
+  alertLabel,
+  INTERVIEW_REMINDER_HOURS,
+  JOB_SEEKER_LIMITS,
+  type JobAlertCriteria,
+} from '@recruit/contracts';
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
-import { interviewReminder, taskMessage } from '../domain/notification-plan';
+import { interviewReminder, jobAlertDigest, taskMessage } from '../domain/notification-plan';
 import { NotifyRepository } from '../infra/notify-repository';
 import { NotifyUseCase } from './notify.usecase';
 
@@ -69,6 +74,47 @@ export class RemindersService implements OnApplicationBootstrap, OnApplicationSh
       await this.notify.send(
         interviewReminder(ctx, iv, await this.repository.users(iv.panelIds)),
         `interview.reminder:${id}`,
+      );
+      sent++;
+    }
+    sent += await this.sweepAlerts(now);
+    return sent;
+  }
+
+  /** FR-CAN-10: each due alert sends the jobs posted since it last ran, if there are any. */
+  private async sweepAlerts(now: Date): Promise<number> {
+    let sent = 0;
+    for (const alert of await this.repository.dueAlerts(now, BATCH)) {
+      if (!(await this.repository.claimAlert(alert.id, alert.lastSentAt, now))) continue;
+      const criteria = alert.criteria as JobAlertCriteria;
+      const since = alert.lastSentAt ?? new Date(now.getTime() - 7 * 86_400_000);
+      const jobs = await this.repository.alertJobs(
+        criteria,
+        since,
+        now,
+        JOB_SEEKER_LIMITS.alertJobs,
+      );
+      if (jobs.length === 0) continue;
+      const [to] = await this.repository.users([alert.userId]);
+      if (!to) continue;
+      const params = new URLSearchParams({
+        ...(criteria.q ? { q: criteria.q } : {}),
+        ...(criteria.location ? { location: criteria.location } : {}),
+        sort: 'recent',
+      });
+      await this.notify.send(
+        [
+          jobAlertDigest(
+            to,
+            { label: alertLabel(criteria), searchPath: `/jobs?${params.toString()}` },
+            jobs.map((j) => ({
+              title: j.title,
+              slug: j.slug,
+              places: j.locations.map((l) => l.location.name),
+            })),
+          ),
+        ],
+        `job.alert:${alert.id}:${now.toISOString()}`,
       );
       sent++;
     }

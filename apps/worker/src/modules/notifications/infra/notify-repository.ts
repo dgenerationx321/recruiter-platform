@@ -314,6 +314,89 @@ export class NotifyRepository {
     return count === 1;
   }
 
+  /** Alerts whose period has passed since they last ran (FR-CAN-10). */
+  dueAlerts(
+    now: Date,
+    limit: number,
+  ): Promise<
+    { id: string; userId: string; criteria: unknown; frequency: string; lastSentAt: Date | null }[]
+  > {
+    const day = 86_400_000;
+    return this.prisma.client.jobAlert.findMany({
+      where: {
+        OR: [
+          { frequency: 'daily', lastSentAt: { lte: new Date(now.getTime() - day) } },
+          { frequency: 'weekly', lastSentAt: { lte: new Date(now.getTime() - 7 * day) } },
+          { lastSentAt: null },
+        ],
+      },
+      take: limit,
+    });
+  }
+
+  /** Moves an alert's window forward; false when another worker already ran it. */
+  async claimAlert(id: string, seen: Date | null, now: Date): Promise<boolean> {
+    const { count } = await this.prisma.client.jobAlert.updateMany({
+      where: { id, lastSentAt: seen },
+      data: { lastSentAt: now },
+    });
+    return count === 1;
+  }
+
+  /** Board jobs published since `since` that match an alert, newest first. */
+  alertJobs(
+    criteria: {
+      q: string;
+      location: string;
+      workMode: string[];
+      type: string[];
+      exp: number | null;
+    },
+    since: Date,
+    now: Date,
+    limit: number,
+  ): Promise<
+    { id: string; slug: string; title: string; locations: { location: { name: string } }[] }[]
+  > {
+    const words = criteria.q
+      .split(/\s+/)
+      .filter((w) => w.length > 1)
+      .slice(0, 6);
+    return this.prisma.client.job.findMany({
+      where: {
+        deletedAt: null,
+        status: 'live',
+        visibility: { in: ['public', 'confidential'] },
+        publishedAt: { gt: since, lte: now },
+        OR: [{ closesAt: null }, { closesAt: { gt: now } }],
+        AND: [
+          ...words.map((w) => ({
+            OR: [{ title: { contains: w } }, { description: { contains: w } }],
+          })),
+          ...(criteria.location
+            ? [{ locations: { some: { location: { name: { contains: criteria.location } } } } }]
+            : []),
+          ...(criteria.workMode.length ? [{ workMode: { in: criteria.workMode } }] : []),
+          ...(criteria.type.length ? [{ employmentType: { in: criteria.type } }] : []),
+          ...(criteria.exp !== null
+            ? [
+                { minExpMonths: { lte: criteria.exp * 12 } },
+                { maxExpMonths: { gte: criteria.exp * 12 } },
+              ]
+            : []),
+        ],
+      },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        locations: { select: { location: { select: { name: true } } }, take: 2 },
+      },
+      orderBy: { publishedAt: 'desc' },
+      take: limit,
+    });
+  }
+
   /** A system task, once per source (a retried event creates nothing new). */
   async createSystemTask(data: {
     id: string;

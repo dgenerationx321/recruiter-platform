@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import {
+  type PublicJobListItem,
   type ApplyRequest,
   type ConsentResponse,
   ConsentResponseSchema,
@@ -14,6 +15,7 @@ import { RequirePermission } from '../../iam';
 import { ApplyUseCase } from '../application/apply.usecase';
 import { ConsentsUseCase } from '../application/consents.usecase';
 import { MyApplicationsUseCase } from '../application/my-applications.usecase';
+import { RecommendedJobsUseCase } from '../application/recommended-jobs.usecase';
 
 const id = new ZodPipe(UlidSchema);
 
@@ -24,6 +26,7 @@ export class CandidateApplicationsController {
     private readonly apply: ApplyUseCase,
     private readonly mine: MyApplicationsUseCase,
     private readonly consents: ConsentsUseCase,
+    private readonly recommendedJobs: RecommendedJobsUseCase,
   ) {}
 
   /** FR-CAN-08: approve or decline sharing the profile with the employer. */
@@ -44,6 +47,13 @@ export class CandidateApplicationsController {
     @Body(new ZodPipe(ApplyRequestSchema)) body: ApplyRequest,
   ): Promise<MyApplication> {
     return this.apply.execute(jobId, body);
+  }
+
+  /** FR-CAN-17: board jobs that fit the candidate's profile. */
+  @Get('recommended-jobs')
+  @RequirePermission('candidates.self.manage')
+  recommended(): Promise<PublicJobListItem[]> {
+    return this.recommendedJobs.execute();
   }
 
   @Get('applications')

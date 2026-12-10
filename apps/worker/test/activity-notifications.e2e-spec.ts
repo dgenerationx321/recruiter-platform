@@ -318,4 +318,45 @@ describe('Activity notifications (e2e)', () => {
     );
     expect(((await res.json()) as { messages: unknown[] }).messages).toHaveLength(1);
   });
+
+  it('emails a job alert the new matching jobs, once per period', async () => {
+    const orgId = (await prisma.organization.findFirstOrThrow({ where: { type: 'platform' } })).id;
+    const seekerId = newId();
+    await prisma.user.create({
+      data: {
+        id: seekerId,
+        userType: 'candidate',
+        orgId,
+        email: `seeker.${run}@example.com`,
+        fullName: 'Sam',
+        status: 'active',
+      },
+    });
+    await prisma.jobAlert.create({
+      data: {
+        id: newId(),
+        userId: seekerId,
+        criteria: { q: 'Backend', location: '', workMode: [], type: [], exp: null },
+        frequency: 'daily',
+        lastSentAt: new Date(Date.now() - 2 * 86_400_000),
+      },
+    });
+    // The Backend Engineer job above is live; make it public and recently published.
+    await prisma.job.updateMany({
+      where: { slug: `backend-${run}` },
+      data: { visibility: 'public', publishedAt: new Date(Date.now() - 3_600_000) },
+    });
+    const reminders = app.get(RemindersService);
+    expect(await reminders.sweep()).toBe(1);
+    expect(await reminders.sweep()).toBe(0);
+    expect(
+      await prisma.notification.findMany({ where: { userId: seekerId, kind: 'job.alert' } }),
+    ).toEqual([
+      expect.objectContaining({
+        title: '1 new job for "Backend"',
+        link: '/jobs?q=Backend&sort=recent',
+      }),
+    ]);
+    expect(await subjectTo(`seeker.${run}@example.com`)).toBe('New jobs for "Backend"');
+  });
 });

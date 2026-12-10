@@ -1,4 +1,7 @@
 import type {
+  JobAlert,
+  JobAlertInput,
+  PublicJobListItem,
   JdDraft,
   JdDraftInput,
   JobMatch,
@@ -310,6 +313,18 @@ export function createApiClient(options: HttpOptions) {
           ),
         download: (messageId: string) =>
           http.request<FileDownload>('GET', `/candidate/conversation-files/${messageId}`),
+      },
+      jobs: {
+        saved: () => http.request<PublicJobListItem[]>('GET', '/candidate/saved-jobs'),
+        savedIds: () => http.request<string[]>('GET', '/candidate/saved-jobs/ids'),
+        save: (jobId: string) => http.request<void>('PUT', `/candidate/saved-jobs/${jobId}`),
+        unsave: (jobId: string) => http.request<void>('DELETE', `/candidate/saved-jobs/${jobId}`),
+        recommended: () => http.request<PublicJobListItem[]>('GET', '/candidate/recommended-jobs'),
+        alerts: () => http.request<JobAlert[]>('GET', '/candidate/job-alerts'),
+        createAlert: (body: JobAlertInput) =>
+          http.request<JobAlert[]>('POST', '/candidate/job-alerts', body),
+        deleteAlert: (id: string) =>
+          http.request<JobAlert[]>('DELETE', `/candidate/job-alerts/${id}`),
       },
       interviews: {
         pickSlot: (id: string, body: PickInterviewSlotRequest) =>

@@ -4,7 +4,7 @@ import type { JobBoardQuery } from '@recruit/contracts';
 import { InjectEnv, JOBS_INDEX } from '@recruit/server-core';
 import type { ApiEnv } from '../../../config/env';
 import { ELASTICSEARCH } from '../../../infra/infra.module';
-import { jobBoardSearchBody } from '../domain/job-board-query';
+import { jobBoardSearchBody, type RecommendInput, recommendBody } from '../domain/job-board-query';
 
 export interface JobBoardPage {
   ids: string[];
@@ -39,6 +39,19 @@ export class JobBoardSearch {
       if (error instanceof errors.ResponseError && error.statusCode === 404) {
         return { ids: [], total: 0 };
       }
+      throw error;
+    }
+  }
+
+  async recommend(input: RecommendInput): Promise<string[]> {
+    try {
+      const res = await this.client.search({
+        index: this.alias,
+        ...(recommendBody(input) as object),
+      });
+      return res.hits.hits.flatMap((h) => (h._id ? [h._id] : []));
+    } catch (error) {
+      if (error instanceof errors.ResponseError && error.statusCode === 404) return [];
       throw error;
     }
   }

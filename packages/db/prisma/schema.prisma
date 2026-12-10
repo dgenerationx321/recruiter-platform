@@ -1561,3 +1561,30 @@ model JdDraft {
   @@index([requestedBy, createdAt])
   @@map("jd_drafts")
 }
+
+/// A job a candidate saved for later (FR-CAN-17).
+model SavedJob {
+  userId    String   @map("user_id") @db.Char(26)
+  jobId     String   @map("job_id") @db.Char(26)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@id([userId, jobId])
+  @@index([userId, createdAt])
+  @@map("saved_jobs")
+}
+
+/// A saved search that emails new matching jobs (FR-CAN-10).
+model JobAlert {
+  id         String    @id @db.Char(26)
+  userId     String    @map("user_id") @db.Char(26)
+  /// { q, location, workMode[], type[], exp }
+  criteria   Json
+  /// daily | weekly
+  frequency  String    @db.VarChar(20)
+  lastSentAt DateTime? @map("last_sent_at") @db.DateTime(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([userId])
+  @@index([frequency, lastSentAt])
+  @@map("job_alerts")
+}
