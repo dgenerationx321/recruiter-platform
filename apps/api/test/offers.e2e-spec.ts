@@ -180,7 +180,7 @@ describe('Offers and joining (e2e)', () => {
 
     const view = await mine(appId);
     expect(view.label).toBe('Offer received');
-    expect(view.offer).toEqual({
+    expect(view.offer).toMatchObject({
       status: 'made',
       offeredCtcPaise: 245_000_000,
       expectedJoiningDate: addDays(today, 30),

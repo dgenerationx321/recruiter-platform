@@ -287,7 +287,7 @@ export class ApplicationViews {
           canWithdraw: state !== 'closed',
           consent,
           interviews,
-          offer: this.offers.forCandidate(row.offer, row.joining),
+          offer: this.offers.forCandidate(row.offer, row.joining, row.status),
         },
       ];
     });

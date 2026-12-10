@@ -14,6 +14,7 @@ import { FileErrors } from '../domain/file-errors';
 import {
   detectImportType,
   detectResumeType,
+  detectScanType,
   IMPORT_MIME_TYPES,
   RequestContext,
   safeFileName,
@@ -73,6 +74,33 @@ export class FileStore {
     const type = detectResumeType(file.buffer, file.originalname);
     if (!type) throw FileErrors.unsupportedType();
 
+    const id = newId();
+    const checksum = createHash('sha256').update(file.buffer).digest('hex');
+    const key = `${folder}/${id}.${type.ext}`;
+    await this.storage.put(key, file.buffer, type.mime, checksum);
+    return {
+      id,
+      orgId,
+      key,
+      bucket: this.storage.bucket,
+      originalName: safeFileName(file.originalname, type.ext),
+      mime: type.mime,
+      size: file.size,
+      checksum,
+    };
+  }
+
+  /** A scanned or photographed document (PDF, JPEG, PNG) up to `maxBytes`, e.g. for joining. */
+  async uploadScan(
+    file: IncomingFile | undefined,
+    orgId: string,
+    folder: string,
+    maxBytes: number,
+  ): Promise<UploadedFile> {
+    if (!file || file.size === 0) throw FileErrors.missing();
+    if (file.size > maxBytes) throw FileErrors.tooLarge();
+    const type = detectScanType(file.buffer);
+    if (!type) throw FileErrors.unsupportedType('Upload a PDF, JPG or PNG');
     const id = newId();
     const checksum = createHash('sha256').update(file.buffer).digest('hex');
     const key = `${folder}/${id}.${type.ext}`;

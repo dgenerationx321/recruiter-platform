@@ -70,3 +70,14 @@ export function safeFileName(original: string, ext: string): string {
     .slice(0, 200);
   return `${base || 'resume'}.${ext}`;
 }
+
+const JPEG = Buffer.from([0xff, 0xd8, 0xff]);
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** A scanned or photographed document: PDF, JPEG or PNG, read from its bytes. */
+export function detectScanType(bytes: Buffer): { ext: 'pdf' | 'jpg' | 'png'; mime: string } | null {
+  if (bytes.subarray(0, PDF.length).equals(PDF)) return { ext: 'pdf', mime: 'application/pdf' };
+  if (bytes.subarray(0, JPEG.length).equals(JPEG)) return { ext: 'jpg', mime: 'image/jpeg' };
+  if (bytes.subarray(0, PNG.length).equals(PNG)) return { ext: 'png', mime: 'image/png' };
+  return null;
+}

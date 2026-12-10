@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  canUploadJoiningDocs,
   addDays,
   type ApplicationStatus,
   type CandidateOffer,
@@ -121,10 +122,17 @@ export class OfferViews {
   forCandidate(
     offer: OfferRow | null,
     joining: { joinedOn: Date | null; status: string } | null,
+    appStatus: string,
   ): CandidateOffer | null {
     if (!offer || offer.status === 'revoked') return null;
+    const status = offer.status as OfferStatus;
     return {
-      status: offer.status as OfferStatus,
+      id: offer.id,
+      version: offer.version,
+      offerDate: isoDay(offer.offerDate),
+      canRespond: status === 'made' && appStatus === 'active',
+      canUpload: canUploadJoiningDocs(status, joining?.status ?? null),
+      status,
       offeredCtcPaise: Number(offer.offeredCtcPaise),
       expectedJoiningDate: offer.expectedJoiningDate ? isoDay(offer.expectedJoiningDate) : null,
       joinedOn:
