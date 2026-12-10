@@ -28,6 +28,7 @@ export * from './applications/offers';
 export * from './communications/messages';
 export * from './communications/conversations';
 export * from './collaboration/collaboration';
+export * from './reports/reports';
 export * from './screening/rubric';
 export * from './screening/scores';
 export * from './notifications/notifications';

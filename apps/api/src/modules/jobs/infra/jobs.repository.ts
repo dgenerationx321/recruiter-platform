@@ -135,6 +135,33 @@ export class JobsRepository {
   }
 
   /** Jobs as other modules see them (applications): questions, places and who works them. */
+  /** Ids of jobs in a scope (reports and dashboards). */
+  async idsInScope(
+    orgId: string,
+    scope:
+      | { kind: 'client'; clientOrgId: string }
+      | { kind: 'people'; userIds: string[]; clientIds: string[] },
+  ): Promise<string[]> {
+    const rows = await this.db.job.findMany({
+      where: {
+        orgId,
+        deletedAt: null,
+        ...(scope.kind === 'client'
+          ? { clientOrgId: scope.clientOrgId }
+          : {
+              OR: [
+                { createdBy: { in: scope.userIds } },
+                { assignments: { some: { userId: { in: scope.userIds } } } },
+                { clientOrgId: { in: scope.clientIds } },
+              ],
+            }),
+      },
+      select: { id: true },
+      take: 10_000,
+    });
+    return rows.map((r) => r.id);
+  }
+
   listForGate(orgId: string, ids: string[]) {
     if (ids.length === 0) return Promise.resolve([]);
     return this.db.job.findMany({

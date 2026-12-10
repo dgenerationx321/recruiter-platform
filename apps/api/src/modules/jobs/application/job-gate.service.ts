@@ -76,6 +76,17 @@ export class JobGate {
     return jobInScope(await this.access.scopeFor(code), job.scoped);
   }
 
+  /**
+   * Jobs the signed-in actor reaches with `code`, for reports and dashboards: 'all', or the ids.
+   * An empty list means none.
+   */
+  async idsFor(code: PermissionCode): Promise<'all' | string[]> {
+    const scope = await this.access.scopeFor(code);
+    if (!scope) return [];
+    if (scope.kind === 'all') return 'all';
+    return this.repository.idsInScope(await this.clients.platformOrgId(), scope);
+  }
+
   /** A job candidates can apply to now; "not found" once it is off the board. */
   async forApplying(jobId: string): Promise<GateJob> {
     const [job] = await this.load([jobId]);
