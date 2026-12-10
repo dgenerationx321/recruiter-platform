@@ -9,7 +9,7 @@ import {
   PLATFORM_SETTING_KEYS,
 } from '@recruit/contracts';
 import type { z } from 'zod';
-import { PrismaService } from './infra.module';
+import { PrismaService } from './prisma.service';
 
 const TTL_MS = 60_000;
 
