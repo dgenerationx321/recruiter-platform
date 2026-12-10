@@ -1403,3 +1403,64 @@ model JoiningFollowUp {
   @@index([doneAt, dueOn])
   @@map("joining_follow_ups")
 }
+
+/// A reusable email, WhatsApp or SMS text with {{placeholders}} (FR-REC-14, FR-ADM-07).
+model MessageTemplate {
+  id        String   @id @db.Char(26)
+  orgId     String   @map("org_id") @db.Char(26)
+  name      String   @db.VarChar(80)
+  /// email | whatsapp | sms
+  channel   String   @db.VarChar(20)
+  subject   String?  @db.VarChar(150)
+  body      String   @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  createdBy String   @map("created_by") @db.Char(26)
+  updatedBy String?  @map("updated_by") @db.Char(26)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  messages Message[]
+
+  @@index([orgId, channel, isActive])
+  @@map("message_templates")
+}
+
+/// One outbound message to a candidate, as sent (placeholders filled), with its delivery status.
+model Message {
+  id                String    @id @db.Char(26)
+  orgId             String    @map("org_id") @db.Char(26)
+  /// email | whatsapp | sms
+  channel           String    @db.VarChar(20)
+  templateId        String?   @map("template_id") @db.Char(26)
+  candidateId       String    @map("candidate_id") @db.Char(26)
+  applicationId     String?   @map("application_id") @db.Char(26)
+  toAddress         String?   @map("to_address") @db.VarChar(191)
+  subject           String?   @db.VarChar(200)
+  body              String    @db.Text
+  /// queued | sent | delivered | failed | skipped
+  status            String    @default("queued") @db.VarChar(20)
+  providerMessageId String?   @map("provider_message_id") @db.VarChar(191)
+  error             String?   @db.VarChar(500)
+  sentBy            String?   @map("sent_by") @db.Char(26)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  sentAt            DateTime? @map("sent_at") @db.DateTime(3)
+  deliveredAt       DateTime? @map("delivered_at") @db.DateTime(3)
+
+  template MessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
+  @@index([candidateId, createdAt])
+  @@index([status, createdAt])
+  @@map("messages")
+}
+
+/// Which channels a person wants besides in-app (FR-CAN-09). No row means the defaults.
+model NotificationPreference {
+  userId    String   @id @map("user_id") @db.Char(26)
+  email     Boolean  @default(true)
+  whatsapp  Boolean  @default(true)
+  sms       Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("notification_preferences")
+}

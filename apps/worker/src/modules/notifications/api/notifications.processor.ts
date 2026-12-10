@@ -8,6 +8,7 @@ import {
   DeliverAuthMessageUseCase,
   type DeliveryResult,
 } from '../application/deliver-auth-message.usecase';
+import { DeliverMessageUseCase } from '../application/deliver-message.usecase';
 import { ACTIVITY_EVENTS, type ActivityEvent, NotifyUseCase } from '../application/notify.usecase';
 
 const AUTH_EVENTS = new Set<string>([
@@ -39,6 +40,7 @@ export class NotificationsProcessor extends WorkerHost {
   constructor(
     private readonly deliverAuthMessage: DeliverAuthMessageUseCase,
     private readonly notify: NotifyUseCase,
+    private readonly deliverMessage: DeliverMessageUseCase,
   ) {
     super();
   }
@@ -61,6 +63,9 @@ export class NotificationsProcessor extends WorkerHost {
           'Notification processed',
         );
         return result;
+      }
+      if (eventType === 'message.requested') {
+        return this.deliverMessage.execute(job.data as OutboxJobData<'message.requested'>);
       }
       if (ACTIVITY.has(eventType)) {
         return this.notify.execute(job.data as OutboxJobData<ActivityEvent>);

@@ -108,6 +108,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       'interviews.interview.manage': 'own',
       'offers.offer.read': 'own',
       'offers.offer.manage': 'own',
+      'communications.message.send': 'own',
     },
   },
   {
@@ -125,6 +126,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       'applications.application.move': 'own',
       'submissions.submission.create': 'own',
       'submissions.submission.read': 'own',
+      'communications.message.send': 'own',
     },
   },
   {
@@ -156,6 +158,8 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
           'audit.log.read',
           'reports.report.read',
           'organizations.team.read',
+          'communications.message.send',
+          'communications.template.manage',
         ],
         'team',
       ),
@@ -189,6 +193,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
           'billing.invoice.read',
           'organizations.org.read',
           'reports.report.read',
+          'communications.message.send',
         ],
         'own',
       ),

@@ -13,6 +13,7 @@ import { AuditLogsModule } from './modules/audit-logs';
 import { AuthGuard, AuthModule, CsrfGuard } from './modules/auth';
 import { ApplicationsModule } from './modules/applications';
 import { CandidatesModule } from './modules/candidates';
+import { CommunicationsModule } from './modules/communications';
 import { NotificationsModule } from './modules/notifications';
 import { ScreeningModule } from './modules/screening';
 import { HealthModule } from './modules/health/health.module';
@@ -46,6 +47,7 @@ export class AppModule {
         ApplicationsModule,
         ScreeningModule,
         NotificationsModule,
+        CommunicationsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

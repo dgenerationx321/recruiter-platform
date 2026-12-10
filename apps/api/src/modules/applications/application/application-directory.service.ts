@@ -22,6 +22,15 @@ export class ApplicationDirectory {
       : null;
   }
 
+  /** Of these applications, the ones on this job, with their candidate and status. */
+  async onJob(
+    jobId: string,
+    ids: string[],
+  ): Promise<{ id: string; candidateId: string; status: string }[]> {
+    const rows = await this.repository.listByIds(await this.access.tenantId(), jobId, ids);
+    return rows.map((r) => ({ id: r.id, candidateId: r.candidateId, status: r.status }));
+  }
+
   /** Active or on-hold applications of a job; "unscored" leaves out those already ranked. */
   async openIds(jobId: string, scope: 'unscored' | 'all', limit: number): Promise<string[]> {
     const orgId = await this.access.tenantId();

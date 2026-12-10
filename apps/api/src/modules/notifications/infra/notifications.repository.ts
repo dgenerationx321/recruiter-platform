@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../infra/prisma.service';
 
+interface PreferenceRow {
+  userId: string;
+  email: boolean;
+  whatsapp: boolean;
+  sms: boolean;
+}
+
 /** A user's own in-app notifications; every query is scoped to that user. */
 @Injectable()
 export class NotificationsRepository {
@@ -24,5 +31,22 @@ export class NotificationsRepository {
       data: { readAt: new Date() },
     });
     return count;
+  }
+
+  preferences(userIds: string[]): Promise<PreferenceRow[]> {
+    return this.prisma.client.notificationPreference.findMany({
+      where: { userId: { in: userIds } },
+    });
+  }
+
+  savePreferences(
+    userId: string,
+    prefs: { email: boolean; whatsapp: boolean; sms: boolean },
+  ): Promise<PreferenceRow> {
+    return this.prisma.client.notificationPreference.upsert({
+      where: { userId },
+      create: { userId, ...prefs },
+      update: prefs,
+    });
   }
 }

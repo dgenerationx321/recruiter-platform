@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OutboxJobData } from '@recruit/contracts';
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
@@ -18,9 +18,11 @@ import {
   submissionCreated,
   submissionDecided,
   uniqueRecipients,
+  WHATSAPP_KINDS,
 } from '../domain/notification-plan';
 import { EmailSender } from '../infra/email.sender';
 import { NotifyRepository } from '../infra/notify-repository';
+import { WHATSAPP_SENDER, type WhatsAppSender } from '../infra/whatsapp.sender';
 import { activityEmail } from '../templates/activity-emails';
 
 export const ACTIVITY_EVENTS = [
@@ -51,13 +53,24 @@ export class NotifyUseCase {
   constructor(
     private readonly repository: NotifyRepository,
     private readonly email: EmailSender,
+    @Inject(WHATSAPP_SENDER) private readonly whatsapp: WhatsAppSender,
     @InjectEnv() private readonly env: WorkerEnv,
   ) {}
 
   async execute(job: OutboxJobData<ActivityEvent>): Promise<'sent' | 'skipped'> {
     const messages = uniqueRecipients(await this.plan(job));
     if (messages.length === 0) return 'skipped';
-    for (const m of messages) await this.deliver(m, `${job.eventType}:${job.outboxId}`);
+    // Candidates choose their channels (FR-CAN-09); staff always get email when there is one.
+    const prefs = await this.repository.preferences(
+      messages.flatMap((m) => (m.to.portal === 'candidate' && m.to.userId ? [m.to.userId] : [])),
+    );
+    for (const m of messages) {
+      const pref = m.to.userId ? prefs.get(m.to.userId) : undefined;
+      await this.deliver(m, `${job.eventType}:${job.outboxId}`, {
+        email: m.to.portal !== 'candidate' || (pref?.email ?? true),
+        whatsapp: m.to.portal === 'candidate' && (pref?.whatsapp ?? true),
+      });
+    }
     return 'sent';
   }
 
@@ -152,7 +165,11 @@ export class NotifyUseCase {
     }
   }
 
-  private async deliver(m: PlannedMessage, dedupeKey: string): Promise<void> {
+  private async deliver(
+    m: PlannedMessage,
+    dedupeKey: string,
+    wants: { email: boolean; whatsapp: boolean },
+  ): Promise<void> {
     // Without an account there is no inbox; the email (if any) still goes, once per attempt.
     const fresh = m.to.userId
       ? await this.repository.add({
@@ -164,13 +181,17 @@ export class NotifyUseCase {
           dedupeKey,
         })
       : true;
-    if (!fresh || !m.email || !m.to.email) return;
+    if (!fresh) return;
     const base = {
       candidate: this.env.CANDIDATE_APP_URL,
       client: this.env.CLIENT_APP_URL,
       internal: this.env.INTERNAL_APP_URL,
     }[m.to.portal];
     const link = new URL(m.link, base).toString();
+    if (wants.whatsapp && m.to.phone && WHATSAPP_KINDS.has(m.kind)) {
+      await this.whatsapp.send(m.to.phone, `${m.title}\n${m.body ? `${m.body}\n` : ''}${link}`);
+    }
+    if (!m.email || !m.to.email || !wants.email) return;
     await this.email.send(
       m.to.email,
       activityEmail({ fullName: m.to.fullName, ...m.email, link }),
