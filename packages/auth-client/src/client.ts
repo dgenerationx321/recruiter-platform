@@ -1,4 +1,6 @@
 import type {
+  ContractInput,
+  ContractItem,
   StageNames,
   EraseAccountRequest,
   MyDataExport,
@@ -667,6 +669,15 @@ export function createApiClient(options: HttpOptions) {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
       roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      contracts: {
+        list: (orgId: string) =>
+          http.request<ContractItem[]>('GET', `/admin/orgs/${orgId}/contracts`),
+        create: (orgId: string, body: ContractInput) =>
+          http.request<ContractItem>('POST', `/admin/orgs/${orgId}/contracts`, body),
+        update: (id: string, body: ContractInput & { version: number }) =>
+          http.request<ContractItem>('PUT', `/admin/contracts/${id}`, body),
+        remove: (id: string) => http.request<void>('DELETE', `/admin/contracts/${id}`),
+      },
       permissions: () =>
         http.request<{ code: string; description: string }[]>('GET', '/admin/permissions'),
       createRole: (body: RoleInput) => http.request<RoleListItem>('POST', '/admin/roles', body),

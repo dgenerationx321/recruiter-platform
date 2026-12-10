@@ -1606,3 +1606,28 @@ model ResumeBuilderDoc {
   @@index([candidateId, deletedAt])
   @@map("resume_builder_docs")
 }
+
+/// A client's commercial terms for a period (FR-ADM-02). Money in paise; percent in basis points.
+model ClientContract {
+  id               String    @id @db.Char(26)
+  orgId            String    @map("org_id") @db.Char(26)
+  clientOrgId      String    @map("client_org_id") @db.Char(26)
+  /// percent | fixed | retainer
+  feeType          String    @map("fee_type") @db.VarChar(20)
+  feePercentBp     Int?      @map("fee_percent_bp") @db.UnsignedSmallInt
+  feeAmountPaise   BigInt?   @map("fee_amount_paise") @db.UnsignedBigInt
+  replacementDays  Int       @map("replacement_days") @db.UnsignedSmallInt
+  paymentTermsDays Int       @map("payment_terms_days") @db.UnsignedSmallInt
+  validFrom        DateTime  @map("valid_from") @db.Date
+  validTo          DateTime? @map("valid_to") @db.Date
+  notes            String?   @db.VarChar(1000)
+  createdBy        String    @map("created_by") @db.Char(26)
+  updatedBy        String?   @map("updated_by") @db.Char(26)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt        DateTime? @map("deleted_at") @db.DateTime(3)
+  version          Int       @default(1)
+
+  @@index([clientOrgId, validFrom])
+  @@map("client_contracts")
+}

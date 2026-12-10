@@ -5,6 +5,7 @@ import { CandidatesModule } from '../candidates';
 import { IamModule } from '../iam';
 import { JobsModule } from '../jobs';
 import { MastersModule } from '../masters';
+import { BillingModule } from '../billing';
 import { SettingsModule } from '../settings';
 import { CandidateApplicationsController } from './api/candidate-applications.controller';
 import { CandidateInterviewsController } from './api/candidate-interviews.controller';
@@ -59,6 +60,7 @@ import { ApplicationsRepository } from './infra/applications.repository';
     JobsModule,
     CandidatesModule,
     SettingsModule,
+    BillingModule,
   ],
   controllers: [
     CandidateApplicationsController,
