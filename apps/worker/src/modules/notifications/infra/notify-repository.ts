@@ -60,6 +60,7 @@ export class NotifyRepository {
         })
       : { userId: null, email: c.email, fullName: c.fullName, portal: 'candidate' };
     return {
+      candidatePhone: c.phone,
       applicationId: app.id,
       jobId: app.jobId,
       jobTitle: app.job.title,
@@ -67,7 +68,7 @@ export class NotifyRepository {
       publicCompany: app.job.visibility === 'public' ? app.job.clientOrg.name : null,
       source: app.source,
       candidateName: c.fullName,
-      candidate: { ...candidate, fullName: c.fullName },
+      candidate: { ...candidate, fullName: c.fullName, phone: c.phone },
       recruiters: app.job.assignments.flatMap((a) => {
         const r = recipient(a.user);
         return r ? [r] : [];
@@ -221,6 +222,57 @@ export class NotifyRepository {
       where: { id },
       select: { userId: true, recommendation: true },
     });
+  }
+
+  message(id: string): Promise<{
+    id: string;
+    channel: string;
+    status: string;
+    toAddress: string | null;
+    subject: string | null;
+    body: string;
+  } | null> {
+    return this.prisma.client.message.findUnique({
+      where: { id },
+      select: { id: true, channel: true, status: true, toAddress: true, subject: true, body: true },
+    });
+  }
+
+  /** Moves a queued message to sending; false when another attempt already took it. */
+  async claimMessage(id: string): Promise<boolean> {
+    const { count } = await this.prisma.client.message.updateMany({
+      where: { id, status: 'queued' },
+      data: { status: 'sent', sentAt: new Date() },
+    });
+    return count === 1;
+  }
+
+  async messageSent(id: string, providerMessageId: string): Promise<void> {
+    await this.prisma.client.message.update({
+      where: { id },
+      data: { providerMessageId: providerMessageId.slice(0, 191) },
+    });
+  }
+
+  async messageFailed(id: string, error: string): Promise<void> {
+    await this.prisma.client.message.update({
+      where: { id },
+      data: { status: 'failed', error },
+    });
+  }
+
+  /** Channels each user chose (FR-CAN-09); users who never chose get the defaults. */
+  async preferences(
+    userIds: string[],
+  ): Promise<Map<string, { email: boolean; whatsapp: boolean; sms: boolean }>> {
+    const rows = userIds.length
+      ? await this.prisma.client.notificationPreference.findMany({
+          where: { userId: { in: userIds } },
+        })
+      : [];
+    return new Map(
+      rows.map((r) => [r.userId, { email: r.email, whatsapp: r.whatsapp, sms: r.sms }]),
+    );
   }
 
   /**

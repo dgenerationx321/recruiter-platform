@@ -36,6 +36,9 @@ export const PERMISSIONS = {
   'interviews.feedback.create': 'Give interview feedback',
   'offers.offer.read': 'View offers and joinings',
   'offers.offer.manage': 'Create and update offers and joinings',
+  // Communications
+  'communications.template.manage': 'Create and edit message templates',
+  'communications.message.send': 'Send email, WhatsApp and SMS messages to candidates',
   // Commercial
   'billing.contract.read': 'View client contracts',
   'billing.contract.manage': 'Manage client contracts',

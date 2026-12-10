@@ -59,6 +59,24 @@ export class CandidateDirectory {
     return rest;
   }
 
+  /**
+   * Names, addresses and logins of several candidates, for a module that sends them messages
+   * the person was allowed to send (FR-REC-14). Not for showing contact details.
+   */
+  async contacts(
+    ids: string[],
+  ): Promise<
+    Map<
+      string,
+      { fullName: string | null; email: string | null; phone: string | null; userId: string | null }
+    >
+  > {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.repository.contacts(await this.access.tenantId(), unique);
+    return new Map(rows.map(({ id, ...rest }) => [id, rest]));
+  }
+
   /** Contact details, for a reveal the caller has already authorised and will log. */
   async contact(id: string): Promise<{ email: string | null; phone: string | null } | null> {
     const row = await this.repository.find(id, await this.access.tenantId());

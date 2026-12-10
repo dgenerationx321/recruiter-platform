@@ -214,4 +214,43 @@ describe('Activity notifications (e2e)', () => {
       }),
     ).toEqual([expect.objectContaining({ title: 'Acme Bank shortlisted Asha Rao' })]);
   });
+
+  it('delivers a message a recruiter sent, once, and records it as sent', async () => {
+    const messageId = newId();
+    const orgId = (await prisma.organization.findFirstOrThrow({ where: { type: 'platform' } })).id;
+    await prisma.message.create({
+      data: {
+        id: messageId,
+        orgId,
+        channel: 'email',
+        candidateId: ids.candidate,
+        applicationId: ids.app,
+        toAddress: `asha.${run}@example.com`,
+        subject: `Quick question, Asha (${run})`,
+        body: 'Hi Asha,\n\nAre you free for a call tomorrow?\n\nRohan',
+        sentBy: ids.recruiter,
+      },
+    });
+    const event = await prisma.outboxEvent.create({
+      data: {
+        eventType: 'message.requested',
+        aggregateType: 'message',
+        aggregateId: messageId,
+        payload: { v: 1, messageId },
+      },
+    });
+    const result = await waitFor(async () => {
+      const job = await queue.getJob(`outbox-${event.id.toString()}`);
+      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+    });
+    expect(result).toBe('sent');
+    const sent = await prisma.message.findUniqueOrThrow({ where: { id: messageId } });
+    expect(sent).toMatchObject({ status: 'sent', error: null });
+    expect(sent.sentAt).not.toBeNull();
+    expect(sent.providerMessageId).toBeTruthy();
+    const res = await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"Quick question, Asha (${run})"`)}`,
+    );
+    expect(((await res.json()) as { messages: unknown[] }).messages).toHaveLength(1);
+  });
 });

@@ -2,6 +2,8 @@
 export interface Recipient {
   userId: string | null;
   email: string | null;
+  /** Candidates only: for a WhatsApp copy of time-sensitive messages. */
+  phone?: string | null;
   fullName: string | null;
   portal: 'candidate' | 'client' | 'internal';
 }
@@ -18,6 +20,8 @@ export interface PlannedMessage {
 }
 
 export interface ApplicationContext {
+  /** For a WhatsApp copy of the candidate's messages, when they want one. */
+  candidatePhone?: string | null;
   applicationId: string;
   jobId: string;
   jobTitle: string;
@@ -544,6 +548,18 @@ export function joiningExited(
         : null,
   }));
 }
+
+/**
+ * Candidate messages worth a WhatsApp copy (docs/lld-api.md §11.7): they ask for an answer or
+ * fix a time. Everything else stays email and in-app.
+ */
+export const WHATSAPP_KINDS = new Set([
+  'consent.requested',
+  'interview.proposed',
+  'interview.scheduled',
+  'interview.cancelled',
+  'offer.made',
+]);
 
 /** One message per user (a person can be both recruiter and submitter). */
 export function uniqueRecipients(messages: PlannedMessage[]): PlannedMessage[] {

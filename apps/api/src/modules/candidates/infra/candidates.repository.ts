@@ -207,6 +207,14 @@ export class CandidatesRepository {
   }
 
   /** Search hits as list rows; the caller restores the search order. Hidden profiles drop out. */
+  /** Names, addresses and login of several candidates, for sending them messages. */
+  contacts(orgId: string, ids: string[]) {
+    return this.db.candidate.findMany({
+      where: { orgId, id: { in: ids }, deletedAt: null },
+      select: { id: true, fullName: true, email: true, phone: true, userId: true },
+    });
+  }
+
   listByIds(orgId: string, ids: string[]) {
     if (ids.length === 0) return Promise.resolve([]);
     return this.db.candidate.findMany({
