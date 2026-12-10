@@ -118,7 +118,10 @@ describe('Outbox relay and notifications (e2e)', () => {
   async function jobResult(outboxId: bigint): Promise<unknown> {
     return waitFor(async () => {
       const job = await queue.getJob(`outbox-${outboxId.toString()}`);
-      return job && (await job.isCompleted()) ? job.returnvalue : undefined;
+      // A snapshot read just before completion has no return value yet: read again.
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? job.returnvalue
+        : undefined;
     });
   }
 

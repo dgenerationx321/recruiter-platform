@@ -86,7 +86,10 @@ describe('Screening rubrics (e2e)', () => {
     const id = `outbox-${event.id.toString()}`;
     const outcome = await waitFor(async () => {
       const job = await screening.getJob(id);
-      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+      // A snapshot read just before completion has no return value yet: read again.
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
     });
     return { id, outcome };
   }
@@ -168,7 +171,10 @@ describe('Screening rubrics (e2e)', () => {
       });
       return waitFor(async () => {
         const job = await screening.getJob(`outbox-${event.id.toString()}`);
-        return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+        // A snapshot read just before completion has no return value yet: read again.
+        return job && (await job.isCompleted()) && job.returnvalue != null
+          ? (job.returnvalue as string)
+          : undefined;
       });
     };
 

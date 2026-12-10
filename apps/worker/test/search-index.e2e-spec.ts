@@ -105,7 +105,10 @@ describe('Search indexing of jobs (e2e)', () => {
     });
     return waitFor(async () => {
       const job = await queue.getJob(`outbox-${event.id.toString()}`);
-      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+      // A snapshot read just before completion has no return value yet: read again.
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
     });
   }
 

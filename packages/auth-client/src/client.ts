@@ -1,4 +1,6 @@
 import type {
+  Conversation,
+  ConversationSummary,
   ListTemplatesQuery,
   MessageItem,
   MessageTemplate,
@@ -133,6 +135,15 @@ import { Http, type HttpOptions } from './http';
 const NO_REFRESH = { refreshOnUnauthorized: false } as const;
 
 /** One file in the `file` field of a multipart body. */
+/** A conversation post: its text, and a file when one is attached. */
+function postForm(body: string, file: File | null): FormData | { body: string } {
+  if (!file) return { body };
+  const form = new FormData();
+  form.append('body', body);
+  form.append('file', file);
+  return form;
+}
+
 function formWith(file: File): FormData {
   const form = new FormData();
   form.append('file', file);
@@ -248,6 +259,22 @@ export function createApiClient(options: HttpOptions) {
           http.request<MyApplication>('POST', `/candidate/consents/${consentId}`, body),
         withdraw: (id: string, body: WithdrawApplicationRequest) =>
           http.request<MyApplication>('POST', `/candidate/applications/${id}/withdraw`, body),
+      },
+      conversations: {
+        list: () => http.request<ConversationSummary[]>('GET', '/candidate/conversations'),
+        thread: (applicationId: string) =>
+          http.request<Conversation>(
+            'GET',
+            `/candidate/applications/${applicationId}/conversation`,
+          ),
+        post: (applicationId: string, body: string, file: File | null = null) =>
+          http.request<Conversation>(
+            'POST',
+            `/candidate/applications/${applicationId}/conversation`,
+            postForm(body, file),
+          ),
+        download: (messageId: string) =>
+          http.request<FileDownload>('GET', `/candidate/conversation-files/${messageId}`),
       },
       interviews: {
         pickSlot: (id: string, body: PickInterviewSlotRequest) =>
@@ -397,6 +424,18 @@ export function createApiClient(options: HttpOptions) {
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/submit`, body),
         move: (id: string, body: MoveApplicationInput) =>
           http.request<ApplicationDetail>('POST', `/internal/applications/${id}/move`, body),
+      },
+      conversations: {
+        thread: (applicationId: string) =>
+          http.request<Conversation>('GET', `/internal/applications/${applicationId}/conversation`),
+        post: (applicationId: string, body: string, file: File | null = null) =>
+          http.request<Conversation>(
+            'POST',
+            `/internal/applications/${applicationId}/conversation`,
+            postForm(body, file),
+          ),
+        download: (messageId: string) =>
+          http.request<FileDownload>('GET', `/internal/conversation-files/${messageId}`),
       },
       communications: {
         templates: (

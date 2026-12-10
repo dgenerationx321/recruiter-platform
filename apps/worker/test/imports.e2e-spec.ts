@@ -120,7 +120,10 @@ describe('Bulk import (e2e)', () => {
     });
     const outcome = await waitFor(async () => {
       const job = await queue.getJob(`outbox-${event.id.toString()}`);
-      return job && (await job.isCompleted()) ? (job.returnvalue as string) : undefined;
+      // A snapshot read just before completion has no return value yet: read again.
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
     });
     const job = await prisma.importJob.findUniqueOrThrow({ where: { id: importId } });
     const rows = await prisma.importRow.findMany({

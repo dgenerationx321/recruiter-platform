@@ -13,4 +13,11 @@ export class FilesRepository {
   find(id: string, orgId: string, db: DbClient = this.prisma.client) {
     return db.storedFile.findFirst({ where: { id, orgId, deletedAt: null } });
   }
+
+  findMany(ids: string[], orgId: string) {
+    return this.prisma.client.storedFile.findMany({
+      where: { id: { in: ids }, orgId, deletedAt: null },
+      select: { id: true, originalName: true, mime: true, size: true, scanStatus: true },
+    });
+  }
 }

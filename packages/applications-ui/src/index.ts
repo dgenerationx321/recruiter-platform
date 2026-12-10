@@ -7,3 +7,4 @@ export { SubmissionsReview } from './client/submissions-review';
 export { ClientInterviewList, ClientInterviewView } from './client/client-interviews';
 export { FollowUpsList } from './offers/follow-ups';
 export { TemplatesManager } from './communications/templates-manager';
+export { MyMessages } from './communications/my-messages';
