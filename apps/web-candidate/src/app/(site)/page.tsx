@@ -1,36 +1,21 @@
-import type { BannerTone, PublicJobListItem } from '@recruit/contracts';
+import { type BannerTone, type PublicJobListItem, translate } from '@recruit/contracts';
 import { Button, cn } from '@recruit/ui';
 import { ArrowRight, BellRing, ListChecks, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { JobCard } from '../../components/jobs/job-card';
 import { JobSearchBar } from '../../components/jobs/job-search-bar';
 import { searchJobs } from '../../lib/job-board';
+import { getLocale } from '../../lib/locale';
 import { getSiteContent } from '../../lib/site-content';
 
 /** The latest jobs are refreshed at most once a minute. */
 export const revalidate = 60;
 
 const POINTS = [
-  {
-    icon: ListChecks,
-    title: 'Know where you stand',
-    body: 'Every application shows its stage, from screening to interview.',
-  },
-  {
-    icon: BellRing,
-    title: 'Hear back faster',
-    body: 'Recruiters review your profile and tell you what happens next.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Your data, your call',
-    body: 'Employers see your profile only after you agree to share it.',
-  },
-];
-
-const HEADLINE = 'Jobs that fit you, and a clear answer every time.';
-const SUBLINE =
-  'TalentBridge recruiters hire for leading employers across India. Create your profile once, apply in minutes and track every application.';
+  { icon: ListChecks, title: 'home.point1.title', body: 'home.point1.body' },
+  { icon: BellRing, title: 'home.point2.title', body: 'home.point2.body' },
+  { icon: ShieldCheck, title: 'home.point3.title', body: 'home.point3.body' },
+] as const;
 
 const BANNER_STYLE: Record<BannerTone, string> = {
   brand: 'border-primary/30 bg-primary/5',
@@ -64,19 +49,21 @@ export default async function HomePage() {
       .catch((): PublicJobListItem[] => []),
   ]);
   const { home, banners } = site;
+  const locale = await getLocale();
+  const t = (k: Parameters<typeof translate>[1]) => translate(locale, k);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <section className="grid gap-6 py-14 sm:py-20 lg:max-w-3xl">
         <h1 className="font-display text-[2.5rem] leading-[1.05] font-medium tracking-[-0.02em] text-balance sm:text-6xl">
-          {home.headline || HEADLINE}
+          {home.headline || t('home.headline')}
         </h1>
         <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-          {home.subline || SUBLINE}
+          {home.subline || t('home.subline')}
         </p>
         <JobSearchBar size="lg" />
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Popular:</span>
+          <span className="text-muted-foreground">{t('home.popular')}</span>
           {home.popularSearches.map((term) => (
             <Link
               key={term}
@@ -112,7 +99,7 @@ export default async function HomePage() {
       {home.featuredCompanies.length > 0 ? (
         <section aria-labelledby="hiring-now" className="grid gap-4 border-t py-12">
           <h2 id="hiring-now" className="text-xl font-semibold tracking-[-0.01em]">
-            Hiring now
+            {t('home.hiringNow')}
           </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {home.featuredCompanies.map((c) => (
@@ -144,13 +131,13 @@ export default async function HomePage() {
         <section aria-labelledby="latest" className="grid gap-4 border-t py-12">
           <div className="flex items-end justify-between gap-4">
             <h2 id="latest" className="text-xl font-semibold tracking-[-0.01em]">
-              Latest jobs
+              {t('home.latest')}
             </h2>
             <Link
               href="/jobs"
               className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
             >
-              See all jobs <ArrowRight className="size-4" aria-hidden />
+              {t('home.seeAll')} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
           <ul className="grid gap-3 md:grid-cols-2">
@@ -163,25 +150,23 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section aria-label="Why TalentBridge" className="grid gap-4 border-t py-12 sm:grid-cols-3">
+      <section aria-label={t('home.why')} className="grid gap-4 border-t py-12 sm:grid-cols-3">
         {POINTS.map(({ icon: Icon, title, body }) => (
           <div key={title} className="grid gap-2">
             <Icon className="size-5 text-primary" aria-hidden />
-            <h2 className="font-semibold">{title}</h2>
-            <p className="text-sm text-muted-foreground">{body}</p>
+            <h2 className="font-semibold">{t(title)}</h2>
+            <p className="text-sm text-muted-foreground">{t(body)}</p>
           </div>
         ))}
       </section>
 
       <section className="mb-14 grid gap-4 rounded-2xl border bg-card p-6 sm:flex sm:items-center sm:justify-between sm:p-8">
         <div className="grid gap-1">
-          <h2 className="text-lg font-semibold">Let recruiters find you</h2>
-          <p className="text-sm text-muted-foreground">
-            Upload your resume once. We read it, you check it, and matching jobs come to you.
-          </p>
+          <h2 className="text-lg font-semibold">{t('home.profile.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('home.profile.body')}</p>
         </div>
         <Button asChild size="lg">
-          <Link href="/login">Create your profile</Link>
+          <Link href="/login">{t('home.profile.cta')}</Link>
         </Button>
       </section>
     </div>

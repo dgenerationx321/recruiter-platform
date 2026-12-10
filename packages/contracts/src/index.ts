@@ -44,6 +44,7 @@ export * from './billing/contracts';
 export * from './billing/invoices';
 export * from './cms/cms';
 export * from './exports/exports';
+export * from './i18n/messages';
 export * from './integrations/partner-api';
 export * from './integrations/webhooks';
 export * from './leads/leads';
