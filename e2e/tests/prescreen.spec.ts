@@ -90,6 +90,6 @@ test.describe('Pre-screen chat', () => {
       timeout: 30_000,
     });
     await team.getByRole('button', { name: 'Show the chat' }).click();
-    await expect(team.getByText('Skipped')).toBeVisible();
+    await expect(team.getByText('Candidate: Skipped')).toBeVisible();
   });
 });
