@@ -28,6 +28,7 @@ import { ReadImportsUseCase } from './application/read-imports.usecase';
 import { RevealContactUseCase } from './application/reveal-contact.usecase';
 import { ReviewResumeUseCase } from './application/review-resume.usecase';
 import { SearchCandidatesUseCase } from './application/search-candidates.usecase';
+import { InterpretSearchUseCase } from './application/interpret-search.usecase';
 import { StartImportUseCase } from './application/start-import.usecase';
 import { UpdateCandidateUseCase } from './application/update-candidate.usecase';
 import { UpdateMyProfileUseCase } from './application/update-my-profile.usecase';
@@ -73,6 +74,7 @@ import { ImportsRepository } from './infra/imports.repository';
     ListCandidatesUseCase,
     CandidateSearch,
     SearchCandidatesUseCase,
+    InterpretSearchUseCase,
     ImportsRepository,
     ImportViews,
     StartImportUseCase,

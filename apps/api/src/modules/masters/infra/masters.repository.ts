@@ -6,7 +6,7 @@ import type {
   MasterType,
   ReasonCategory,
 } from '@recruit/contracts';
-import type { DbClient, Prisma } from '@recruit/db';
+import { type DbClient, Prisma } from '@recruit/db';
 import { PrismaService } from '../../../infra/prisma.service';
 
 /** The columns every master table shares, plus the location/reason-code extras. */
@@ -124,6 +124,27 @@ export class MastersRepository {
     if (ids.length === 0) return Promise.resolve([]);
     return delegateFor(this.prisma.client, type).findMany({
       where: { id: { in: ids } },
+      ...includeFor(type),
+    });
+  }
+
+  /** Active rows by slug or name (names compare case-insensitively), for words a person typed. */
+  findActiveBySlugsOrNames(
+    type: MasterType,
+    slugs: string[],
+    names: string[],
+  ): Promise<MasterRecord[]> {
+    if (slugs.length === 0 && names.length === 0) return Promise.resolve([]);
+    return delegateFor(this.prisma.client, type).findMany({
+      where: { isActive: true, OR: [{ slug: { in: slugs } }, { name: { in: names } }] },
+      ...includeFor(type),
+    });
+  }
+
+  /** Active rows that have other spellings, for alias matching. */
+  findActiveWithAliases(type: MasterType): Promise<MasterRecord[]> {
+    return delegateFor(this.prisma.client, type).findMany({
+      where: { isActive: true, NOT: { aliases: { equals: Prisma.DbNull } } },
       ...includeFor(type),
     });
   }
