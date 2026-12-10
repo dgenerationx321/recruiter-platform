@@ -32,6 +32,7 @@ export * from './collaboration/collaboration';
 export * from './reports/reports';
 export * from './jobs/jd-drafts';
 export * from './jobs/job-seeker';
+export * from './candidates/resume-builder';
 export * from './screening/rubric';
 export * from './screening/scores';
 export * from './notifications/notifications';

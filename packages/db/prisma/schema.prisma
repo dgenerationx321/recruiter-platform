@@ -1588,3 +1588,21 @@ model JobAlert {
   @@index([frequency, lastSentAt])
   @@map("job_alerts")
 }
+
+/// A resume the candidate builds in the portal (FR-CAN-11); several named versions each.
+model ResumeBuilderDoc {
+  id          String    @id @db.Char(26)
+  orgId       String    @map("org_id") @db.Char(26)
+  candidateId String    @map("candidate_id") @db.Char(26)
+  name        String    @db.VarChar(80)
+  /// classic | modern | compact
+  templateKey String    @map("template_key") @db.VarChar(20)
+  content     Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt   DateTime? @map("deleted_at") @db.DateTime(3)
+  version     Int       @default(1)
+
+  @@index([candidateId, deletedAt])
+  @@map("resume_builder_docs")
+}

@@ -1,4 +1,8 @@
 import type {
+  CreateResumeInput,
+  ResumeDoc,
+  ResumeDocSummary,
+  UpdateResumeInput,
   JobAlert,
   JobAlertInput,
   PublicJobListItem,
@@ -313,6 +317,15 @@ export function createApiClient(options: HttpOptions) {
           ),
         download: (messageId: string) =>
           http.request<FileDownload>('GET', `/candidate/conversation-files/${messageId}`),
+      },
+      builtResumes: {
+        list: () => http.request<ResumeDocSummary[]>('GET', '/candidate/built-resumes'),
+        create: (body: CreateResumeInput) =>
+          http.request<ResumeDoc>('POST', '/candidate/built-resumes', body),
+        get: (id: string) => http.request<ResumeDoc>('GET', `/candidate/built-resumes/${id}`),
+        update: (id: string, body: UpdateResumeInput) =>
+          http.request<ResumeDoc>('PUT', `/candidate/built-resumes/${id}`, body),
+        remove: (id: string) => http.request<void>('DELETE', `/candidate/built-resumes/${id}`),
       },
       jobs: {
         saved: () => http.request<PublicJobListItem[]>('GET', '/candidate/saved-jobs'),
