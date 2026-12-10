@@ -178,7 +178,7 @@ test.describe('Interviews', () => {
     const team = await browser.newPage();
     await signInThroughUi(team, URLS.internal, recruiter);
     await team.goto(`${URLS.internal}/jobs/${job.id}/pipeline?open=${appId}`);
-    await expect(team.getByText('Round 1: Technical round')).toBeVisible();
+    await expect(team.getByText('Round 1: Technical round', { exact: true })).toBeVisible();
     await expect(team.getByText('Clear thinking on test strategy.')).toBeVisible();
   });
 });
