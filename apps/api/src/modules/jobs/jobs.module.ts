@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { JdDraftsController } from './api/jd-drafts.controller';
+import { JobSeekerController } from './api/job-seeker.controller';
+import { JobBoard } from './application/job-board.service';
+import { JobSeekerUseCase } from './application/job-seeker.usecase';
 import { JdDraftsUseCase } from './application/jd-drafts.usecase';
 import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
@@ -40,9 +43,12 @@ import { JobsRepository } from './infra/jobs.repository';
     ClientJobsController,
     PublicJobsController,
     JdDraftsController,
+    JobSeekerController,
   ],
   providers: [
     JdDraftsUseCase,
+    JobBoard,
+    JobSeekerUseCase,
     JobsRepository,
     JobAccess,
     JobInputs,
@@ -62,6 +68,6 @@ import { JobsRepository } from './infra/jobs.repository';
     GetPublicJobUseCase,
     JobGate,
   ],
-  exports: [JobGate],
+  exports: [JobGate, JobBoard],
 })
 export class JobsModule {}

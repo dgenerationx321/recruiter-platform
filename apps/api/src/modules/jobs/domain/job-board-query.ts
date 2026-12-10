@@ -93,3 +93,48 @@ export function jobBoardSearchBody(q: JobBoardQuery, now: Date = new Date()) {
     _source: false,
   };
 }
+
+/** What a candidate's profile says about the jobs to recommend (FR-CAN-17). */
+export interface RecommendInput {
+  skillIds: string[];
+  locationIds: string[];
+  expMonths: number | null;
+  exclude: string[];
+  size: number;
+}
+
+/**
+ * Board jobs ranked by how many of the candidate's skills they ask for, their locations and an
+ * experience range that fits; at least one of these must hold, freshness breaks ties.
+ */
+export function recommendBody(r: RecommendInput, now: Date = new Date()) {
+  const should: object[] = [
+    ...r.skillIds.map((id) => ({ term: { skillIds: { value: id, boost: 2 } } })),
+  ];
+  if (r.locationIds.length > 0) should.push({ terms: { locationIds: r.locationIds, boost: 1.5 } });
+  if (r.expMonths !== null) {
+    should.push({
+      bool: {
+        filter: [
+          { range: { minExpMonths: { lte: r.expMonths } } },
+          { range: { maxExpMonths: { gte: r.expMonths } } },
+        ],
+        boost: 1,
+      },
+    });
+  }
+  return {
+    size: r.size,
+    track_total_hits: false,
+    _source: false,
+    query: {
+      bool: {
+        filter: boardFilters(now),
+        should,
+        minimum_should_match: should.length > 0 ? 1 : 0,
+        ...(r.exclude.length > 0 ? { must_not: [{ ids: { values: r.exclude } }] } : {}),
+      },
+    },
+    sort: [{ _score: 'desc' }, { publishedAt: 'desc' }],
+  };
+}

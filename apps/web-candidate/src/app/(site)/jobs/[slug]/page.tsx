@@ -6,6 +6,7 @@ import {
   WORK_MODE_LABEL,
 } from '@recruit/contracts';
 import { ApplyButton } from '@recruit/applications-ui';
+import { SaveJobButton } from '../../../../components/jobs/save-job-button';
 import { deadlineLabel, formatCtc, formatExperience, JobDescription } from '@recruit/jobs-ui';
 import { BRAND_NAME } from '@recruit/ui';
 import {
@@ -78,7 +79,10 @@ export default async function JobPage({ params }: { params: Params }) {
               {postedLabel(job.postedAt).toLowerCase()}
             </p>
           </div>
-          <ApplyButton jobId={job.id} slug={job.slug} className="hidden sm:inline-flex" />
+          <div className="hidden gap-2 sm:flex">
+            <SaveJobButton jobId={job.id} slug={job.slug} />
+            <ApplyButton jobId={job.id} slug={job.slug} />
+          </div>
         </div>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           <Fact icon={<BriefcaseBusiness />} label="Experience">
@@ -178,8 +182,9 @@ export default async function JobPage({ params }: { params: Params }) {
       </div>
 
       {/* On phones the apply button stays in reach while reading the description. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur sm:hidden">
-        <ApplyButton jobId={job.id} slug={job.slug} className="w-full" />
+      <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t bg-background/95 p-3 backdrop-blur sm:hidden">
+        <SaveJobButton jobId={job.id} slug={job.slug} />
+        <ApplyButton jobId={job.id} slug={job.slug} className="flex-1" />
       </div>
     </div>
   );

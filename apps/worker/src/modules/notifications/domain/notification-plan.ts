@@ -582,6 +582,35 @@ export function conversationPosted(
   ];
 }
 
+/** FR-CAN-10: new jobs for a saved search. */
+export function jobAlertDigest(
+  to: Recipient,
+  alert: { label: string; searchPath: string },
+  jobs: { title: string; slug: string; places: string[] }[],
+): PlannedMessage {
+  const lines = jobs.map(
+    (j) => `• ${j.title}${j.places.length ? ` (${j.places.join(', ')})` : ''}`,
+  );
+  return {
+    to,
+    kind: 'job.alert',
+    title: `${jobs.length} new job${jobs.length === 1 ? '' : 's'} for "${alert.label}"`,
+    body: jobs
+      .slice(0, 3)
+      .map((j) => j.title)
+      .join(', '),
+    link: alert.searchPath,
+    email: {
+      heading: `New jobs for "${alert.label}"`,
+      lines: [
+        ...lines,
+        'You get these because you saved this search. Manage alerts in your account.',
+      ],
+      cta: 'See the jobs',
+    },
+  };
+}
+
 /** FR-REC-15: a task fell due, or someone gave you one. */
 export function taskMessage(
   to: Recipient,

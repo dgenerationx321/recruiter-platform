@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/account', label: 'Profile' },
   { href: '/account/applications', label: 'Applications' },
   { href: '/account/messages', label: 'Messages' },
+  { href: '/account/saved', label: 'Saved and alerts' },
   { href: '/account/security', label: 'Sign-in and security' },
 ];
 
