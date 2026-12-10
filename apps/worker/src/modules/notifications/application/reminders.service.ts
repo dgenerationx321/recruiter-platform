@@ -11,6 +11,8 @@ import {
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
 import {
+  CLIENT_DIGEST_HOUR,
+  clientDigest,
   interviewReminder,
   invoiceOverdue,
   jobAlertDigest,
@@ -89,6 +91,39 @@ export class RemindersService implements OnApplicationBootstrap, OnApplicationSh
     }
     sent += await this.sweepAlerts(now);
     sent += await this.sweepOverdueInvoices(now);
+    return sent;
+  }
+
+  /**
+   * FR-CLI-14: each client's morning digest, once per IST day, from 09:00 IST. Its own pass so
+   * the reminder counts stay what they were. Returns how many messages went out; for tests.
+   */
+  async sweepClientDigests(now = new Date()): Promise<number> {
+    const ist = new Date(now.getTime() + 330 * 60_000);
+    if (ist.getUTCHours() < CLIENT_DIGEST_HOUR) return 0;
+    const today = istToday(now);
+    const day = new Date(`${today}T00:00:00.000Z`);
+    // The IST day as UTC instants, for today's interviews.
+    const dayStart = new Date(day.getTime() - 330 * 60_000);
+    const dayEnd = new Date(dayStart.getTime() + 86_400_000);
+    let sent = 0;
+    for (const org of await this.repository.digestClients(day, BATCH)) {
+      if (!(await this.repository.claimDigest(org.id, org.digestOn, day))) continue;
+      const digest = await this.repository.clientDigest(org.id, now, dayStart, dayEnd);
+      const panelIds = [...digest.scorecardsOwed.keys()];
+      const [deciders, panel] = await Promise.all([
+        this.repository.clientReviewers(org.id),
+        panelIds.length > 0 ? this.repository.users(panelIds) : Promise.resolve([]),
+      ]);
+      const messages = clientDigest(
+        digest,
+        deciders,
+        panel.filter((p) => p.portal === 'client'),
+      );
+      if (messages.length === 0) continue;
+      await this.notify.send(messages, `client.digest:${org.id}:${today}`);
+      sent += messages.length;
+    }
     return sent;
   }
 
@@ -176,8 +211,9 @@ export class RemindersService implements OnApplicationBootstrap, OnApplicationSh
   private schedule(delayMs: number): void {
     if (this.stopped) return;
     this.timer = setTimeout(() => {
-      this.running = this.sweep()
-        .then((count) => {
+      this.running = Promise.all([this.sweep(), this.sweepClientDigests()])
+        .then(([reminders, digests]) => {
+          const count = reminders + digests;
           if (count > 0) this.logger.log(`Sent ${count} reminder(s)`);
         })
         .catch((error: Error) => this.logger.error(`Reminder sweep failed: ${error.message}`))

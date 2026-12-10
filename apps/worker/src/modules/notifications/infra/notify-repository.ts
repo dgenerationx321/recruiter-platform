@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { newId } from '@recruit/contracts';
 import { PrismaService } from '../../../infra/infra.module';
-import type { ApplicationContext, InterviewContext, Recipient } from '../domain/notification-plan';
+import type {
+  ApplicationContext,
+  ClientDigest,
+  InterviewContext,
+  Recipient,
+} from '../domain/notification-plan';
 
 type TaskRow = {
   id: string;
@@ -178,6 +183,117 @@ export class NotifyRepository {
       data: { reminderStage: to },
     });
     return count === 1;
+  }
+
+  /** Active clients whose digest has not gone out on `day` (an IST date at UTC midnight). */
+  async digestClients(day: Date, limit: number): Promise<{ id: string; digestOn: Date | null }[]> {
+    return this.prisma.client.organization.findMany({
+      where: {
+        type: 'client',
+        status: 'active',
+        deletedAt: null,
+        OR: [{ digestOn: null }, { digestOn: { lt: day } }],
+      },
+      select: { id: true, digestOn: true },
+      orderBy: { id: 'asc' },
+      take: limit,
+    });
+  }
+
+  /** Marks today's digest as taken, once, however many workers sweep. */
+  async claimDigest(orgId: string, from: Date | null, day: Date): Promise<boolean> {
+    const { count } = await this.prisma.client.organization.updateMany({
+      where: { id: orgId, digestOn: from },
+      data: { digestOn: day },
+    });
+    return count === 1;
+  }
+
+  /**
+   * What a client's digest says (FR-CLI-14): profiles awaiting a decision by job, today's
+   * interviews, and rounds that ended without a panelist's scorecard (last 14 days).
+   */
+  async clientDigest(
+    clientOrgId: string,
+    now: Date,
+    dayStart: Date,
+    dayEnd: Date,
+  ): Promise<ClientDigest> {
+    const [pending, interviewsToday, ended] = await Promise.all([
+      this.prisma.client.submission.findMany({
+        where: { clientOrgId, clientStatus: { in: ['pending', 'info_requested'] } },
+        select: { jobId: true, createdAt: true },
+      }),
+      this.prisma.client.interview.count({
+        where: {
+          clientOrgId,
+          status: 'scheduled',
+          scheduledStart: { gte: dayStart, lt: dayEnd },
+        },
+      }),
+      this.prisma.client.interview.findMany({
+        where: {
+          clientOrgId,
+          status: { in: ['scheduled', 'completed'] },
+          scheduledEnd: { lt: now, gte: new Date(now.getTime() - 14 * 86_400_000) },
+        },
+        select: {
+          id: true,
+          roundNo: true,
+          title: true,
+          candidateId: true,
+          participants: { select: { userId: true } },
+          feedback: { select: { userId: true } },
+        },
+        take: 200,
+      }),
+    ]);
+    const byJob = new Map<string, { count: number; oldest: Date }>();
+    for (const p of pending) {
+      const row = byJob.get(p.jobId);
+      if (!row) byJob.set(p.jobId, { count: 1, oldest: p.createdAt });
+      else {
+        row.count += 1;
+        if (p.createdAt < row.oldest) row.oldest = p.createdAt;
+      }
+    }
+    const [jobs, candidates] = await Promise.all([
+      this.prisma.client.job.findMany({
+        where: { id: { in: [...byJob.keys()] } },
+        select: { id: true, title: true },
+      }),
+      this.prisma.client.candidate.findMany({
+        where: { id: { in: [...new Set(ended.map((i) => i.candidateId))] } },
+        select: { id: true, fullName: true },
+      }),
+    ]);
+    const titles = new Map(jobs.map((j) => [j.id, j.title]));
+    const names = new Map(candidates.map((c) => [c.id, c.fullName]));
+    const scorecardsOwed: ClientDigest['scorecardsOwed'] = new Map();
+    for (const i of ended) {
+      const sent = new Set(i.feedback.map((f) => f.userId));
+      for (const { userId } of i.participants) {
+        if (sent.has(userId)) continue;
+        const list = scorecardsOwed.get(userId) ?? [];
+        list.push({
+          interviewId: i.id,
+          label: `${names.get(i.candidateId) ?? 'Candidate'}, round ${i.roundNo} (${i.title})`,
+        });
+        scorecardsOwed.set(userId, list);
+      }
+    }
+    return {
+      waiting: [...byJob.entries()]
+        .map(([jobId, r]) => ({
+          jobId,
+          title: titles.get(jobId) ?? 'A job',
+          count: r.count,
+          oldestDays: Math.max(0, Math.floor((now.getTime() - r.oldest.getTime()) / 86_400_000)),
+        }))
+        .sort((a, b) => b.count - a.count || b.oldestDays - a.oldestDays),
+      interviewsToday,
+      scorecardsOwed,
+    };
   }
 
   /** Active staff holding any of these roles (e.g. finance). */

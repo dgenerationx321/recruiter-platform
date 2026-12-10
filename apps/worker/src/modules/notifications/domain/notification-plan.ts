@@ -821,3 +821,89 @@ export function uniqueRecipients(messages: PlannedMessage[]): PlannedMessage[] {
     return true;
   });
 }
+
+/** What one client's daily digest covers (FR-CLI-14). */
+export interface ClientDigest {
+  /** Jobs with profiles waiting for the client's decision, most waiting first. */
+  waiting: { jobId: string; title: string; count: number; oldestDays: number }[];
+  /** Interviews on the client's calendar today (IST). */
+  interviewsToday: number;
+  /** Per panelist: rounds that ended without their scorecard. */
+  scorecardsOwed: Map<string, { interviewId: string; label: string }[]>;
+}
+
+/** Hiring hour in IST from which the digest may go out. */
+export const CLIENT_DIGEST_HOUR = 9;
+
+/**
+ * FR-CLI-14: one morning email per client user with what needs them: profiles to review (for
+ * people who decide), today's interviews, and their own scorecards still owed. Nothing to say,
+ * no message.
+ */
+export function clientDigest(
+  d: ClientDigest,
+  deciders: Recipient[],
+  panelists: Recipient[],
+): PlannedMessage[] {
+  const waitingTotal = d.waiting.reduce((n, j) => n + j.count, 0);
+  const people = new Map<string, { to: Recipient; decides: boolean }>();
+  for (const to of deciders) if (to.userId) people.set(to.userId, { to, decides: true });
+  for (const to of panelists) {
+    if (to.userId && !people.has(to.userId)) people.set(to.userId, { to, decides: false });
+  }
+  const out: PlannedMessage[] = [];
+  for (const [userId, { to, decides }] of people) {
+    const owed = d.scorecardsOwed.get(userId) ?? [];
+    const lines: string[] = [];
+    if (decides && waitingTotal > 0) {
+      lines.push(
+        `${waitingTotal} profile${waitingTotal === 1 ? '' : 's'} waiting for your review:`,
+        ...d.waiting
+          .slice(0, 8)
+          .map(
+            (j) =>
+              `• ${j.title}: ${j.count}${j.oldestDays > 0 ? `, oldest ${j.oldestDays} day${j.oldestDays === 1 ? '' : 's'}` : ', new today'}`,
+          ),
+      );
+      if (d.waiting.length > 8) lines.push(`…and ${d.waiting.length - 8} more jobs.`);
+    }
+    if (decides && d.interviewsToday > 0) {
+      lines.push(
+        `${d.interviewsToday} interview${d.interviewsToday === 1 ? '' : 's'} on your calendar today.`,
+      );
+    }
+    if (owed.length > 0) {
+      lines.push(
+        `Scorecards still to send: ${owed
+          .slice(0, 5)
+          .map((o) => o.label)
+          .join('; ')}.`,
+      );
+    }
+    if (lines.length === 0) continue;
+    const parts = [
+      decides && waitingTotal > 0 ? `${waitingTotal} to review` : null,
+      decides && d.interviewsToday > 0 ? `${d.interviewsToday} interviews today` : null,
+      owed.length > 0 ? `${owed.length} scorecard${owed.length === 1 ? '' : 's'} owed` : null,
+    ].filter((x): x is string => x !== null);
+    const first = decides ? d.waiting[0] : undefined;
+    out.push({
+      to,
+      kind: 'client.digest',
+      title: `Your day: ${parts.join(', ')}`,
+      body: decides && waitingTotal > 0 ? 'Profiles are waiting for your decision.' : null,
+      link:
+        owed.length > 0 && !(decides && waitingTotal > 0)
+          ? `/interviews/${owed[0]!.interviewId}`
+          : first
+            ? `/jobs/${first.jobId}/candidates`
+            : '/interviews',
+      email: {
+        heading: 'Your hiring update for today',
+        lines: [...lines, 'You get this each morning there is something waiting for you.'],
+        cta: decides && waitingTotal > 0 ? 'Review profiles' : 'Open your interviews',
+      },
+    });
+  }
+  return out;
+}

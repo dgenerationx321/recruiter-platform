@@ -421,4 +421,24 @@ describe('Activity notifications (e2e)', () => {
       `Invoice INV/T/${run.slice(-4)} is 8 days overdue`,
     );
   });
+
+  it('sends each client one morning digest of what waits for them', async () => {
+    // An earlier test shortlisted the submission; put it back in the client's queue.
+    await prisma.submission.update({ where: { id: ids.sub }, data: { clientStatus: 'pending' } });
+    const reminders = app.get(RemindersService);
+    const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    // 07:30 IST: too early.
+    expect(await reminders.sweepClientDigests(new Date(`${today}T02:00:00.000Z`))).toBe(0);
+    // 10:00 IST: the submission from the start of this file still waits for a decision.
+    const tenAm = new Date(`${today}T04:30:00.000Z`);
+    expect(await reminders.sweepClientDigests(tenAm)).toBe(1);
+    expect(await reminders.sweepClientDigests(tenAm)).toBe(0);
+    const [digest] = await prisma.notification.findMany({
+      where: { userId: ids.reviewer, kind: 'client.digest' },
+    });
+    expect(digest).toMatchObject({
+      title: 'Your day: 1 to review',
+      link: expect.stringMatching(/^\/jobs\/[0-9A-Z]{26}\/candidates$/),
+    });
+  });
 });

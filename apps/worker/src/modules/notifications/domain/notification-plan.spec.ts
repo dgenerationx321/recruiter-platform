@@ -1,6 +1,7 @@
 import {
   type ApplicationContext,
   applicationCreated,
+  clientDigest,
   consentRequested,
   type InterviewContext,
   interviewScheduled,
@@ -161,6 +162,34 @@ describe('notification plan', () => {
       const left = joiningExited(ctx, true, []);
       expect(left[0]?.title).toMatch(/^Replacement due/);
       expect(left[0]?.email).not.toBeNull();
+    });
+  });
+
+  describe('client digest', () => {
+    const hm: Recipient = { userId: 'H1', email: 'h@x.in', fullName: 'Priya', portal: 'client' };
+    const panel: Recipient = { userId: 'P1', email: 'p@x.in', fullName: 'Arjun', portal: 'client' };
+
+    it('tells deciders what waits and panelists only their own scorecards', () => {
+      const out = clientDigest(
+        {
+          waiting: [{ jobId: 'J1', title: 'Backend Engineer', count: 3, oldestDays: 2 }],
+          interviewsToday: 1,
+          scorecardsOwed: new Map([['P1', [{ interviewId: 'I1', label: 'Asha Rao, round 1' }]]]),
+        },
+        [hm],
+        [panel],
+      );
+      expect(out.map((m) => [m.to.userId, m.title, m.link])).toEqual([
+        ['H1', 'Your day: 3 to review, 1 interviews today', '/jobs/J1/candidates'],
+        ['P1', 'Your day: 1 scorecard owed', '/interviews/I1'],
+      ]);
+      expect(out[0]?.email?.lines).toContain('• Backend Engineer: 3, oldest 2 days');
+    });
+
+    it('sends nothing when nothing waits', () => {
+      expect(
+        clientDigest({ waiting: [], interviewsToday: 0, scorecardsOwed: new Map() }, [hm], []),
+      ).toEqual([]);
     });
   });
 });
