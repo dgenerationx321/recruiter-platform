@@ -4,6 +4,7 @@ import { type OutboxJobData, QUEUES } from '@recruit/contracts';
 import { RequestContext } from '@recruit/server-core';
 import type { Job } from 'bullmq';
 import { AiError } from '../../ai-gateway';
+import { GenerateResumeHelpUseCase } from '../application/generate-resume-help.usecase';
 import { GenerateJdUseCase, type JdOutcome } from '../application/generate-jd.usecase';
 import { GenerateRubricUseCase, type RubricOutcome } from '../application/generate-rubric.usecase';
 import {
@@ -21,7 +22,8 @@ type ScreeningEvent =
   | OutboxJobData<'application.created'>
   | OutboxJobData<'screening.requested'>
   | OutboxJobData<'jd.requested'>
-  | OutboxJobData<'prescreen.completed'>;
+  | OutboxJobData<'prescreen.completed'>
+  | OutboxJobData<'resume_help.requested'>;
 
 /**
  * Consumer for the screening queue: rubrics from JDs and application scores. Model calls are
@@ -37,6 +39,7 @@ export class ScreeningProcessor extends WorkerHost {
     private readonly scoreApplication: ScoreApplicationUseCase,
     private readonly generateJd: GenerateJdUseCase,
     private readonly summarisePreScreen: SummarisePreScreenUseCase,
+    private readonly generateResumeHelp: GenerateResumeHelpUseCase,
   ) {
     super();
   }
@@ -76,6 +79,8 @@ export class ScreeningProcessor extends WorkerHost {
         }
         case 'jd.requested':
           return this.generateJd.execute(data.payload.draftId);
+        case 'resume_help.requested':
+          return this.generateResumeHelp.execute(data.payload.helpId);
         case 'prescreen.completed':
           return this.summarisePreScreen.execute(data.payload.preScreenId);
         default:

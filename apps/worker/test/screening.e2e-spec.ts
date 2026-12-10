@@ -248,4 +248,68 @@ describe('Screening rubrics (e2e)', () => {
       '4–8 years of relevant experience',
     );
   });
+
+  it('writes resume help with an ATS match against the job (FR-CAN-12)', async () => {
+    const candidateId = newId();
+    await prisma.candidate.create({
+      data: {
+        id: candidateId,
+        orgId,
+        source: 'manual',
+        fullName: 'Asha Rao',
+        currentTitle: 'Backend Engineer',
+        totalExpMonths: 48,
+        experiences: {
+          create: [
+            {
+              position: 0,
+              title: 'Backend Engineer',
+              company: 'Paylane',
+              description: '- built payment APIs in Java\n- reduced failed payouts by 30%',
+            },
+          ],
+        },
+      },
+    });
+    const helpId = newId();
+    await prisma.resumeHelp.create({
+      data: { id: helpId, orgId, candidateId, jobId, jobTitle: 'Backend Engineer' },
+    });
+    const event = await prisma.outboxEvent.create({
+      data: {
+        eventType: 'resume_help.requested',
+        aggregateType: 'resume_help',
+        aggregateId: helpId,
+        payload: { v: 1, helpId },
+      },
+    });
+    const outcome = await waitFor(async () => {
+      const job = await screening.getJob(`outbox-${event.id.toString()}`);
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
+    });
+    expect(outcome).toBe('ready');
+    const help = await prisma.resumeHelp.findUniqueOrThrow({ where: { id: helpId } });
+    expect(help).toMatchObject({ status: 'ready', mode: 'rules' });
+    // Java is not in the skills list, but the work history shows it.
+    expect(help.result).toMatchObject({
+      ats: { score: 100, matched: ['Java'], missing: [] },
+      rewrite: {
+        bullets: [
+          {
+            original: 'built payment APIs in Java',
+            improved: 'Built payment APIs in Java [add a number: size, % or time].',
+          },
+          {
+            original: 'reduced failed payouts by 30%',
+            improved: 'Reduced failed payouts by 30%.',
+          },
+        ],
+      },
+    });
+    expect(await prisma.aiRun.count({ where: { feature: 'resume_help', entityId: helpId } })).toBe(
+      1,
+    );
+  });
 });

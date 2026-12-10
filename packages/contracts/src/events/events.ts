@@ -94,6 +94,8 @@ export const EventSchemas = {
   /** Billing, for accounting webhooks. */
   'invoice.issued': z.object({ v: z.literal(1), invoiceId: z.string() }),
   'payment.recorded': z.object({ v: z.literal(1), invoiceId: z.string(), paymentId: z.string() }),
+  /** A candidate asked for resume help (FR-CAN-12); the worker writes it. */
+  'resume_help.requested': z.object({ v: z.literal(1), helpId: z.string() }),
   /** A file was uploaded that nothing else scans (e.g. joining documents); scan it now. */
   'file.uploaded': z.object({ v: z.literal(1), fileId: z.string() }),
   /** An admin asked to send a test delivery to one webhook endpoint. */
@@ -172,6 +174,7 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'payment.recorded': [QUEUES.webhooks],
   'webhook.test_requested': [QUEUES.webhooks],
   'file.uploaded': [QUEUES.importsExports],
+  'resume_help.requested': [QUEUES.screening],
 };
 
 /** The BullMQ job data for an outbox event. */

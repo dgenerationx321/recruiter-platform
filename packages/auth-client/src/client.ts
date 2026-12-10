@@ -126,6 +126,8 @@ import type {
   CandidateSearchResult,
   CreateCandidateInput,
   ApiKeyCreated,
+  ResumeHelpInput,
+  ResumeHelpItem,
   CandidateOfferResponseInput,
   JoiningDocType,
   JoiningDocumentItem,
@@ -342,6 +344,13 @@ export function createApiClient(options: HttpOptions) {
           ),
         downloadResume: (documentId: string) =>
           http.request<FileDownload>('GET', `/candidate/resumes/${documentId}/download`),
+      },
+      /** FR-CAN-12: AI help with the resume, optionally against a job. */
+      resumeHelp: {
+        request: (body: ResumeHelpInput) =>
+          http.request<ResumeHelpItem>('POST', '/candidate/resume-help', body),
+        get: (id: string) => http.request<ResumeHelpItem>('GET', `/candidate/resume-help/${id}`),
+        recent: () => http.request<ResumeHelpItem[]>('GET', '/candidate/resume-help'),
       },
       /** FR-CAN-15: answering an offer and joining documents. */
       offers: {

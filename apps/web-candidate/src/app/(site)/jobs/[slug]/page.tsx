@@ -15,6 +15,7 @@ import {
   CalendarClock,
   IndianRupee,
   MapPin,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -84,6 +85,12 @@ export default async function JobPage({ params }: { params: Params }) {
             <ApplyButton jobId={job.id} slug={job.slug} />
           </div>
         </div>
+        <Link
+          href={`/account/resume-help?job=${job.id}&title=${encodeURIComponent(job.title)}`}
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        >
+          <Sparkles className="size-4" aria-hidden /> How well does my profile match this job?
+        </Link>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           <Fact icon={<BriefcaseBusiness />} label="Experience">
             {formatExperience(job.minExpMonths, job.maxExpMonths)}
