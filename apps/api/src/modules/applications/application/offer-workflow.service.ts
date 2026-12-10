@@ -21,7 +21,9 @@ import { Prisma } from '@recruit/db';
 import { AppError } from '@recruit/server-core';
 import { OutboxService } from '../../../infra/outbox.service';
 import { AuditService } from '../../activity-audit';
-import { ContractDirectory } from '../../billing';
+import { ContractDirectory, InvoiceDrafts, type JoiningForInvoice } from '../../billing';
+import { CandidateDirectory } from '../../candidates';
+import { JobGate } from '../../jobs';
 import { MasterRefs } from '../../masters';
 import { ApplicationErrors } from '../domain/application-errors';
 import { canMakeOffer, canRecordJoining, dbDate, isoDay } from '../domain/offer-rules';
@@ -69,6 +71,9 @@ export class OfferWorkflow {
     private readonly mover: ApplicationMover,
     private readonly masters: MasterRefs,
     private readonly contracts: ContractDirectory,
+    private readonly invoices: InvoiceDrafts,
+    private readonly jobs: JobGate,
+    private readonly candidates: CandidateDirectory,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -281,6 +286,7 @@ export class OfferWorkflow {
     const contract = joinedOn ? await this.contracts.activeOn(app.clientOrgId, joinedOn) : null;
     const days = contract?.replacementDays ?? DEFAULT_REPLACEMENT_DAYS;
     const id = newId();
+    const invoice = joinedOn ? await this.invoiceFor(app, offer, joinedOn, id, actor) : null;
     await this.applications.transaction(async (tx) => {
       await this.offers.createJoining(
         {
@@ -308,6 +314,8 @@ export class OfferWorkflow {
           : [],
         tx,
       );
+      // FR-ADM-09: the placement invoice is drafted with the joining, for finance to issue.
+      if (invoice) await this.invoices.draft(invoice.joining, invoice.prepared, tx);
       if (input.outcome === 'joined') {
         await this.mover.advance(app, 'joined', actor, { note: `Joined on ${joinedOn}` }, tx);
       } else if (reasonCodeId) {
@@ -331,6 +339,31 @@ export class OfferWorkflow {
         payload: { v: 1, joiningId: id, status: input.outcome },
       });
     });
+  }
+
+  private async invoiceFor(
+    app: ApplicationRow,
+    offer: { offeredCtcPaise: bigint },
+    joinedOn: string,
+    joiningId: string,
+    actor: OfferActor,
+  ) {
+    const [jobs, cards] = await Promise.all([
+      this.jobs.many([app.jobId]),
+      this.candidates.cards([app.candidateId]),
+    ]);
+    const joining: JoiningForInvoice = {
+      joiningId,
+      orgId: app.orgId,
+      clientOrgId: app.clientOrgId,
+      joinedOn,
+      offeredCtcPaise: Number(offer.offeredCtcPaise),
+      candidateName: cards.get(app.candidateId)?.fullName ?? null,
+      jobTitle: jobs.get(app.jobId)?.title ?? 'the role',
+      actorId: actor.userId,
+    };
+    const prepared = await this.invoices.prepare(joining);
+    return prepared ? { joining, prepared } : null;
   }
 
   /** The hire left; inside the guarantee a replacement is owed. */
