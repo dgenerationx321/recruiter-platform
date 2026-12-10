@@ -3,7 +3,10 @@
 import { AdminShell } from '@recruit/admin-ui';
 import { useCan } from '@recruit/auth-client/react';
 import {
+  Bot,
   Building2,
+  ShieldCheck,
+  ToggleRight,
   Database,
   KeyRound,
   MessageSquareText,
@@ -21,6 +24,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const canManageMasters = useCan('masters.master.manage', 'all');
   const canReadAudit = useCan('audit.log.read', 'all');
   const canManageTemplates = useCan('communications.template.manage');
+  const canReadRoles = useCan('iam.role.read', 'all');
   return (
     <AdminShell
       nav={[
@@ -44,6 +48,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           label: 'Audit log',
           icon: <ScrollText />,
           visible: canReadAudit,
+        },
+        { href: '/admin/roles', label: 'Roles', icon: <ShieldCheck />, visible: canReadRoles },
+        {
+          href: '/admin/settings/ai',
+          label: 'AI settings',
+          icon: <Bot />,
+          visible: canManageSettings,
+        },
+        {
+          href: '/admin/settings/features',
+          label: 'Features',
+          icon: <ToggleRight />,
+          visible: canManageSettings,
         },
         {
           href: '/admin/settings/sign-in',

@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectEnv } from '@recruit/server-core';
 import type { z } from 'zod';
 import type { WorkerEnv } from '../../../config/env';
-import { PrismaService } from '../../../infra/infra.module';
+import { PlatformSettings, PrismaService } from '../../../infra/infra.module';
 import { AiError, type TokenUsage } from '../domain/ai-errors';
 import { costMicroUsd } from '../domain/pricing';
 import { AnthropicProvider } from '../infra/anthropic.provider';
@@ -38,10 +38,28 @@ export class AiGateway {
     private readonly prisma: PrismaService,
     private readonly anthropic: AnthropicProvider,
     @InjectEnv() private readonly env: WorkerEnv,
+    private readonly settings: PlatformSettings,
   ) {}
 
+  /**
+   * The provider for this call: the configured one, unless an admin chose rules-only or this
+   * month's spend has reached their cap (FR-ADM-08).
+   */
+  private async provider(): Promise<'anthropic' | 'rules'> {
+    if (this.env.AI_PROVIDER === 'rules') return 'rules';
+    const ai = await this.settings.ai();
+    if (ai.mode === 'rules') return 'rules';
+    if (
+      ai.monthlySpendCapUsd !== null &&
+      (await this.settings.monthSpendUsd()) >= ai.monthlySpendCapUsd
+    ) {
+      return 'rules';
+    }
+    return this.env.AI_PROVIDER;
+  }
+
   async structured<S extends z.ZodType>(task: StructuredTask<S>): Promise<AiResult<z.infer<S>>> {
-    const provider = this.env.AI_PROVIDER;
+    const provider = await this.provider();
     const model = provider === 'rules' ? 'rules' : task.model;
     const inputHash = createHash('sha256')
       .update(`${model}\n${task.promptVersion}\n${task.system}\n${task.input}`)

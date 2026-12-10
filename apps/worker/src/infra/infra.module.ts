@@ -12,8 +12,10 @@ import { ENV, InjectEnv, SecretBox } from '@recruit/server-core';
 import Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { OutboxWriter } from './outbox-writer';
+import { PlatformSettings } from './platform-settings';
 
 export { OutboxWriter } from './outbox-writer';
+export { PlatformSettings } from './platform-settings';
 
 export const REDIS = Symbol('REDIS');
 export const SECRET_BOX = Symbol('SECRET_BOX');
@@ -74,7 +76,8 @@ class RedisLifecycle implements OnApplicationBootstrap, OnApplicationShutdown {
     },
     RedisLifecycle,
     OutboxWriter,
+    PlatformSettings,
   ],
-  exports: [PrismaService, REDIS, SECRET_BOX, OutboxWriter],
+  exports: [PrismaService, REDIS, SECRET_BOX, OutboxWriter, PlatformSettings],
 })
 export class InfraModule {}

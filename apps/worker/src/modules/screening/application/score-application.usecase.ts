@@ -8,6 +8,7 @@ import {
   ScreeningOutputSchema,
 } from '@recruit/contracts';
 import { InjectEnv } from '@recruit/server-core';
+import { PlatformSettings } from '../../../infra/infra.module';
 import type { WorkerEnv } from '../../../config/env';
 import { AiGateway } from '../../ai-gateway';
 import { blindProfile } from '../domain/blind-profile';
@@ -33,6 +34,7 @@ export class ScoreApplicationUseCase {
     private readonly repository: ScreeningRepository,
     private readonly ai: AiGateway,
     @InjectEnv() private readonly env: WorkerEnv,
+    private readonly settings: PlatformSettings,
   ) {}
 
   async execute(applicationId: string): Promise<ScoreOutcome> {
@@ -89,7 +91,7 @@ export class ScoreApplicationUseCase {
       rubricScore: rubric,
       ruleScore: rules.score,
       finalScore: total,
-      bucket: scoreBucket(total),
+      bucket: scoreBucket(total, await this.settings.ai()),
       breakdown,
       rules: rules.checks,
       summary: output.summary,

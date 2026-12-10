@@ -2,6 +2,7 @@ export { AccountSecurity } from './app/account-security';
 export { AppHeader, PageHeading, type NavItem } from './app/app-header';
 export { NotificationBell } from './app/notification-bell';
 export { NotificationPreferencesCard } from './app/notification-preferences';
+export { useFeature } from './app/use-features';
 export { PortalGuard, usePortalUser } from './app/portal-guard';
 export { AppProviders, safeNext } from './app/providers';
 export { SignInMethodsSettings } from './app/sign-in-methods-settings';

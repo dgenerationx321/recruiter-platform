@@ -1,7 +1,7 @@
 'use client';
 
 import { useApiClient, useCan } from '@recruit/auth-client/react';
-import { describeError, relativeTime } from '@recruit/auth-ui';
+import { describeError, relativeTime, useFeature } from '@recruit/auth-ui';
 import {
   APPLICATION_STATUS_LABEL,
   type ApplicationCard as Card,
@@ -53,6 +53,7 @@ export function PipelineView({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [messaging, setMessaging] = useState(false);
   const [matching, setMatching] = useState(false);
+  const matchingOn = useFeature('aiMatching');
   const canScreen = useCan('screening.ai.run');
   const [screening, setScreening] = useState(false);
   const summary = useQuery({
@@ -148,9 +149,11 @@ export function PipelineView({
           ) : null}
           {s.can.tag ? (
             <>
-              <Button variant="outline" onClick={() => setMatching(true)}>
-                <Wand2 aria-hidden /> Find matches
-              </Button>
+              {matchingOn ? (
+                <Button variant="outline" onClick={() => setMatching(true)}>
+                  <Wand2 aria-hidden /> Find matches
+                </Button>
+              ) : null}
               <Button onClick={() => setAdding(true)}>
                 <UserPlus aria-hidden /> Add candidates
               </Button>

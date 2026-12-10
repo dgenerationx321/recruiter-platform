@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeature } from '@recruit/auth-ui';
 import { cn } from '@recruit/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -16,10 +17,15 @@ const LINKS = [
 /** Tabs between the candidate's own pages. */
 export function AccountNav() {
   const pathname = usePathname();
+  const on = {
+    '/account/messages': useFeature('candidateMessages'),
+    '/account/resume-builder': useFeature('resumeBuilder'),
+  } as Record<string, boolean>;
+  const links = LINKS.filter((l) => on[l.href] !== false);
   return (
     <nav aria-label="Your account" className="-mx-4 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
       <ul className="flex gap-1">
-        {LINKS.map((link) => {
+        {links.map((link) => {
           const active =
             link.href === '/account'
               ? !LINKS.some((l) => l.href !== '/account' && pathname.startsWith(l.href))

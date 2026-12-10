@@ -31,10 +31,16 @@ export const SCORE_BUCKET_LABEL: Record<ScoreBucket, string> = {
  */
 export const SCORE_WEIGHTS = { rubric: 0.6, semantic: 0.25, rules: 0.15 } as const;
 
-/** Bucket thresholds: 75+ strong, 55–74 possible, under 55 weak. */
-export function scoreBucket(score: number): ScoreBucket {
-  if (score >= 75) return 'strong';
-  if (score >= 55) return 'possible';
+/** Bucket thresholds: 75+ strong, 55–74 possible, under 55 weak, unless an admin set others. */
+export function scoreBucket(
+  score: number,
+  t: { strongThreshold: number; possibleThreshold: number } = {
+    strongThreshold: 75,
+    possibleThreshold: 55,
+  },
+): ScoreBucket {
+  if (score >= t.strongThreshold) return 'strong';
+  if (score >= t.possibleThreshold) return 'possible';
   return 'weak';
 }
 

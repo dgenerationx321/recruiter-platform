@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ActivityAuditModule } from '../activity-audit';
-import { AdminSettingsController } from './api/admin-settings.controller';
+import { AdminSettingsController, PublicFeaturesController } from './api/admin-settings.controller';
 import { SettingsService } from './application/settings.service';
 import { SettingsRepository } from './infra/settings.repository';
 
 @Module({
   imports: [ActivityAuditModule],
-  controllers: [AdminSettingsController],
+  controllers: [AdminSettingsController, PublicFeaturesController],
   providers: [SettingsRepository, SettingsService],
   exports: [SettingsService],
 })

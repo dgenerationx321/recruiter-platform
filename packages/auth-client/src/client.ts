@@ -1,4 +1,8 @@
 import type {
+  AiSettings,
+  AiUsage,
+  FeatureFlags,
+  RoleInput,
   CreateResumeInput,
   ResumeDoc,
   ResumeDocSummary,
@@ -360,6 +364,7 @@ export function createApiClient(options: HttpOptions) {
         http.request<NotificationList>('POST', '/me/notifications/read', body),
     },
     public: {
+      features: () => http.request<FeatureFlags>('GET', '/public/features', undefined, NO_REFRESH),
       job: (slug: string) =>
         http.request<PublicJobDetail>('GET', `/public/jobs/${slug}`, undefined, NO_REFRESH),
     },
@@ -655,6 +660,19 @@ export function createApiClient(options: HttpOptions) {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
       roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      permissions: () =>
+        http.request<{ code: string; description: string }[]>('GET', '/admin/permissions'),
+      createRole: (body: RoleInput) => http.request<RoleListItem>('POST', '/admin/roles', body),
+      updateRole: (id: string, body: RoleInput) =>
+        http.request<RoleListItem>('PUT', `/admin/roles/${id}`, body),
+      deleteRole: (id: string) => http.request<void>('DELETE', `/admin/roles/${id}`),
+      aiSettings: () => http.request<AiSettings>('GET', '/admin/settings/ai'),
+      updateAiSettings: (body: AiSettings) =>
+        http.request<AiSettings>('PUT', '/admin/settings/ai', body),
+      aiUsage: () => http.request<AiUsage>('GET', '/admin/settings/ai/usage'),
+      features: () => http.request<FeatureFlags>('GET', '/admin/settings/features'),
+      updateFeatures: (body: FeatureFlags) =>
+        http.request<FeatureFlags>('PUT', '/admin/settings/features', body),
       orgs: {
         list: (query: Partial<ListOrgsQuery> = {}) =>
           http.request<Page<OrgListItem>>('GET', '/admin/orgs', undefined, {
