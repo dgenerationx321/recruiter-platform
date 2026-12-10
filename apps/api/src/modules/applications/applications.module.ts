@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
+import { MyCalendarFeedController, PublicCalendarController } from './api/calendar-feed.controller';
+import { CalendarFeedUseCase } from './application/calendar-feed.usecase';
 import { CandidatesModule } from '../candidates';
 import { IamModule } from '../iam';
 import { JobsModule } from '../jobs';
@@ -71,6 +73,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     CandidateInterviewsController,
     InternalOffersController,
     ClientOffersController,
+    MyCalendarFeedController,
+    PublicCalendarController,
   ],
   providers: [
     ApplicationsRepository,
@@ -91,6 +95,7 @@ import { ApplicationsRepository } from './infra/applications.repository';
     SubmitApplicationUseCase,
     ClientSubmissionsUseCase,
     InterviewsRepository,
+    CalendarFeedUseCase,
     InterviewViews,
     InterviewWorkflow,
     InternalInterviewsUseCase,

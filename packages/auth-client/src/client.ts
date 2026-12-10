@@ -1,4 +1,6 @@
 import type {
+  CalendarFeedCreated,
+  CalendarFeedStatus,
   ExecutiveDashboard,
   ConvertLeadInput,
   CreateLeadInput,
@@ -389,6 +391,13 @@ export function createApiClient(options: HttpOptions) {
       list: () => http.request<NotificationList>('GET', '/me/notifications'),
       markRead: (body: MarkNotificationsReadRequest) =>
         http.request<NotificationList>('POST', '/me/notifications/read', body),
+    },
+    calendarFeed: {
+      status: () => http.request<CalendarFeedStatus>('GET', '/me/calendar-feed'),
+      create: () => http.request<CalendarFeedCreated>('POST', '/me/calendar-feed'),
+      revoke: () => http.request<void>('DELETE', '/me/calendar-feed'),
+      /** The link calendar apps subscribe to. */
+      url: (token: string) => new URL(`/public/calendar/${token}.ics`, options.baseUrl).toString(),
     },
     public: {
       submitLead: (body: PublicLeadInput) =>

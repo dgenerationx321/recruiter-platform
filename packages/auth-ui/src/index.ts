@@ -1,4 +1,5 @@
 export { AccountSecurity } from './app/account-security';
+export { CalendarFeedCard } from './app/calendar-feed-card';
 export { AppHeader, PageHeading, type NavItem } from './app/app-header';
 export { NotificationBell } from './app/notification-bell';
 export { NotificationPreferencesCard } from './app/notification-preferences';

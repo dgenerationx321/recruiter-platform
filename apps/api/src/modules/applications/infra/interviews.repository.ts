@@ -147,4 +147,62 @@ export class InterviewsRepository {
     });
     return [...new Set(rows.map((r) => r.interview.applicationId))];
   }
+
+  /**
+   * Rounds with a time for one person's calendar: theirs as the candidate, or as panel member,
+   * scheduler or the application's recruiter. Cancelled rounds stay so calendars drop them.
+   */
+  forCalendar(
+    orgId: string,
+    who: { candidateId: string } | { userId: string },
+    since: Date,
+  ): Promise<CalendarRow[]> {
+    return this.db.interview.findMany({
+      where: {
+        orgId,
+        status: { in: ['scheduled', 'completed', 'cancelled'] },
+        scheduledStart: { gte: since, not: null },
+        ...('candidateId' in who
+          ? { candidateId: who.candidateId }
+          : {
+              OR: [
+                { participants: { some: { userId: who.userId } } },
+                { createdBy: who.userId },
+                { application: { ownerRecruiterId: who.userId } },
+              ],
+            }),
+      },
+      select: {
+        id: true,
+        jobId: true,
+        candidateId: true,
+        roundNo: true,
+        title: true,
+        mode: true,
+        status: true,
+        scheduledStart: true,
+        scheduledEnd: true,
+        meetingLink: true,
+        location: true,
+        version: true,
+      },
+      orderBy: { scheduledStart: 'asc' },
+      take: 500,
+    });
+  }
+}
+
+export interface CalendarRow {
+  id: string;
+  jobId: string;
+  candidateId: string;
+  roundNo: number;
+  title: string;
+  mode: string;
+  status: string;
+  scheduledStart: Date | null;
+  scheduledEnd: Date | null;
+  meetingLink: string | null;
+  location: string | null;
+  version: number;
 }

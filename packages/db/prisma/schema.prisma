@@ -1783,3 +1783,13 @@ model LeadNote {
   @@index([leadId, createdAt])
   @@map("lead_notes")
 }
+
+/// A user's private calendar subscription (FR-PLT-08). Only the token's SHA-256 is stored.
+model CalendarFeed {
+  userId        String    @id @map("user_id") @db.Char(26)
+  tokenHash     String    @unique @map("token_hash") @db.Char(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  lastFetchedAt DateTime? @map("last_fetched_at") @db.DateTime(3)
+
+  @@map("calendar_feeds")
+}
