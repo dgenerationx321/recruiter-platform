@@ -83,7 +83,7 @@ test.describe('Invoices', () => {
     await page.goto(`${URLS.internal}/admin/invoices/${invoiceId}`);
     await expect(page.getByText('Draft, not yet numbered')).toBeVisible();
     await page.getByRole('button', { name: 'Issue invoice' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Issue invoice' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click();
     const number = new RegExp(`TB/${financialYear(istToday())}/\\d{4}`);
     await expect(page.getByRole('heading', { level: 1, name: number })).toBeVisible();
     await expect(page.getByText('IGST 18%')).toBeVisible();
