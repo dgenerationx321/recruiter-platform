@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/account/messages', label: 'Messages' },
   { href: '/account/saved', label: 'Saved and alerts' },
   { href: '/account/resume-builder', label: 'Resume builder' },
+  { href: '/account/resume-help', label: 'Resume help' },
   { href: '/account/security', label: 'Sign-in and security' },
 ];
 

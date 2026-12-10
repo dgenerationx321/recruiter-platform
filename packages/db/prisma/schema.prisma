@@ -1986,3 +1986,23 @@ model JoiningDocument {
   @@index([candidateId])
   @@map("joining_documents")
 }
+
+/// FR-CAN-12: a candidate's request for resume help, optionally against a job; the worker fills it.
+model ResumeHelp {
+  id          String    @id @db.Char(26)
+  orgId       String    @map("org_id") @db.Char(26)
+  candidateId String    @map("candidate_id") @db.Char(26)
+  jobId       String?   @map("job_id") @db.Char(26)
+  /// Kept as it was when asked, for the history list.
+  jobTitle    String?   @map("job_title") @db.VarChar(200)
+  /// pending | ready | failed
+  status      String    @default("pending") @db.VarChar(20)
+  /// ai | rules
+  mode        String?   @db.VarChar(20)
+  result      Json?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  completedAt DateTime? @map("completed_at") @db.DateTime(3)
+
+  @@index([candidateId, createdAt])
+  @@map("resume_help")
+}

@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { GenerateResumeHelpUseCase } from './application/generate-resume-help.usecase';
 import { GenerateJdUseCase } from './application/generate-jd.usecase';
 import { SummarisePreScreenUseCase } from './application/summarise-prescreen.usecase';
 import { QUEUES } from '@recruit/contracts';
@@ -27,6 +28,7 @@ import { ScreeningRepository } from './infra/screening-repository';
     ScoreApplicationUseCase,
     GenerateJdUseCase,
     SummarisePreScreenUseCase,
+    GenerateResumeHelpUseCase,
     ScreeningProcessor,
   ],
 })

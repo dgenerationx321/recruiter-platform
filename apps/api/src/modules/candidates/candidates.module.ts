@@ -45,9 +45,21 @@ import { ImportsRepository } from './infra/imports.repository';
  */
 import { ExportsModule } from '../exports';
 import { ExportCandidatesUseCase } from './application/export-candidates.usecase';
+import { JobsModule } from '../jobs';
+import { ResumeHelpController } from './api/resume-help.controller';
+import { ResumeHelpUseCase } from './application/resume-help.usecase';
 @Module({
-  imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule, FilesModule, ExportsModule],
+  imports: [
+    AuthModule,
+    IamModule,
+    ActivityAuditModule,
+    MastersModule,
+    FilesModule,
+    ExportsModule,
+    JobsModule,
+  ],
   controllers: [
+    ResumeHelpController,
     PrivacyController,
     ResumeBuilderController,
     CandidateProfileController,
@@ -57,6 +69,7 @@ import { ExportCandidatesUseCase } from './application/export-candidates.usecase
   providers: [
     CandidateMatcher,
     ExportCandidatesUseCase,
+    ResumeHelpUseCase,
     ResumeBuilderUseCase,
     PrivacyUseCase,
     CandidatesRepository,
