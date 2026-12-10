@@ -1,4 +1,7 @@
 import type {
+  InternalPreScreen,
+  PreScreenAnswerRequest,
+  PublicPreScreen,
   CalendarFeedCreated,
   CalendarFeedStatus,
   ExecutiveDashboard,
@@ -400,6 +403,17 @@ export function createApiClient(options: HttpOptions) {
       url: (token: string) => new URL(`/public/calendar/${token}.ics`, options.baseUrl).toString(),
     },
     public: {
+      prescreen: {
+        view: (token: string) =>
+          http.request<PublicPreScreen>('GET', `/public/prescreen/${token}`, undefined, NO_REFRESH),
+        answer: (token: string, body: PreScreenAnswerRequest) =>
+          http.request<PublicPreScreen>(
+            'POST',
+            `/public/prescreen/${token}/answers`,
+            body,
+            NO_REFRESH,
+          ),
+      },
       submitLead: (body: PublicLeadInput) =>
         http.request<{ ok: true }>('POST', '/public/leads', body, NO_REFRESH),
       features: () => http.request<FeatureFlags>('GET', '/public/features', undefined, NO_REFRESH),
@@ -460,6 +474,18 @@ export function createApiClient(options: HttpOptions) {
       ),
     },
     internal: {
+      prescreen: {
+        get: (applicationId: string) =>
+          http.request<InternalPreScreen | null>(
+            'GET',
+            `/internal/applications/${applicationId}/prescreen`,
+          ),
+        send: (applicationId: string) =>
+          http.request<InternalPreScreen>(
+            'POST',
+            `/internal/applications/${applicationId}/prescreen`,
+          ),
+      },
       leads: {
         board: (query: LeadListParams = {}) =>
           http.request<LeadBoard>('GET', '/internal/leads', undefined, { query }),

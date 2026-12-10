@@ -40,6 +40,20 @@
 - **Delivery.** `prescreen.sent` emails the link, with a WhatsApp copy when the candidate
   allows WhatsApp. Nothing is sent if a newer link replaced it first.
 
+- **UI (Phase 19b).**
+  - **Pipeline drawer.** A **Pre-screen chat** section offers "Send pre-screen" for candidates
+    who did not apply on the board. It then shows:
+    - the status;
+    - the summary with its recommendation, labelled AI or rules ("check the answers before
+      deciding");
+    - the transcript, behind a toggle.
+  - **Candidate site.** `/prescreen/<token>` is a chat page, kept out of search engines and
+    sent with no referrer:
+    - the bot's and the candidate's bubbles, with a progress bar;
+    - quick-reply buttons for yes/no and choices, a box for numbers and text, and Skip for
+      optional questions;
+    - format problems come back as the bot's reply.
+
 ## Not yet
 
 - Running the same chat over WhatsApp messages (two-way) instead of a web page.
