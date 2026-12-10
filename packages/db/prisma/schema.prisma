@@ -1736,3 +1736,50 @@ model DocumentSequence {
 
   @@map("document_sequences")
 }
+
+/// An employer lead for business development (FR-BD-01, FR-BD-02).
+model Lead {
+  id             String    @id @db.Char(26)
+  orgId          String    @map("org_id") @db.Char(26)
+  companyName    String    @map("company_name") @db.VarChar(200)
+  contactName    String    @map("contact_name") @db.VarChar(120)
+  email          String    @db.VarChar(254)
+  phone          String?   @db.VarChar(20)
+  city           String?   @db.VarChar(100)
+  openings       Int?      @db.UnsignedSmallInt
+  hiringNeeds    String?   @map("hiring_needs") @db.Text
+  /// website | referral | event | outbound | other
+  source         String    @db.VarChar(20)
+  /// new | contacted | proposal | won | lost
+  stage          String    @default("new") @db.VarChar(20)
+  ownerId        String?   @map("owner_id") @db.Char(26)
+  nextFollowUpOn DateTime? @map("next_follow_up_on") @db.Date
+  lostReason     String?   @map("lost_reason") @db.VarChar(300)
+  convertedOrgId String?   @unique @map("converted_org_id") @db.Char(26)
+  createdBy      String?   @map("created_by") @db.Char(26)
+  updatedBy      String?   @map("updated_by") @db.Char(26)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt      DateTime? @map("deleted_at") @db.DateTime(3)
+  version        Int       @default(1)
+
+  notes LeadNote[]
+
+  @@index([orgId, stage, updatedAt])
+  @@index([ownerId, stage])
+  @@index([email])
+  @@map("leads")
+}
+
+model LeadNote {
+  id        String   @id @db.Char(26)
+  leadId    String   @map("lead_id") @db.Char(26)
+  authorId  String?  @map("author_id") @db.Char(26)
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+  @@map("lead_notes")
+}
