@@ -36,6 +36,7 @@ export * from './candidates/resume-builder';
 export * from './candidates/privacy';
 export * from './billing/contracts';
 export * from './billing/invoices';
+export * from './leads/leads';
 export * from './settings/platform-settings';
 export * from './screening/rubric';
 export * from './screening/scores';

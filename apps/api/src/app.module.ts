@@ -15,6 +15,7 @@ import { ApplicationsModule } from './modules/applications';
 import { CandidatesModule } from './modules/candidates';
 import { BillingModule } from './modules/billing';
 import { CollaborationModule } from './modules/collaboration';
+import { LeadsModule } from './modules/leads';
 import { ReportsModule } from './modules/reports';
 import { CommunicationsModule } from './modules/communications';
 import { NotificationsModule } from './modules/notifications';
@@ -54,6 +55,7 @@ export class AppModule {
         CollaborationModule,
         ReportsModule,
         BillingModule,
+        LeadsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

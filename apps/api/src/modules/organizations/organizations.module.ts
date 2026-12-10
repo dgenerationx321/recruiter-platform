@@ -46,6 +46,6 @@ import { TeamsRepository } from './infra/teams.repository';
     UpdateTeamUseCase,
     DeleteTeamUseCase,
   ],
-  exports: [ORG_ACCESS_POLICY, ClientDirectory, TeamDirectory],
+  exports: [ORG_ACCESS_POLICY, ClientDirectory, TeamDirectory, CreateOrgUseCase],
 })
 export class OrganizationsModule {}
