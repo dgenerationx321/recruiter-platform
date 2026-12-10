@@ -240,7 +240,7 @@ function NewKeyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader title="New API key" description="Give it only the permissions it needs." />
-        <form onSubmit={(e) => void submit(e)} noValidate>
+        <form onSubmit={(e) => void submit(e)} noValidate className="flex min-h-0 flex-col">
           <DialogBody className="grid gap-4">
             <Field>
               <FieldLabel htmlFor="api-key-name">Used by</FieldLabel>
