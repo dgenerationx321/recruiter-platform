@@ -18,8 +18,11 @@ export class InternalPreScreenController {
 
   @Get()
   @RequirePermission('applications.application.read')
-  get(@Param('id', new ZodPipe(UlidSchema)) id: string): Promise<InternalPreScreen | null> {
-    return this.prescreens.get(id);
+  /** Wrapped, because a bare null would go out as an empty body. */
+  async get(
+    @Param('id', new ZodPipe(UlidSchema)) id: string,
+  ): Promise<{ preScreen: InternalPreScreen | null }> {
+    return { preScreen: await this.prescreens.get(id) };
   }
 
   @Post()

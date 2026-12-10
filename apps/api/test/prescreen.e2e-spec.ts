@@ -113,7 +113,7 @@ describe('Pre-screen chat (e2e)', () => {
           .apply(ctx.http().get(`/internal/applications/${appId}/prescreen`))
           .expect(200)
       ).body,
-    ).toEqual({});
+    ).toEqual({ preScreen: null });
     await outsider.apply(ctx.http().post(`/internal/applications/${appId}/prescreen`)).expect(404);
     const sent = await recruiter
       .apply(ctx.http().post(`/internal/applications/${appId}/prescreen`))
@@ -191,7 +191,11 @@ describe('Pre-screen chat (e2e)', () => {
     const mine = await recruiter
       .apply(ctx.http().get(`/internal/applications/${appId}/prescreen`))
       .expect(200);
-    expect(mine.body).toMatchObject({ status: 'completed', knockoutFailed: true, summary: null });
+    expect(mine.body.preScreen).toMatchObject({
+      status: 'completed',
+      knockoutFailed: true,
+      summary: null,
+    });
     expect(
       await ctx.prisma.outboxEvent.count({ where: { eventType: 'prescreen.completed' } }),
     ).toBe(1);
