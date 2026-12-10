@@ -94,6 +94,8 @@ export const EventSchemas = {
   /** Billing, for accounting webhooks. */
   'invoice.issued': z.object({ v: z.literal(1), invoiceId: z.string() }),
   'payment.recorded': z.object({ v: z.literal(1), invoiceId: z.string(), paymentId: z.string() }),
+  /** Someone connected a calendar (FR-PLT-08); their upcoming interviews are written to it. */
+  'calendar.connected': z.object({ v: z.literal(1), connectionId: z.string() }),
   /** A candidate asked for resume help (FR-CAN-12); the worker writes it. */
   'resume_help.requested': z.object({ v: z.literal(1), helpId: z.string() }),
   /** A file was uploaded that nothing else scans (e.g. joining documents); scan it now. */
@@ -113,6 +115,7 @@ export const QUEUES = {
   importsExports: 'imports-exports',
   screening: 'screening',
   webhooks: 'webhooks',
+  calendarSync: 'calendar-sync',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -151,8 +154,8 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'submission.created': [QUEUES.notifications, QUEUES.webhooks],
   'submission.decided': [QUEUES.notifications, QUEUES.webhooks],
   'application.stage_changed': [QUEUES.notifications, QUEUES.webhooks],
-  'interview.scheduled': [QUEUES.notifications],
-  'interview.cancelled': [QUEUES.notifications],
+  'interview.scheduled': [QUEUES.notifications, QUEUES.calendarSync],
+  'interview.cancelled': [QUEUES.notifications, QUEUES.calendarSync],
   'interview.reschedule_requested': [QUEUES.notifications],
   'interview.feedback_added': [QUEUES.notifications],
   'message.requested': [QUEUES.notifications],
@@ -175,6 +178,7 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'webhook.test_requested': [QUEUES.webhooks],
   'file.uploaded': [QUEUES.importsExports],
   'resume_help.requested': [QUEUES.screening],
+  'calendar.connected': [QUEUES.calendarSync],
 };
 
 /** The BullMQ job data for an outbox event. */

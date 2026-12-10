@@ -2006,3 +2006,42 @@ model ResumeHelp {
   @@index([candidateId, createdAt])
   @@map("resume_help")
 }
+
+/// FR-PLT-08: a person's Google or Microsoft calendar, connected with OAuth.
+model CalendarConnection {
+  id              String    @id @db.Char(26)
+  userId          String    @map("user_id") @db.Char(26)
+  /// google | microsoft
+  provider        String    @db.VarChar(20)
+  accountEmail    String?   @map("account_email") @db.VarChar(254)
+  /// AES-256-GCM encrypted.
+  refreshTokenEnc String    @map("refresh_token_enc") @db.Text
+  accessTokenEnc  String?   @map("access_token_enc") @db.Text
+  accessExpiresAt DateTime? @map("access_expires_at") @db.DateTime(3)
+  /// active | needs_reconnect
+  status          String    @default("active") @db.VarChar(20)
+  lastError       String?   @map("last_error") @db.VarChar(500)
+  lastSyncedAt    DateTime? @map("last_synced_at") @db.DateTime(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  events CalendarEventLink[]
+
+  @@unique([userId, provider])
+  @@map("calendar_connections")
+}
+
+/// An interview we put on a connected calendar, so it can be moved or removed there.
+model CalendarEventLink {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  connectionId String   @map("connection_id") @db.Char(26)
+  interviewId  String   @map("interview_id") @db.Char(26)
+  externalId   String   @map("external_id") @db.VarChar(255)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  connection CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, interviewId])
+  @@index([interviewId])
+  @@map("calendar_event_links")
+}

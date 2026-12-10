@@ -8,3 +8,4 @@ export * from './logging';
 export * from './validation';
 export * from './files';
 export * from './search';
+export * from './calendar/calendar-providers';

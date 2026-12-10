@@ -126,6 +126,9 @@ import type {
   CandidateSearchResult,
   CreateCandidateInput,
   ApiKeyCreated,
+  BusyPerson,
+  CalendarConnectionItem,
+  CalendarSyncProvider,
   ResumeHelpInput,
   ResumeHelpItem,
   CandidateOfferResponseInput,
@@ -447,6 +450,20 @@ export function createApiClient(options: HttpOptions) {
       list: () => http.request<NotificationList>('GET', '/me/notifications'),
       markRead: (body: MarkNotificationsReadRequest) =>
         http.request<NotificationList>('POST', '/me/notifications/read', body),
+    },
+    /** FR-PLT-08: the person's own Google or Microsoft calendar. */
+    calendarConnections: {
+      list: () => http.request<CalendarConnectionItem[]>('GET', '/me/calendar-connections'),
+      start: (provider: CalendarSyncProvider, returnTo: string) =>
+        http.request<{ authUrl: string }>('POST', `/me/calendar-connections/${provider}`, {
+          returnTo,
+        }),
+      disconnect: (provider: CalendarSyncProvider) =>
+        http.request<void>('DELETE', `/me/calendar-connections/${provider}`),
+      busy: (q: { userIds: string[]; from: string; to: string }) =>
+        http.request<BusyPerson[]>('GET', '/me/calendar-connections/busy', undefined, {
+          query: { userIds: q.userIds.join(','), from: q.from, to: q.to },
+        }),
     },
     /** FR-PLT-07: the signed-in person's spreadsheet exports. */
     exports: {

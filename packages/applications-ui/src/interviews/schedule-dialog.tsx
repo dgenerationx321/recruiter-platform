@@ -1,5 +1,6 @@
 'use client';
 
+import { useApiClient } from '@recruit/auth-client/react';
 import { describeError } from '@recruit/auth-ui';
 import {
   INTERVIEW_LIMITS,
@@ -7,6 +8,7 @@ import {
   INTERVIEW_MODES,
   type InterviewMode,
   type InterviewSlot,
+  overlapsBusy,
   type PersonRef,
   type ScheduleInterviewInput,
   ScheduleInterviewRequestSchema,
@@ -331,6 +333,15 @@ export function ScheduleDialog({
                 </div>
               )}
               <FieldDescription>They see this round and record the feedback.</FieldDescription>
+              <PanelClashes
+                rows={rows}
+                panel={panel}
+                names={
+                  new Map(
+                    (people.data ?? []).map((p) => [p.id, p.fullName ?? p.email ?? 'Someone']),
+                  )
+                }
+              />
             </fieldset>
           ) : null}
 
@@ -357,5 +368,60 @@ export function ScheduleDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * FR-PLT-08: warns when a proposed time clashes with a panelist's own calendar. Only people who
+ * connected Google or Outlook are known; for the rest nothing is said.
+ */
+function PanelClashes({
+  rows,
+  panel,
+  names,
+}: {
+  rows: SlotRow[];
+  panel: string[];
+  names: Map<string, string>;
+}) {
+  const api = useApiClient();
+  const read = readSlots(rows);
+  const slots = 'slots' in read ? read.slots : [];
+  const from = slots.length > 0 ? slots.map((s) => s.start).sort()[0] : undefined;
+  const to =
+    slots.length > 0
+      ? slots
+          .map((s) => s.end)
+          .sort()
+          .at(-1)
+      : undefined;
+  const busy = useQuery({
+    queryKey: ['panel-busy', panel.join(','), from, to],
+    queryFn: () => api.calendarConnections.busy({ userIds: panel, from: from ?? '', to: to ?? '' }),
+    enabled: panel.length > 0 && Boolean(from && to),
+    staleTime: 60_000,
+    retry: false,
+  });
+  if (!busy.data) return null;
+  const clashes = slots.flatMap((slot, i) =>
+    busy.data
+      .filter((p) => overlapsBusy(slot, p.busy))
+      .map((p) => ({ slot: i + 1, name: names.get(p.userId) ?? 'Someone' })),
+  );
+  if (clashes.length === 0) {
+    return busy.data.some((p) => p.connected) ? (
+      <p className="text-sm text-success">No clashes with the panel&apos;s connected calendars.</p>
+    ) : null;
+  }
+  return (
+    <Alert tone="warning" title="Calendar clash">
+      <ul className="list-disc pl-5">
+        {clashes.map((c) => (
+          <li key={`${c.slot}-${c.name}`}>
+            {c.name} is busy at slot {c.slot}.
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 }

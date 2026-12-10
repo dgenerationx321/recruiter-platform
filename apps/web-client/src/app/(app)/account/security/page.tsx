@@ -1,4 +1,9 @@
-import { AccountSecurity, CalendarFeedCard, PageHeading } from '@recruit/auth-ui';
+import {
+  AccountSecurity,
+  CalendarConnectionsCard,
+  CalendarFeedCard,
+  PageHeading,
+} from '@recruit/auth-ui';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Account security' };
@@ -11,6 +16,7 @@ export default function AccountSecurityPage() {
         description="Review the devices signed in to your account. Two-step verification is always on for client accounts."
       />
       <AccountSecurity signInHref="/login" />
+      <CalendarConnectionsCard />
       <CalendarFeedCard />
     </div>
   );

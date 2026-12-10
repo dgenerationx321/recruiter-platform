@@ -19,6 +19,7 @@ import { LeadsModule } from './modules/leads';
 import { ExportsModule } from './modules/exports';
 import { IntegrationsModule } from './modules/integrations';
 import { CmsModule } from './modules/cms';
+import { CalendarSyncModule } from './modules/calendar-sync';
 import { ReportsModule } from './modules/reports';
 import { CommunicationsModule } from './modules/communications';
 import { NotificationsModule } from './modules/notifications';
@@ -62,6 +63,7 @@ export class AppModule {
         ExportsModule,
         IntegrationsModule,
         CmsModule,
+        CalendarSyncModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
