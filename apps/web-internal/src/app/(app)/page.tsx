@@ -1,5 +1,6 @@
 'use client';
 
+import { InternalDashboardView } from '@recruit/applications-ui';
 import { useCan } from '@recruit/auth-client/react';
 import { Welcome } from '@recruit/auth-ui';
 import {
@@ -21,7 +22,7 @@ export default function HomePage() {
   const canApprove = useCan('jobs.job.approve');
   return (
     <Welcome
-      comingNext="Pipeline kanban, AI screening and the QC queue will appear here as those modules ship."
+      {...(canSeeJobs ? { children: <InternalDashboardView /> } : {})}
       links={[
         {
           href: '/jobs',

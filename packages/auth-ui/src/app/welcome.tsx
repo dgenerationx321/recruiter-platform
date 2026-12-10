@@ -27,8 +27,19 @@ export interface WelcomeLink {
   visible?: boolean;
 }
 
-/** First screen after sign-in until the portal's real home (dashboards) arrives. */
-export function Welcome({ links, comingNext }: { links: WelcomeLink[]; comingNext: string }) {
+/**
+ * The portal's home: a greeting, the person's dashboard (`children`) and quick links. The
+ * "coming next" note shows only while a portal has no dashboard yet.
+ */
+export function Welcome({
+  links,
+  comingNext,
+  children,
+}: {
+  links: WelcomeLink[];
+  comingNext?: string;
+  children?: ReactNode;
+}) {
   const me = useMe();
   const name = me.data?.user.fullName?.split(' ')[0];
 
@@ -52,6 +63,8 @@ export function Welcome({ links, comingNext }: { links: WelcomeLink[]; comingNex
           <span>Signed in securely with two-step verification.</span>
         </div>
       </div>
+
+      {children}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {links
@@ -77,10 +90,12 @@ export function Welcome({ links, comingNext }: { links: WelcomeLink[]; comingNex
           ))}
       </div>
 
-      <div className="rounded-xl border border-dashed bg-subtle px-5 py-6 sm:px-6">
-        <p className="text-sm font-semibold">Coming next</p>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{comingNext}</p>
-      </div>
+      {comingNext ? (
+        <div className="rounded-xl border border-dashed bg-subtle px-5 py-6 sm:px-6">
+          <p className="text-sm font-semibold">Coming next</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{comingNext}</p>
+        </div>
+      ) : null}
     </div>
   );
 }
