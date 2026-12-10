@@ -48,7 +48,15 @@
   - The bar charts moved into `@recruit/ui` so admin screens can use them without a package
     cycle.
 
+- **Overdue reminders (Phase 20b).**
+  - The worker's reminder sweep checks issued and part-paid invoices once they are 1, 7 and
+    30 days past due:
+    - the client's admins get an email and an in-app notice linking to the invoice;
+    - finance gets an in-app notice.
+  - `invoices.reminder_stage` is moved forward conditionally before sending, so each stage
+    goes out once however many workers sweep. An invoice found late at day 10 sends one
+    reminder for stage 2, not two.
+
 ## Not yet
 
-- E-invoicing (IRN) once turnover crosses the threshold; Razorpay payment links; reminders
-  for overdue invoices; credit notes raised automatically on replacement exits.
+- E-invoicing (IRN) once turnover crosses the threshold; Razorpay payment links; credit notes raised automatically on replacement exits.

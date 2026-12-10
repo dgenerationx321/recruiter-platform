@@ -716,6 +716,47 @@ export function commentPosted(
   ];
 }
 
+/** FR-ADM-09: an issued invoice is overdue; the client's admins and our finance team hear. */
+export function invoiceOverdue(
+  inv: {
+    id: string;
+    invoiceNo: string | null;
+    clientName: string;
+    daysLate: number;
+    balance: string;
+  },
+  client: Recipient[],
+  finance: Recipient[],
+): PlannedMessage[] {
+  const no = inv.invoiceNo ?? 'An invoice';
+  const late = `${inv.daysLate} day${inv.daysLate === 1 ? '' : 's'} overdue`;
+  return [
+    ...client.map((to) => ({
+      to,
+      kind: 'invoice.overdue',
+      title: `Invoice ${no} is ${late}`,
+      body: `${inv.balance} is still due.`,
+      link: `/invoices/${inv.id}`,
+      email: {
+        heading: `Invoice ${no} is ${late}`,
+        lines: [
+          `${inv.balance} is still due on invoice ${no}.`,
+          'If you have already paid, please share the payment reference so we can match it.',
+        ],
+        cta: 'View the invoice',
+      },
+    })),
+    ...finance.map((to) => ({
+      to,
+      kind: 'invoice.overdue',
+      title: `${no} for ${inv.clientName} is ${late}`,
+      body: `${inv.balance} outstanding.`,
+      link: `/admin/invoices/${inv.id}`,
+      email: null,
+    })),
+  ];
+}
+
 /** v2 pre-screen: the candidate gets the chat link (`path` holds the secret token). */
 export function preScreenSent(c: ApplicationContext, path: string): PlannedMessage[] {
   const role = c.publicCompany ? `${c.jobTitle} at ${c.publicCompany}` : c.jobTitle;

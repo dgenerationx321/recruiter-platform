@@ -1656,6 +1656,8 @@ model Invoice {
   totalPaise    BigInt    @map("total_paise") @db.UnsignedBigInt
   paidPaise     BigInt    @default(0) @map("paid_paise") @db.UnsignedBigInt
   creditedPaise BigInt    @default(0) @map("credited_paise") @db.UnsignedBigInt
+  /// Overdue reminders sent so far (0–3, at 1, 7 and 30 days late).
+  reminderStage Int       @default(0) @map("reminder_stage") @db.UnsignedTinyInt
   /// Buyer and supplier as printed when issued (names, GSTINs, addresses).
   snapshot      Json?
   /// Placement context: { candidateName, jobTitle, joinedOn }

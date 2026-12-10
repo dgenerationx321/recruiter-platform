@@ -261,3 +261,14 @@ export function formatPaise(paise: number): string {
     maximumFractionDigits: 2,
   })}`;
 }
+
+/** Days past due when the client and finance are reminded (FR-ADM-09 payment tracking). */
+export const OVERDUE_REMINDER_DAYS = [1, 7, 30] as const;
+
+/** How many reminders an invoice this late should have had (0 to 3). */
+export function overdueStage(dueDate: string, today: string): number {
+  const late = Math.round(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / 86_400_000,
+  );
+  return OVERDUE_REMINDER_DAYS.filter((d) => late >= d).length;
+}
