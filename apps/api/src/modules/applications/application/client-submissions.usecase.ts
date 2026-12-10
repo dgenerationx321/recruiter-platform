@@ -258,6 +258,7 @@ export class ClientSubmissionsUseCase {
     return {
       id: row.id,
       jobId: row.jobId,
+      applicationId: row.applicationId,
       candidate: {
         fullName: card?.fullName ?? null,
         headline: card?.headline ?? null,

@@ -17,6 +17,7 @@ import {
   ListCommentsQuerySchema,
   type ListTasksQuery,
   ListTasksQuerySchema,
+  type PersonRef,
   type PostCommentRequest,
   PostCommentRequestSchema,
   type TaskItem,
@@ -39,6 +40,11 @@ export class TasksController {
   @Get()
   list(@Query(new ZodPipe(ListTasksQuerySchema)) query: ListTasksQuery): Promise<TaskItem[]> {
     return this.tasks.list(query);
+  }
+
+  @Get('assignees')
+  assignees(): Promise<PersonRef[]> {
+    return this.tasks.assignees();
   }
 
   @Post()

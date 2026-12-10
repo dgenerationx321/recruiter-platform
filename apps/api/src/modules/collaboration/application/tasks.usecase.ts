@@ -83,6 +83,15 @@ export class TasksUseCase {
     return this.one(orgId, id);
   }
 
+  /** Colleagues a task can be given to. */
+  async assignees(): Promise<PersonRef[]> {
+    this.internal();
+    const members = await this.people.orgMembers(await this.clients.platformOrgId());
+    return members
+      .filter((m) => m.userType === 'internal')
+      .map((m) => ({ id: m.id, fullName: m.fullName, email: m.email }));
+  }
+
   async list(query: ListTasksQuery): Promise<TaskItem[]> {
     const actor = this.internal();
     const orgId = await this.clients.platformOrgId();

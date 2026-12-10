@@ -30,6 +30,8 @@ import { useState } from 'react';
 import { applicationKey, PIPELINE_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 import { ScreeningSection } from './screening-section';
+import { CommentsThread } from '../collaboration/comments-thread';
+import { TasksSection } from '../collaboration/tasks-section';
 import { ConversationSection } from '../communications/conversation-section';
 import { MessagesSection } from '../communications/messages-section';
 import { InterviewsSection } from './interviews-section';
@@ -137,6 +139,17 @@ function Detail({
       <InterviewsSection detail={d} />
 
       <OfferPanel detail={d} />
+
+      <TasksSection
+        subject={{ type: 'application', id: d.id }}
+        label={`${d.candidate.fullName ?? 'the candidate'} · ${d.job.title}`}
+      />
+
+      <CommentsThread
+        side="team"
+        subject={{ type: 'application', id: d.id }}
+        title="Notes and comments"
+      />
 
       <ConversationSection applicationId={d.id} />
 

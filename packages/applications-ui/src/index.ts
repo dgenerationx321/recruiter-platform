@@ -8,3 +8,5 @@ export { ClientInterviewList, ClientInterviewView } from './client/client-interv
 export { FollowUpsList } from './offers/follow-ups';
 export { TemplatesManager } from './communications/templates-manager';
 export { MyMessages } from './communications/my-messages';
+export { CommentsThread } from './collaboration/comments-thread';
+export { MyTasks } from './collaboration/my-tasks';

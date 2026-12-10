@@ -132,6 +132,8 @@ export type ClientDecisionInput = z.input<typeof ClientDecisionRequestSchema>;
 export interface ClientSubmissionItem {
   id: string;
   jobId: string;
+  /** For the shared comment thread on this candidate (FR-CLI-11). */
+  applicationId: string;
   candidate: {
     fullName: string | null;
     headline: string | null;
