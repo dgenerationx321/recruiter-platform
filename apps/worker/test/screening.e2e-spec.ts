@@ -210,4 +210,42 @@ describe('Screening rubrics (e2e)', () => {
       (await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })).aiScore,
     ).toBe(90);
   });
+
+  it('writes a requested JD draft (the template without an AI provider)', async () => {
+    const draftId = newId();
+    await prisma.jdDraft.create({
+      data: {
+        id: draftId,
+        orgId,
+        requestedBy: newId(),
+        requesterOrgId: orgId,
+        input: {
+          title: 'Backend Engineer',
+          skills: ['Java', 'Kafka'],
+          minExpYears: 4,
+          maxExpYears: 8,
+        },
+      },
+    });
+    const event = await prisma.outboxEvent.create({
+      data: {
+        eventType: 'jd.requested',
+        aggregateType: 'jd_draft',
+        aggregateId: draftId,
+        payload: { v: 1, draftId },
+      },
+    });
+    const outcome = await waitFor(async () => {
+      const job = await screening.getJob(`outbox-${event.id.toString()}`);
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
+    });
+    expect(outcome).toBe('ready');
+    const draft = await prisma.jdDraft.findUniqueOrThrow({ where: { id: draftId } });
+    expect(draft).toMatchObject({ status: 'ready', mode: 'rules' });
+    expect((draft.output as { mustHave: string[] }).mustHave[0]).toBe(
+      '4–8 years of relevant experience',
+    );
+  });
 });

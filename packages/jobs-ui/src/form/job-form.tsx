@@ -6,6 +6,7 @@ import { describeError } from '@recruit/auth-ui';
 import {
   EMPLOYMENT_TYPE_LABEL,
   EMPLOYMENT_TYPES,
+  JOB_LIMITS,
   JOB_PRIORITIES,
   JOB_PRIORITY_LABEL,
   WORK_MODE_LABEL,
@@ -26,8 +27,20 @@ import {
   FieldLabel,
   Input,
   Select,
+  toast,
 } from '@recruit/ui';
-import { Building2, Check, Circle, Eye, EyeOff, Globe2, Lock, MapPin, X } from 'lucide-react';
+import {
+  Building2,
+  Check,
+  Circle,
+  Eye,
+  EyeOff,
+  Globe2,
+  Lock,
+  MapPin,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { RichTextEditor } from '../components/rich-text-editor';
@@ -42,6 +55,7 @@ import {
   validate,
 } from './job-form-model';
 import { QuestionsField } from './questions-field';
+import { JdDraftDialog } from './jd-draft-dialog';
 import { SkillsField } from './skills-field';
 
 export type JobFormIntent = 'draft' | 'submit' | 'publish' | 'save';
@@ -76,6 +90,7 @@ export function JobForm({
   const [errors, setErrors] = useState<Map<string, string>>(new Map());
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState<JobFormIntent | null>(null);
+  const [drafting, setDrafting] = useState(false);
   const values = useWatch({ control: form.control }) as JobFormValues;
   const locations = useFieldArray({ control: form.control, name: 'locations', keyName: 'key' });
 
@@ -263,6 +278,55 @@ export function JobForm({
           title="Job description"
           description="Responsibilities, team, and what a great first year looks like."
         >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => setDrafting(true)}
+          >
+            <Sparkles aria-hidden /> Draft with AI
+          </Button>
+          <JdDraftDialog
+            open={drafting}
+            onOpenChange={setDrafting}
+            mode={mode}
+            initial={{
+              title: values.title,
+              minExpYears: values.minExpYears,
+              maxExpYears: values.maxExpYears,
+              workMode: values.workMode,
+            }}
+            onUse={async (draft) => {
+              form.setValue('description', draft.html, { shouldDirty: true });
+              // Suggested skills that exist in master data join the list.
+              const have = new Set(form.getValues('skills').map((s) => s.name.toLowerCase()));
+              const added: JobFormValues['skills'] = [];
+              for (const s of draft.skills) {
+                if (have.has(s.name.toLowerCase())) continue;
+                const options = await api.masters
+                  .lookup('skills', { q: s.name, limit: 5 })
+                  .catch(() => []);
+                const hit = options.find((o) => o.name.toLowerCase() === s.name.toLowerCase());
+                if (hit) {
+                  added.push({ id: hit.id, name: hit.name, isMustHave: s.mustHave, weight: 3 });
+                  have.add(hit.name.toLowerCase());
+                }
+              }
+              if (added.length > 0) {
+                form.setValue(
+                  'skills',
+                  [...form.getValues('skills'), ...added].slice(0, JOB_LIMITS.skills),
+                  { shouldDirty: true },
+                );
+              }
+              toast.success(
+                added.length > 0
+                  ? `Draft added with ${added.length} suggested skill${added.length === 1 ? '' : 's'}`
+                  : 'Draft added. Review and edit it before saving.',
+              );
+            }}
+          />
           <Field>
             <span id="job-description-label" className="sr-only">
               Job description
