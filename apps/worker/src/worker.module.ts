@@ -16,6 +16,7 @@ import { ResumesModule } from './modules/resumes';
 import { ScreeningModule } from './modules/screening';
 import { SearchModule } from './modules/search';
 import { WebhooksModule } from './modules/webhooks';
+import { CalendarSyncModule } from './modules/calendar-sync';
 import { QueueModule } from './queues/queue.module';
 
 @Module({})
@@ -34,6 +35,7 @@ export class WorkerModule {
         NotificationsModule,
         SearchModule,
         WebhooksModule,
+        CalendarSyncModule,
         ResumesModule,
         ImportsModule,
         ScreeningModule,

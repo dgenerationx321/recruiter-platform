@@ -37,6 +37,7 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
     @InjectQueue(QUEUES.importsExports) importsExports: Queue,
     @InjectQueue(QUEUES.screening) screening: Queue,
     @InjectQueue(QUEUES.webhooks) webhooks: Queue,
+    @InjectQueue(QUEUES.calendarSync) calendarSync: Queue,
   ) {
     this.queues = {
       notifications,
@@ -45,6 +46,7 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
       'imports-exports': importsExports,
       screening,
       webhooks,
+      'calendar-sync': calendarSync,
     };
   }
 

@@ -27,6 +27,32 @@ export const workerEnvSchema = z
      * default: a webhook URL must not become a way into our own network (SSRF).
      */
     WEBHOOK_ALLOW_PRIVATE_URLS: booleanFlagSchema.default(false),
+
+    /** FR-PLT-08: the same calendar app credentials as the API, to refresh tokens. */
+    GOOGLE_CALENDAR_CLIENT_ID: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    GOOGLE_CALENDAR_CLIENT_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    MICROSOFT_CALENDAR_CLIENT_ID: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    MICROSOFT_CALENDAR_CLIENT_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    GOOGLE_CALENDAR_API_URL: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    GOOGLE_OAUTH_TOKEN_URL: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
     /** How often due tasks and upcoming interviews are checked for reminders. */
     REMINDER_POLL_MS: z.coerce.number().int().min(100).max(600_000).default(60_000),
 

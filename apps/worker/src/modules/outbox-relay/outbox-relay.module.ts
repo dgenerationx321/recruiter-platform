@@ -13,6 +13,7 @@ import { OutboxRepository } from './infra/outbox.repository';
       { name: QUEUES.importsExports },
       { name: QUEUES.screening },
       { name: QUEUES.webhooks },
+      { name: QUEUES.calendarSync },
     ),
   ],
   providers: [OutboxRepository, OutboxRelayService],

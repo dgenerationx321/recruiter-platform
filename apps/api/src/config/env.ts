@@ -52,6 +52,41 @@ export const apiEnvSchema = z
     COOKIE_SECURE: booleanFlagSchema.default(true),
     AUTH_MFA_REQUIRED: booleanFlagSchema.default(true),
     AUTH_TOTP_ISSUER: z.string().min(1).default('TalentBridge'),
+
+    /**
+     * FR-PLT-08: two-way calendar sync. A provider is offered only when its client id and
+     * secret are set; CALENDAR_OAUTH_REDIRECT_BASE is this API's public URL, for the callback.
+     */
+    GOOGLE_CALENDAR_CLIENT_ID: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    GOOGLE_CALENDAR_CLIENT_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    MICROSOFT_CALENDAR_CLIENT_ID: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    MICROSOFT_CALENDAR_CLIENT_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    CALENDAR_OAUTH_REDIRECT_BASE: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined))
+      .pipe(urlWithProtocol('http', 'https').optional()),
+    /** Provider URLs, overridable for tests or a proxy; the real ones by default. */
+    GOOGLE_CALENDAR_API_URL: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    GOOGLE_OAUTH_TOKEN_URL: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
   })
   .transform((env) => ({
     ...env,
