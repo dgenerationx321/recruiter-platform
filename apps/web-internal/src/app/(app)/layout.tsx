@@ -16,6 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     useCan('communications.template.manage'),
     useCan('iam.role.read', 'all'),
     useCan('billing.invoice.read', 'all'),
+    useCan('cms.content.manage', 'all'),
   ].some(Boolean);
   const canSeeLeads = useCan('leads.lead.read');
   const canSeeJobs = useCan('jobs.job.read');

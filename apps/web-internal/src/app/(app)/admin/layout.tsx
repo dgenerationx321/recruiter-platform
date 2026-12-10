@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   ToggleRight,
   Database,
+  Globe,
   KeyRound,
   MessageSquareText,
   Plug,
@@ -28,6 +29,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const canManageTemplates = useCan('communications.template.manage');
   const canReadRoles = useCan('iam.role.read', 'all');
   const canReadInvoices = useCan('billing.invoice.read', 'all');
+  const canManageCms = useCan('cms.content.manage', 'all');
   return (
     <AdminShell
       nav={[
@@ -45,6 +47,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           label: 'Master data',
           icon: <Database />,
           visible: canManageMasters,
+        },
+        {
+          href: '/admin/site',
+          label: 'Job board content',
+          icon: <Globe />,
+          visible: canManageCms,
         },
         {
           href: '/admin/templates',

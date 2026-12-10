@@ -18,6 +18,7 @@ import { CollaborationModule } from './modules/collaboration';
 import { LeadsModule } from './modules/leads';
 import { ExportsModule } from './modules/exports';
 import { IntegrationsModule } from './modules/integrations';
+import { CmsModule } from './modules/cms';
 import { ReportsModule } from './modules/reports';
 import { CommunicationsModule } from './modules/communications';
 import { NotificationsModule } from './modules/notifications';
@@ -60,6 +61,7 @@ export class AppModule {
         LeadsModule,
         ExportsModule,
         IntegrationsModule,
+        CmsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

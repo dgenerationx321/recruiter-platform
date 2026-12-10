@@ -15,3 +15,5 @@ export {
   paiseToLakhs,
 } from './lib/format';
 export { type JobsTab, JobsTabs } from './list/jobs-tabs';
+export { SiteHomeEditor } from './cms/site-home-editor';
+export { SitePageEditor, SitePagesList } from './cms/site-pages';
