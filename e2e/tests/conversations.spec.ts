@@ -63,7 +63,9 @@ test.describe('Conversations', () => {
     // ── Candidate: from the application card to the conversation ──
     await candidate.goto(`${URLS.candidate}/account/applications`);
     await candidate.getByRole('link', { name: 'Message recruiter' }).click();
-    await candidate.getByLabel('Message').fill('Is the role open to people in Pune?');
+    await candidate
+      .getByLabel('Message', { exact: true })
+      .fill('Is the role open to people in Pune?');
     await candidate.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(candidate.getByText('Is the role open to people in Pune?')).toBeVisible();
 
@@ -72,7 +74,7 @@ test.describe('Conversations', () => {
     await signInThroughUi(team, URLS.internal, recruiter);
     await team.goto(`${URLS.internal}/jobs/${job.id}/pipeline?open=${appId}`);
     await expect(team.getByText('Is the role open to people in Pune?')).toBeVisible();
-    await team.getByLabel('Message').fill('Yes, hybrid from Pune works.');
+    await team.getByLabel('Message', { exact: true }).fill('Yes, hybrid from Pune works.');
     await team.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(team.getByText('Yes, hybrid from Pune works.')).toBeVisible();
 
