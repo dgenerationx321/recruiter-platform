@@ -2045,3 +2045,50 @@ model CalendarEventLink {
   @@index([interviewId])
   @@map("calendar_event_links")
 }
+
+/// v2+ asynchronous voice interview: the candidate records answers at a secret link.
+model VoiceInterview {
+  id             String    @id @db.Char(26)
+  orgId          String    @map("org_id") @db.Char(26)
+  applicationId  String    @map("application_id") @db.Char(26)
+  tokenHash      String    @unique @map("token_hash") @db.Char(64)
+  /// The token, encrypted, so the worker can send the link.
+  tokenEnc       String    @map("token_enc") @db.VarChar(255)
+  /// sent | in_progress | completed | expired | cancelled
+  status         String    @default("sent") @db.VarChar(20)
+  /// JSON array of question prompts, fixed when sent.
+  questions      Json
+  expiresAt      DateTime  @map("expires_at") @db.DateTime(3)
+  startedAt      DateTime? @map("started_at") @db.DateTime(3)
+  completedAt    DateTime? @map("completed_at") @db.DateTime(3)
+  /// VoiceAssessment, checked by Zod before it is stored.
+  assessment     Json?
+  /// ai | rules
+  assessmentMode String?   @map("assessment_mode") @db.VarChar(10)
+  createdBy      String    @map("created_by") @db.Char(26)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  answers VoiceAnswer[]
+
+  @@index([applicationId, createdAt])
+  @@map("voice_interviews")
+}
+
+model VoiceAnswer {
+  id               String    @id @db.Char(26)
+  voiceInterviewId String    @map("voice_interview_id") @db.Char(26)
+  questionNo       Int       @map("question_no") @db.UnsignedTinyInt
+  fileId           String    @unique @map("file_id") @db.Char(26)
+  durationSec      Int       @map("duration_sec") @db.UnsignedSmallInt
+  transcript       String?   @db.Text
+  /// pending | done | unavailable | failed
+  transcriptStatus String    @default("pending") @map("transcript_status") @db.VarChar(20)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  interview VoiceInterview @relation(fields: [voiceInterviewId], references: [id], onDelete: Cascade)
+
+  @@unique([voiceInterviewId, questionNo])
+  @@map("voice_answers")
+}

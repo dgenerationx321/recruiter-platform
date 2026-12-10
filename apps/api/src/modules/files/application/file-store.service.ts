@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
+  detectAudioType,
   CANDIDATE_LIMITS,
   DOWNLOADABLE_SCAN_STATUSES,
   type FileDownload,
@@ -84,6 +85,33 @@ export class FileStore {
       key,
       bucket: this.storage.bucket,
       originalName: safeFileName(file.originalname, type.ext),
+      mime: type.mime,
+      size: file.size,
+      checksum,
+    };
+  }
+
+  /** A recorded answer (WebM, Ogg, MP4/M4A, WAV, MP3), read from its bytes. */
+  async uploadAudio(
+    file: IncomingFile | undefined,
+    orgId: string,
+    folder: string,
+    maxBytes: number,
+  ): Promise<UploadedFile> {
+    if (!file || file.size === 0) throw FileErrors.missing();
+    if (file.size > maxBytes) throw FileErrors.tooLarge(maxBytes);
+    const type = detectAudioType(file.buffer);
+    if (!type) throw FileErrors.unsupportedType('Record in the browser, or upload an audio file');
+    const id = newId();
+    const checksum = createHash('sha256').update(file.buffer).digest('hex');
+    const key = `${folder}/${id}.${type.ext}`;
+    await this.storage.put(key, file.buffer, type.mime, checksum);
+    return {
+      id,
+      orgId,
+      key,
+      bucket: this.storage.bucket,
+      originalName: `answer.${type.ext}`,
       mime: type.mime,
       size: file.size,
       checksum,

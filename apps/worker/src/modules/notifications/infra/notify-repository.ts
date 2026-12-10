@@ -330,6 +330,28 @@ export class NotifyRepository {
   }
 
   /** A pre-screen with what its messages need. */
+  async voiceInterview(id: string): Promise<{
+    applicationId: string;
+    tokenEnc: string;
+    status: string;
+    createdBy: string;
+    ownerRecruiterId: string | null;
+  } | null> {
+    const row = await this.prisma.client.voiceInterview.findUnique({ where: { id } });
+    if (!row) return null;
+    const app = await this.prisma.client.application.findUnique({
+      where: { id: row.applicationId },
+      select: { ownerRecruiterId: true },
+    });
+    return {
+      applicationId: row.applicationId,
+      tokenEnc: row.tokenEnc,
+      status: row.status,
+      createdBy: row.createdBy,
+      ownerRecruiterId: app?.ownerRecruiterId ?? null,
+    };
+  }
+
   async preScreen(id: string): Promise<{
     applicationId: string;
     tokenEnc: string;

@@ -28,6 +28,19 @@ export const workerEnvSchema = z
      */
     WEBHOOK_ALLOW_PRIVATE_URLS: booleanFlagSchema.default(false),
 
+    /**
+     * Speech-to-text for voice interviews. "none" keeps the recordings for people to listen to;
+     * "deepgram" transcribes them (needs DEEPGRAM_API_KEY).
+     */
+    STT_PROVIDER: z.enum(['none', 'deepgram']).default('none'),
+    DEEPGRAM_API_KEY: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    DEEPGRAM_API_URL: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
     /** FR-PLT-08: the same calendar app credentials as the API, to refresh tokens. */
     GOOGLE_CALENDAR_CLIENT_ID: z
       .string()
@@ -125,6 +138,13 @@ export const workerEnvSchema = z
         code: 'custom',
         path: ['FILE_SCAN_MODE'],
         message: 'must be clamav in production',
+      });
+    }
+    if (env.STT_PROVIDER === 'deepgram' && !env.DEEPGRAM_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DEEPGRAM_API_KEY'],
+        message: 'is required when STT_PROVIDER=deepgram',
       });
     }
     if (env.AI_PROVIDER === 'anthropic' && !env.ANTHROPIC_API_KEY) {
