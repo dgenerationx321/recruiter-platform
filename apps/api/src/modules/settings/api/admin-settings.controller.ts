@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import {
   type AiSettings,
   AiSettingsSchema,
@@ -7,6 +7,9 @@ import {
   CandidateLoginSettingsSchema,
   type FeatureFlags,
   FeatureFlagsSchema,
+  type StageNames,
+  StageNamesSchema,
+  UlidSchema,
 } from '@recruit/contracts';
 import { Public, ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
@@ -59,6 +62,27 @@ export class AdminSettingsController {
   @RequirePermission('settings.setting.manage', { minScope: 'all' })
   updateFeatures(@Body(new ZodPipe(FeatureFlagsSchema)) body: FeatureFlags): Promise<FeatureFlags> {
     return this.settings.updateFeatures(body);
+  }
+}
+
+/** FR-ADM-06: a client's own names for pipeline stages. */
+@Controller('admin/orgs/:id/stage-names')
+export class StageNamesController {
+  constructor(private readonly settings: SettingsService) {}
+
+  @Get()
+  @RequirePermission('organizations.org.read')
+  get(@Param('id', new ZodPipe(UlidSchema)) id: string): Promise<StageNames> {
+    return this.settings.getStageNames(id);
+  }
+
+  @Put()
+  @RequirePermission('organizations.org.manage')
+  update(
+    @Param('id', new ZodPipe(UlidSchema)) id: string,
+    @Body(new ZodPipe(StageNamesSchema)) body: StageNames,
+  ): Promise<StageNames> {
+    return this.settings.updateStageNames(id, body);
   }
 }
 

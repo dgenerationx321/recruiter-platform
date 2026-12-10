@@ -39,6 +39,13 @@
 - **Writes and caching.** All settings are written through the existing `SettingsService`
   (validated, audited and cached in Redis for 60 seconds, the cache dropped on write).
 
+- **Client stage names** (FR-ADM-06, Phase 15e). A client's own names for pipeline stages are
+  stored per client in the settings table (`client:<id>` / `pipeline.stage_names`). Admins edit
+  them on the client's page. The pipeline header uses them; keys and categories never change,
+  so the stage machine and reports work the same for every client. Per-client stage _sets_ (adding
+  or skipping stages) are not offered: the fixed workflow stages carry the consent, QC and
+  submission rules.
+
 ## Not yet
 
 - Per-org or per-client feature switches and AI settings.
