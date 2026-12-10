@@ -359,4 +359,66 @@ describe('Activity notifications (e2e)', () => {
     ]);
     expect(await subjectTo(`seeker.${run}@example.com`)).toBe('New jobs for "Backend"');
   });
+
+  it('reminds the client and finance about an overdue invoice once per stage', async () => {
+    const orgId = (await prisma.organization.findFirstOrThrow({ where: { type: 'platform' } })).id;
+    const financeId = newId();
+    await prisma.user.create({
+      data: {
+        id: financeId,
+        userType: 'internal',
+        orgId,
+        email: `fin.${run}@example.com`,
+        fullName: 'Farah',
+        status: 'active',
+        roles: {
+          create: {
+            roleId: (await prisma.role.findFirstOrThrow({ where: { orgId: null, key: 'finance' } }))
+              .id,
+          },
+        },
+      },
+    });
+    const invoiceId = newId();
+    const day = (offset: number) => {
+      const d = new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000);
+      return new Date(`${d.toISOString().slice(0, 10)}T00:00:00.000Z`);
+    };
+    await prisma.invoice.create({
+      data: {
+        id: invoiceId,
+        orgId,
+        clientOrgId: ids.client,
+        invoiceNo: `INV/T/${run.slice(-4)}`,
+        kind: 'placement',
+        status: 'partially_paid',
+        issueDate: day(-40),
+        dueDate: day(-8),
+        subtotalPaise: 1_00_000_00n,
+        cgstPaise: 0n,
+        sgstPaise: 0n,
+        igstPaise: 18_000_00n,
+        totalPaise: 1_18_000_00n,
+        paidPaise: 18_000_00n,
+        createdBy: financeId,
+      },
+    });
+    const reminders = app.get(RemindersService);
+    expect(await reminders.sweep()).toBe(1);
+    expect(await reminders.sweep()).toBe(0);
+    expect(
+      (await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceId } })).reminderStage,
+    ).toBe(2);
+    const [toFinance] = await prisma.notification.findMany({
+      where: { userId: financeId, kind: 'invoice.overdue' },
+    });
+    expect(toFinance).toMatchObject({
+      title: `INV/T/${run.slice(-4)} for Acme Bank is 8 days overdue`,
+      body: '₹1,00,000.00 outstanding.',
+      link: `/admin/invoices/${invoiceId}`,
+    });
+    expect(await subjectTo(`hm.${run}@acme.example.com`)).toBe(
+      `Invoice INV/T/${run.slice(-4)} is 8 days overdue`,
+    );
+  });
 });

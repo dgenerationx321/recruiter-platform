@@ -1,13 +1,21 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import {
   alertLabel,
+  formatPaise,
   INTERVIEW_REMINDER_HOURS,
+  istToday,
+  overdueStage,
   JOB_SEEKER_LIMITS,
   type JobAlertCriteria,
 } from '@recruit/contracts';
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
-import { interviewReminder, jobAlertDigest, taskMessage } from '../domain/notification-plan';
+import {
+  interviewReminder,
+  invoiceOverdue,
+  jobAlertDigest,
+  taskMessage,
+} from '../domain/notification-plan';
 import { PlatformSettings } from '../../../infra/infra.module';
 import { NotifyRepository } from '../infra/notify-repository';
 import { NotifyUseCase } from './notify.usecase';
@@ -80,6 +88,46 @@ export class RemindersService implements OnApplicationBootstrap, OnApplicationSh
       sent++;
     }
     sent += await this.sweepAlerts(now);
+    sent += await this.sweepOverdueInvoices(now);
+    return sent;
+  }
+
+  /** FR-ADM-09: reminders at 1, 7 and 30 days late, one per stage even if several passed. */
+  private async sweepOverdueInvoices(now: Date): Promise<number> {
+    let sent = 0;
+    const today = istToday(now);
+    for (const inv of await this.repository.overdueInvoices(
+      new Date(`${today}T00:00:00.000Z`),
+      BATCH,
+    )) {
+      if (!inv.dueDate) continue;
+      const due = inv.dueDate.toISOString().slice(0, 10);
+      const stage = overdueStage(due, today);
+      if (stage <= inv.reminderStage) continue;
+      if (!(await this.repository.claimInvoiceReminder(inv.id, inv.reminderStage, stage))) continue;
+      const [client, finance] = await Promise.all([
+        this.repository.clientAdmins(inv.clientOrgId),
+        this.repository.staffWithRoles(['finance']),
+      ]);
+      const daysLate = Math.round(
+        (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${due}T00:00:00Z`)) / 86_400_000,
+      );
+      await this.notify.send(
+        invoiceOverdue(
+          {
+            id: inv.id,
+            invoiceNo: inv.invoiceNo,
+            clientName: inv.clientName,
+            daysLate,
+            balance: formatPaise(inv.balancePaise),
+          },
+          client,
+          finance,
+        ),
+        `invoice.overdue:${inv.id}:${stage}`,
+      );
+      sent++;
+    }
     return sent;
   }
 

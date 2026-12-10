@@ -128,6 +128,91 @@ export class NotifyRepository {
     });
   }
 
+  /** Issued invoices past due that have fewer reminders than their lateness calls for. */
+  async overdueInvoices(
+    today: Date,
+    limit: number,
+  ): Promise<
+    Array<{
+      id: string;
+      invoiceNo: string | null;
+      clientOrgId: string;
+      clientName: string;
+      dueDate: Date | null;
+      balancePaise: number;
+      reminderStage: number;
+    }>
+  > {
+    const rows = await this.prisma.client.invoice.findMany({
+      where: {
+        status: { in: ['issued', 'partially_paid'] },
+        dueDate: { lt: today },
+        reminderStage: { lt: 3 },
+      },
+      orderBy: { dueDate: 'asc' },
+      take: limit,
+    });
+    const clients = await this.prisma.client.organization.findMany({
+      where: { id: { in: [...new Set(rows.map((r) => r.clientOrgId))] } },
+      select: { id: true, name: true },
+    });
+    const names = new Map(clients.map((c) => [c.id, c.name]));
+    return rows.map((r) => ({
+      id: r.id,
+      invoiceNo: r.invoiceNo,
+      clientOrgId: r.clientOrgId,
+      clientName: names.get(r.clientOrgId) ?? 'Client',
+      dueDate: r.dueDate,
+      balancePaise: Math.max(
+        0,
+        Number(r.totalPaise) - Number(r.paidPaise) - Number(r.creditedPaise),
+      ),
+      reminderStage: r.reminderStage,
+    }));
+  }
+
+  /** Moves an invoice to its next reminder stage once, however many workers sweep. */
+  async claimInvoiceReminder(id: string, from: number, to: number): Promise<boolean> {
+    const { count } = await this.prisma.client.invoice.updateMany({
+      where: { id, reminderStage: from },
+      data: { reminderStage: to },
+    });
+    return count === 1;
+  }
+
+  /** Active staff holding any of these roles (e.g. finance). */
+  async staffWithRoles(roleKeys: string[]): Promise<Recipient[]> {
+    const rows = await this.prisma.client.user.findMany({
+      where: {
+        userType: 'internal',
+        status: 'active',
+        roles: { some: { role: { key: { in: roleKeys } } } },
+      },
+      select: USER,
+    });
+    return rows.flatMap((u) => {
+      const r = recipient(u);
+      return r ? [r] : [];
+    });
+  }
+
+  /** The client's admins, who see invoices in their portal (FR-CLI-13). */
+  async clientAdmins(clientOrgId: string): Promise<Recipient[]> {
+    const rows = await this.prisma.client.user.findMany({
+      where: {
+        orgId: clientOrgId,
+        userType: 'client',
+        status: 'active',
+        roles: { some: { role: { key: 'client_admin' } } },
+      },
+      select: USER,
+    });
+    return rows.flatMap((u) => {
+      const r = recipient(u);
+      return r ? [r] : [];
+    });
+  }
+
   /** A pre-screen with what its messages need. */
   async preScreen(id: string): Promise<{
     applicationId: string;

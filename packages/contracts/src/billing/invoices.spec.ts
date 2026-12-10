@@ -5,6 +5,7 @@ import {
   formatPaise,
   gstSplit,
   invoiceTotals,
+  overdueStage,
 } from './invoices';
 
 describe('invoices', () => {
@@ -49,5 +50,14 @@ describe('invoices', () => {
 
   it('formats paise as rupees the Indian way', () => {
     expect(formatPaise(1_23_456_78)).toBe('₹1,23,456.78');
+  });
+});
+
+describe('overdueStage', () => {
+  it('counts the reminder days passed', () => {
+    expect(overdueStage('2026-12-14', '2026-12-14')).toBe(0);
+    expect(overdueStage('2026-12-13', '2026-12-14')).toBe(1);
+    expect(overdueStage('2026-12-07', '2026-12-14')).toBe(2);
+    expect(overdueStage('2026-10-01', '2026-12-14')).toBe(3);
   });
 });
