@@ -2,11 +2,7 @@
 
 import { useApiClient } from '@recruit/auth-client/react';
 import { describeError, relativeTime } from '@recruit/auth-ui';
-import {
-  COMMENT_LIMITS,
-  type PersonRef,
-  type SubjectType,
-} from '@recruit/contracts';
+import { COMMENT_LIMITS, type PersonRef, type SubjectType } from '@recruit/contracts';
 import { Badge, Button, cn, Select, Skeleton, Switch, Textarea, toast } from '@recruit/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AtSign, Lock, Trash2, Users, X } from 'lucide-react';
