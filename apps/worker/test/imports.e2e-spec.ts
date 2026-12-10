@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { INestApplication } from '@nestjs/common';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test } from '@nestjs/testing';
@@ -230,5 +230,117 @@ describe('Bulk import (e2e)', () => {
     expect(job.status).toBe('failed');
     expect(job.error).toMatch(/No header row/);
     expect(rows).toHaveLength(0);
+  });
+
+  it('closes what is open after a candidate erased their account', async () => {
+    const clientOrgId = newId();
+    await prisma.organization.create({
+      data: { id: clientOrgId, type: 'client', name: 'Erasure Co' },
+    });
+    const jobId = newId();
+    await prisma.job.create({
+      data: {
+        id: jobId,
+        orgId,
+        clientOrgId,
+        source: 'internal',
+        title: 'Analyst',
+        description: '<p>Numbers.</p>',
+        minExpMonths: 0,
+        maxExpMonths: 60,
+        workMode: 'remote',
+        employmentType: 'full_time',
+        status: 'live',
+        slug: `analyst-${jobId.slice(-8).toLowerCase()}`,
+      },
+    });
+    const candidateId = newId();
+    await prisma.candidate.create({
+      data: { id: candidateId, orgId, source: 'self', visibility: 'hidden', deletedAt: new Date() },
+    });
+    const appId = newId();
+    await prisma.application.create({
+      data: {
+        id: appId,
+        orgId,
+        jobId,
+        candidateId,
+        clientOrgId,
+        source: 'applied',
+        stage: 'interview',
+      },
+    });
+    await prisma.interview.create({
+      data: {
+        id: newId(),
+        orgId,
+        applicationId: appId,
+        jobId,
+        candidateId,
+        clientOrgId,
+        roundNo: 1,
+        title: 'Chat',
+        mode: 'video',
+        status: 'scheduled',
+        scheduledStart: new Date(Date.now() + 86_400_000),
+        scheduledEnd: new Date(Date.now() + 90_000_000),
+        createdBy: newId(),
+        createdByType: 'client',
+      },
+    });
+    const fileId = newId();
+    const key = `resumes/${fileId}.pdf`;
+    await s3.send(
+      new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: Buffer.from('%PDF-1.4') }),
+    );
+    await prisma.storedFile.create({
+      data: {
+        id: fileId,
+        orgId,
+        bucket: env.S3_BUCKET,
+        key,
+        originalName: 'cv.pdf',
+        mime: 'application/pdf',
+        size: 8,
+        checksum: 'x'.repeat(64),
+        ownerType: 'candidate',
+        ownerId: candidateId,
+      },
+    });
+    await prisma.candidateDocument.create({
+      data: { id: newId(), candidateId, fileId, applyMode: 'fill', deletedAt: new Date() },
+    });
+
+    const event = await prisma.outboxEvent.create({
+      data: {
+        eventType: 'candidate.erased',
+        aggregateType: 'candidate',
+        aggregateId: candidateId,
+        payload: { v: 1, candidateId },
+      },
+    });
+    const outcome = await waitFor(async () => {
+      const job = await queue.getJob(`outbox-${event.id.toString()}`);
+      return job && (await job.isCompleted()) && job.returnvalue != null
+        ? (job.returnvalue as string)
+        : undefined;
+    });
+    expect(outcome).toBe('erased');
+    expect(await prisma.application.findUniqueOrThrow({ where: { id: appId } })).toMatchObject({
+      status: 'withdrawn',
+    });
+    const [history] = await prisma.applicationStageHistory.findMany({
+      where: { applicationId: appId },
+    });
+    expect(history).toMatchObject({ toStatus: 'withdrawn', actorType: 'system' });
+    expect(
+      (await prisma.interview.findFirstOrThrow({ where: { applicationId: appId } })).status,
+    ).toBe('cancelled');
+    expect(
+      (await prisma.storedFile.findUniqueOrThrow({ where: { id: fileId } })).deletedAt,
+    ).not.toBeNull();
+    await expect(
+      s3.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key })),
+    ).rejects.toThrow();
   });
 });

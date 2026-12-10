@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { type OutboxJobData, QUEUES } from '@recruit/contracts';
 import { RequestContext } from '@recruit/server-core';
 import type { Job } from 'bullmq';
+import { EraseCandidateUseCase, type EraseOutcome } from '../application/erase-candidate.usecase';
 import { type ImportOutcome, RunImportUseCase } from '../application/run-import.usecase';
 
 /**
@@ -14,15 +15,26 @@ import { type ImportOutcome, RunImportUseCase } from '../application/run-import.
 export class ImportsProcessor extends WorkerHost {
   private readonly logger = new Logger(ImportsProcessor.name);
 
-  constructor(private readonly runImport: RunImportUseCase) {
+  constructor(
+    private readonly runImport: RunImportUseCase,
+    private readonly eraseCandidate: EraseCandidateUseCase,
+  ) {
     super();
   }
 
-  async process(job: Job<OutboxJobData<'import.requested'>>): Promise<ImportOutcome> {
+  async process(
+    job: Job<OutboxJobData<'import.requested'> | OutboxJobData<'candidate.erased'>>,
+  ): Promise<ImportOutcome | EraseOutcome> {
     const requestId = job.data.requestId ?? `job-${job.id ?? 'unknown'}`;
     return RequestContext.run({ requestId }, async () => {
+      if (job.data.eventType === 'candidate.erased') {
+        const { candidateId } = job.data.payload;
+        const outcome = await this.eraseCandidate.execute(candidateId);
+        this.logger.log({ requestId, candidateId, outcome }, 'Erasure follow-up done');
+        return outcome;
+      }
       if (job.data.eventType !== 'import.requested') {
-        throw new Error(`No handler for ${String(job.data.eventType)}`);
+        throw new Error(`No handler for ${String((job.data as { eventType: string }).eventType)}`);
       }
       const { importId } = job.data.payload;
       try {
