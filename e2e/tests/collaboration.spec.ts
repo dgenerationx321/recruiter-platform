@@ -91,7 +91,7 @@ test.describe('Tasks and comments', () => {
       .or(
         team.locator('section', { has: team.getByRole('heading', { name: 'Notes and comments' }) }),
       );
-    await notes.getByLabel('Comment').fill('Asha can start in 30 days.');
+    await notes.getByLabel('Comment', { exact: true }).fill('Asha can start in 30 days.');
     await notes.getByText('Share with client').click();
     await notes.getByRole('button', { name: 'Post to client' }).click();
     await expect(notes.getByText('Shared with client')).toBeVisible();
@@ -103,7 +103,7 @@ test.describe('Tasks and comments', () => {
     await client.getByRole('button', { name }).click();
     const profile = client.getByRole('dialog');
     await expect(profile.getByText('Asha can start in 30 days.')).toBeVisible();
-    await profile.getByLabel('Comment').fill('Great, please book a call.');
+    await profile.getByLabel('Comment', { exact: true }).fill('Great, please book a call.');
     await profile.getByRole('button', { name: 'Post', exact: true }).click();
     await expect(profile.getByText('Great, please book a call.')).toBeVisible();
   });
