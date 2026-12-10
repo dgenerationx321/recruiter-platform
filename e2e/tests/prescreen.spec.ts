@@ -77,7 +77,7 @@ test.describe('Pre-screen chat', () => {
     await candidate.getByRole('button', { name: 'Yes', exact: true }).click();
     await candidate.getByRole('textbox', { name: 'Your answer' }).fill('three');
     await candidate.getByRole('button', { name: 'Send answer' }).click();
-    await expect(candidate.getByRole('alert')).toContainText('Enter a number');
+    await expect(candidate.getByRole('alert').filter({ hasText: 'Enter a number' })).toBeVisible();
     await candidate.getByRole('textbox', { name: 'Your answer' }).fill('4');
     await candidate.getByRole('button', { name: 'Send answer' }).click();
     await candidate.getByRole('button', { name: 'Skip' }).click();
