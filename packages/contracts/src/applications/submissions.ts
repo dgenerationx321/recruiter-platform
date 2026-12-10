@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PersonRef } from '../organizations/organizations';
+import type { InterviewItem } from './interviews';
 
 // ── Consent to share with a client (FR-CAN-08, DPDP) ──
 
@@ -165,5 +166,7 @@ export interface ClientSubmissionDetail extends ClientSubmissionItem {
   educations: { degree: string; institution: string | null; endYear: number | null }[];
   /** Revealed only once shortlisted; every reveal is logged. */
   contact: { email: string | null; phone: string | null } | null;
-  can: { decide: ClientDecision[] };
+  /** Interview rounds, in order (FR-CLI-09). */
+  interviews: InterviewItem[];
+  can: { decide: ClientDecision[]; scheduleInterview: boolean };
 }

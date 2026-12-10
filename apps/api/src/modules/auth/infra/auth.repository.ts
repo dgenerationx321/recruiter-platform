@@ -62,6 +62,16 @@ export class AuthRepository {
     });
   }
 
+  /** Active people in one organization, by name (e.g. a client's interviewers). */
+  findOrgPeople(orgId: string, limit: number, db: DbClient = this.db) {
+    return db.user.findMany({
+      where: { orgId, status: 'active', deletedAt: null },
+      select: { id: true, fullName: true, email: true, userType: true, orgId: true, status: true },
+      orderBy: [{ fullName: 'asc' }, { email: 'asc' }],
+      take: limit,
+    });
+  }
+
   /** A user's verified login identities. */
   findVerifiedContact(id: string, db: DbClient = this.db) {
     return db.user.findFirst({

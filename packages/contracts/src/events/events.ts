@@ -41,6 +41,19 @@ export const EventSchemas = {
   'consent.responded': z.object({ v: z.literal(1), consentId: z.string(), status: z.string() }),
   'submission.created': z.object({ v: z.literal(1), submissionId: z.string() }),
   'submission.decided': z.object({ v: z.literal(1), submissionId: z.string(), status: z.string() }),
+  /** A round was proposed, scheduled or moved to a new time. */
+  'interview.scheduled': z.object({
+    v: z.literal(1),
+    interviewId: z.string(),
+    kind: z.enum(['proposed', 'scheduled', 'rescheduled', 'slot_picked']),
+  }),
+  'interview.cancelled': z.object({ v: z.literal(1), interviewId: z.string() }),
+  'interview.reschedule_requested': z.object({ v: z.literal(1), interviewId: z.string() }),
+  'interview.feedback_added': z.object({
+    v: z.literal(1),
+    interviewId: z.string(),
+    feedbackId: z.string(),
+  }),
   'application.stage_changed': z.object({
     v: z.literal(1),
     applicationId: z.string(),
@@ -96,6 +109,10 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'submission.created': [QUEUES.notifications],
   'submission.decided': [QUEUES.notifications],
   'application.stage_changed': [QUEUES.notifications],
+  'interview.scheduled': [QUEUES.notifications],
+  'interview.cancelled': [QUEUES.notifications],
+  'interview.reschedule_requested': [QUEUES.notifications],
+  'interview.feedback_added': [QUEUES.notifications],
 };
 
 /** The BullMQ job data for an outbox event. */

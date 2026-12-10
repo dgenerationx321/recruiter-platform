@@ -84,6 +84,7 @@ export class ReadPipelineUseCase {
       job,
       rights,
       rights.submit ? await this.readiness(row, job, actor.userId) : null,
+      actor.userId,
     );
   }
 

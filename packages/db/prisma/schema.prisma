@@ -976,6 +976,7 @@ model Application {
   qcReviews  QcReview[]
   consents   Consent[]
   submission Submission?
+  interviews Interview[]
 
   @@unique([jobId, candidateId])
   @@index([jobId, status, stage])
@@ -1234,4 +1235,82 @@ model Notification {
   @@unique([userId, dedupeKey])
   @@index([userId, readAt, createdAt])
   @@map("notifications")
+}
+
+/// An interview round for one application (FR-CLI-09, FR-REC-16, FR-CAN-13). Times are UTC.
+model Interview {
+  id                    String    @id @db.Char(26)
+  orgId                 String    @map("org_id") @db.Char(26)
+  applicationId         String    @map("application_id") @db.Char(26)
+  jobId                 String    @map("job_id") @db.Char(26)
+  candidateId           String    @map("candidate_id") @db.Char(26)
+  clientOrgId           String    @map("client_org_id") @db.Char(26)
+  roundNo               Int       @map("round_no") @db.UnsignedTinyInt
+  title                 String    @db.VarChar(80)
+  /// video | phone | in_person
+  mode                  String    @db.VarChar(20)
+  /// proposed | scheduled | completed | no_show | cancelled
+  status                String    @default("proposed") @db.VarChar(20)
+  /// [{ start, end }] offered while proposed.
+  proposedSlots         Json?     @map("proposed_slots")
+  scheduledStart        DateTime? @map("scheduled_start") @db.DateTime(3)
+  scheduledEnd          DateTime? @map("scheduled_end") @db.DateTime(3)
+  meetingLink           String?   @map("meeting_link") @db.VarChar(500)
+  location              String?   @db.VarChar(300)
+  notes                 String?   @db.VarChar(1000)
+  rescheduleNote        String?   @map("reschedule_note") @db.VarChar(500)
+  rescheduleRequestedAt DateTime? @map("reschedule_requested_at") @db.DateTime(3)
+  cancelReason          String?   @map("cancel_reason") @db.VarChar(500)
+  outcomeAt             DateTime? @map("outcome_at") @db.DateTime(3)
+  createdBy             String    @map("created_by") @db.Char(26)
+  /// internal | client
+  createdByType         String    @map("created_by_type") @db.VarChar(20)
+  updatedBy             String?   @map("updated_by") @db.Char(26)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  version               Int       @default(1)
+
+  application  Application            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  participants InterviewParticipant[]
+  feedback     InterviewFeedback[]
+
+  @@unique([applicationId, roundNo])
+  @@index([clientOrgId, status, scheduledStart])
+  @@index([orgId, status, scheduledStart])
+  @@map("interviews")
+}
+
+/// A client user on an interview panel; they give the feedback for that round.
+model InterviewParticipant {
+  interviewId String   @map("interview_id") @db.Char(26)
+  userId      String   @map("user_id") @db.Char(26)
+  /// interviewer
+  role        String   @default("interviewer") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@id([interviewId, userId])
+  @@index([userId])
+  @@map("interview_participants")
+}
+
+/// One interviewer's scorecard for a round; sending it again replaces it.
+model InterviewFeedback {
+  id             String   @id @db.Char(26)
+  interviewId    String   @map("interview_id") @db.Char(26)
+  userId         String   @map("user_id") @db.Char(26)
+  rating         Int      @db.UnsignedTinyInt
+  /// strong_yes | yes | no | strong_no
+  recommendation String   @db.VarChar(20)
+  /// [{ criterion, rating, note }]
+  scorecard      Json
+  comments       String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@unique([interviewId, userId])
+  @@map("interview_feedback")
 }

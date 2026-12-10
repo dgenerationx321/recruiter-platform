@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ApplicationStage, ApplicationStatus } from '@recruit/contracts';
 import type { DbClient, Prisma } from '@recruit/db';
 import { PrismaService } from '../../../infra/prisma.service';
+import { INTERVIEW_INCLUDE } from './interviews.repository';
 
 const WITH_DETAIL = {
   history: { orderBy: { id: 'asc' } },
@@ -10,6 +11,7 @@ const WITH_DETAIL = {
   qcReviews: { orderBy: { requestedAt: 'desc' }, take: 1 },
   consents: { orderBy: { requestedAt: 'desc' }, take: 1 },
   submission: true,
+  interviews: { orderBy: { roundNo: 'asc' }, include: INTERVIEW_INCLUDE },
 } satisfies Prisma.ApplicationInclude;
 
 export type ApplicationRow = Prisma.ApplicationGetPayload<object>;
@@ -116,6 +118,7 @@ export class ApplicationsRepository {
       include: {
         history: { orderBy: { id: 'asc' } },
         consents: { orderBy: { requestedAt: 'desc' }, take: 1 },
+        interviews: { where: { status: { not: 'cancelled' } }, orderBy: { roundNo: 'asc' } },
       },
       orderBy: { appliedAt: 'desc' },
       take: 200,
@@ -230,6 +233,15 @@ export class ApplicationsRepository {
     });
   }
 
+  /** The client's decision on this application's submission, if it was submitted. */
+  async clientStatus(applicationId: string, db: DbClient = this.db): Promise<string | null> {
+    const row = await db.submission.findUnique({
+      where: { applicationId },
+      select: { clientStatus: true },
+    });
+    return row?.clientStatus ?? null;
+  }
+
   addSubmission(data: Prisma.SubmissionUncheckedCreateInput, db: DbClient) {
     return db.submission.create({ data });
   }
@@ -238,16 +250,30 @@ export class ApplicationsRepository {
     return db.candidateOwnership.create({ data });
   }
 
-  /** A client's submissions, newest first, with what the client view needs. */
-  clientSubmissions(orgId: string, clientOrgId: string, where: { jobId?: string; id?: string }) {
+  /**
+   * A client's submissions, newest first, with what the client view needs. `applicationIds`
+   * narrows an interviewer to the profiles on their panels.
+   */
+  clientSubmissions(
+    orgId: string,
+    clientOrgId: string,
+    where: { jobId?: string; id?: string; applicationIds?: string[] | undefined },
+  ) {
+    const { applicationIds, ...rest } = where;
     return this.db.submission.findMany({
-      where: { orgId, clientOrgId, ...where },
+      where: {
+        orgId,
+        clientOrgId,
+        ...rest,
+        ...(applicationIds ? { applicationId: { in: applicationIds } } : {}),
+      },
       include: {
         application: {
           include: {
             calls: { where: { outcome: 'interested' }, orderBy: { calledAt: 'desc' }, take: 1 },
             // Read-only: the AI summary the client is allowed to see (docs/prd.md §6.3).
             screening: { select: { summary: true } },
+            interviews: { orderBy: { roundNo: 'asc' }, include: INTERVIEW_INCLUDE },
           },
         },
       },

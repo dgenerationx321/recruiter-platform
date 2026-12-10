@@ -5,6 +5,14 @@ import { type GateJob, JobGate } from '../../jobs';
 import { ClientDirectory } from '../../organizations';
 import type { MachineRights } from '../domain/stage-machine';
 
+export interface AccessRights extends MachineRights {
+  tag: boolean;
+  decideQc: boolean;
+  submit: boolean;
+  /** interviews.interview.manage on this job. */
+  interview: boolean;
+}
+
 /** Who is acting, and what they may do with a job's applications. */
 @Injectable()
 export class ApplicationAccess {
@@ -28,16 +36,15 @@ export class ApplicationAccess {
     return actor;
   }
 
-  async rights(
-    job: GateJob,
-  ): Promise<MachineRights & { tag: boolean; decideQc: boolean; submit: boolean }> {
-    const [move, skip, tag, decideQc, submit] = await Promise.all([
+  async rights(job: GateJob): Promise<AccessRights> {
+    const [move, skip, tag, decideQc, submit, interview] = await Promise.all([
       this.jobs.allows(job, 'applications.application.move'),
       this.jobs.allows(job, 'applications.application.skip_stage'),
       this.jobs.allows(job, 'applications.application.create'),
       this.jobs.allows(job, 'screening.qc.decide'),
       this.jobs.allows(job, 'submissions.submission.create'),
+      this.jobs.allows(job, 'interviews.interview.manage'),
     ]);
-    return { move, skip, tag, decideQc, submit };
+    return { move, skip, tag, decideQc, submit, interview };
   }
 }

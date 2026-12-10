@@ -3,6 +3,7 @@ import type { EmploymentType, WorkMode } from '../jobs/jobs';
 import type { PersonRef } from '../organizations/organizations';
 import type { ScoreBucket } from '../screening/scores';
 import type { QcReviewItem, ScreeningCallItem } from './qc';
+import type { CandidateInterview, InterviewItem } from './interviews';
 import type { ConsentItem, SubmissionItem, SubmitReadiness } from './submissions';
 
 // ── Pipeline (docs/prd.md §4.2, docs/lld-api.md §11.2) ──
@@ -359,12 +360,15 @@ export interface ApplicationDetail extends ApplicationCard {
   submission: SubmissionItem | null;
   /** For people who may submit: whether it can go to the client now, and if not, why. */
   submit: SubmitReadiness | null;
+  /** Interview rounds, in order (FR-REC-16). */
+  interviews: InterviewItem[];
   can: ApplicationPermissions & {
     logCall: boolean;
     requestQc: boolean;
     decideQc: boolean;
     requestConsent: boolean;
     submit: boolean;
+    scheduleInterview: boolean;
   };
 }
 
@@ -421,4 +425,6 @@ export interface MyApplication {
   canWithdraw: boolean;
   /** A request to share the profile with the employer, waiting for an answer or answered. */
   consent: ConsentItem | null;
+  /** Interview rounds that are proposed, scheduled or done (FR-CAN-13). */
+  interviews: CandidateInterview[];
 }

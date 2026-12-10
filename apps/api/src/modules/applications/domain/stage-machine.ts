@@ -153,6 +153,8 @@ export const WORKFLOW_ENTRY: Partial<Record<ApplicationStage, readonly Applicati
   qc_passed: ['l1_done', 'consent_pending'],
   submitted: ['qc_passed'],
   client_shortlisted: ['submitted'],
+  // The first interview round set up after the client shortlisted the profile.
+  interview: ['client_shortlisted'],
 };
 
 /** May a workflow step move an active application into `target` now? */

@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   type ApplicationCandidate,
+  type ApplicationStage,
+  type ApplicationStatus,
   CLIENT_DECISION_FROM,
   CLIENT_DECISION_RESULT,
   type ClientDecisionRequest,
@@ -13,11 +15,15 @@ import { AppError, type RequestActor, RequestContext } from '@recruit/server-cor
 import { OutboxService } from '../../../infra/outbox.service';
 import { AuditService } from '../../activity-audit';
 import { CandidateDirectory } from '../../candidates';
+import { currentScope } from '../../iam';
 import { MasterRefs } from '../../masters';
 import { ApplicationErrors } from '../domain/application-errors';
+import { canScheduleRound } from '../domain/interview-rules';
 import { ApplicationsRepository } from '../infra/applications.repository';
+import { InterviewsRepository } from '../infra/interviews.repository';
 import { ApplicationAccess } from './application-access.service';
 import { ApplicationMover } from './application-mover.service';
+import { clientViewer, InterviewViews } from './interview-views.service';
 
 type Row = Awaited<ReturnType<ApplicationsRepository['clientSubmissions']>>[number];
 
@@ -39,6 +45,8 @@ export class ClientSubmissionsUseCase {
     private readonly masters: MasterRefs,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly interviews: InterviewsRepository,
+    private readonly interviewViews: InterviewViews,
   ) {}
 
   async list(jobId: string): Promise<ClientSubmissionItem[]> {
@@ -46,7 +54,7 @@ export class ClientSubmissionsUseCase {
     const rows = await this.repository.clientSubmissions(
       await this.access.tenantId(),
       actor.orgId,
-      { jobId },
+      { jobId, applicationIds: await this.panelScope(actor.userId) },
     );
     const cards = await this.candidates.cards(rows.map((r) => r.candidateId));
     return rows.map((r) => this.item(r, cards.get(r.candidateId)));
@@ -57,16 +65,19 @@ export class ClientSubmissionsUseCase {
     const [row] = await this.repository.clientSubmissions(
       await this.access.tenantId(),
       actor.orgId,
-      { id },
+      { id, applicationIds: await this.panelScope(actor.userId) },
     );
     if (!row) throw notFound();
-    const [cards, profile] = await Promise.all([
+    const viewer = clientViewer(actor.userId);
+    const [cards, profile, interviews] = await Promise.all([
       this.candidates.cards([row.candidateId]),
       this.candidates.profile(row.candidateId),
+      this.interviewViews.items(row.application.interviews, viewer),
     ]);
     const status = row.clientStatus as ClientSubmissionStatus;
     let contact: ClientSubmissionDetail['contact'] = null;
-    if (status === 'shortlisted') {
+    // Interviewers never see contact details (docs/prd.md §3.3).
+    if (status === 'shortlisted' && currentScope('candidates.contact.reveal') !== undefined) {
       contact = await this.candidates.contact(row.candidateId);
       // A sensitive read: every view of the contact details is logged.
       await this.audit.record({
@@ -92,7 +103,20 @@ export class ClientSubmissionsUseCase {
         endYear: e.endYear,
       })),
       contact,
-      can: { decide: [...CLIENT_DECISION_FROM[status]] },
+      interviews,
+      can: {
+        decide:
+          currentScope('submissions.submission.decide') === undefined
+            ? []
+            : [...CLIENT_DECISION_FROM[status]],
+        scheduleInterview:
+          viewer.manage &&
+          canScheduleRound({
+            stage: row.application.stage as ApplicationStage,
+            status: row.application.status as ApplicationStatus,
+            clientStatus: status,
+          }),
+      },
     };
   }
 
@@ -188,6 +212,13 @@ export class ClientSubmissionsUseCase {
       });
     });
     return this.detail(id);
+  }
+
+  /** An interviewer (own scope) sees only the profiles on their panels. */
+  private async panelScope(userId: string): Promise<string[] | undefined> {
+    return currentScope('submissions.submission.read') === 'own'
+      ? this.interviews.applicationIdsFor(userId)
+      : undefined;
   }
 
   private client(): RequestActor & { orgId: string } {

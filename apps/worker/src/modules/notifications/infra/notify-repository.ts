@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { newId } from '@recruit/contracts';
 import { PrismaService } from '../../../infra/infra.module';
-import type { ApplicationContext, Recipient } from '../domain/notification-plan';
+import type { ApplicationContext, InterviewContext, Recipient } from '../domain/notification-plan';
 
 type UserRow = {
   id: string;
@@ -138,6 +138,44 @@ export class NotifyRepository {
           ownerRecruiterId: row.application.ownerRecruiterId,
         }
       : null;
+  }
+
+  /** A round with who set it up and who sits on its panel. */
+  async interview(id: string): Promise<
+    | (InterviewContext & {
+        applicationId: string;
+        createdBy: string;
+        panelIds: string[];
+      })
+    | null
+  > {
+    const row = await this.prisma.client.interview.findUnique({
+      where: { id },
+      include: { participants: { select: { userId: true } } },
+    });
+    if (!row) return null;
+    return {
+      id: row.id,
+      applicationId: row.applicationId,
+      roundNo: row.roundNo,
+      title: row.title,
+      mode: row.mode,
+      status: row.status,
+      start: row.scheduledStart,
+      location: row.location,
+      meetingLink: row.meetingLink,
+      slotCount: Array.isArray(row.proposedSlots) ? row.proposedSlots.length : 0,
+      rescheduleNote: row.rescheduleNote,
+      createdBy: row.createdBy,
+      panelIds: row.participants.map((p) => p.userId),
+    };
+  }
+
+  async feedback(id: string): Promise<{ userId: string; recommendation: string } | null> {
+    return this.prisma.client.interviewFeedback.findUnique({
+      where: { id },
+      select: { userId: true, recommendation: true },
+    });
   }
 
   /**

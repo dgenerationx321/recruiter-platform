@@ -23,6 +23,7 @@ export * from './candidates/suggestion';
 export * from './applications/applications';
 export * from './applications/qc';
 export * from './applications/submissions';
+export * from './applications/interviews';
 export * from './screening/rubric';
 export * from './screening/scores';
 export * from './notifications/notifications';

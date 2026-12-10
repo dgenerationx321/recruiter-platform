@@ -179,6 +179,225 @@ export function submissionDecided(
   return out;
 }
 
+/** One interview round, as notifications describe it. */
+export interface InterviewContext {
+  id: string;
+  roundNo: number;
+  title: string;
+  mode: string;
+  status: string;
+  start: Date | null;
+  location: string | null;
+  meetingLink: string | null;
+  slotCount: number;
+  rescheduleNote: string | null;
+}
+
+const MODE_WORD: Record<string, string> = {
+  video: 'video call',
+  phone: 'phone call',
+  in_person: 'in person',
+};
+
+/** Times are stored UTC and shown in IST. */
+export function istTime(d: Date): string {
+  return `${new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d)} IST`;
+}
+
+const where = (i: InterviewContext) =>
+  i.mode === 'in_person' && i.location
+    ? `At ${i.location}.`
+    : i.mode === 'video' && i.meetingLink
+      ? `Join here: ${i.meetingLink}`
+      : null;
+
+/**
+ * FR-CLI-09, FR-CAN-13: a round was set up or moved. The candidate is asked to pick a time or
+ * told the time; the panel and our recruiters hear of it in the app.
+ */
+export function interviewScheduled(
+  c: ApplicationContext,
+  i: InterviewContext,
+  kind: 'proposed' | 'scheduled' | 'rescheduled' | 'slot_picked',
+  panel: Recipient[],
+): PlannedMessage[] {
+  const round = `Round ${i.roundNo}: ${i.title}`;
+  const when = i.start ? istTime(i.start) : null;
+  const company = c.publicCompany ?? 'the employer';
+  const out: PlannedMessage[] = [];
+  if (i.status === 'proposed') {
+    if (kind !== 'slot_picked') {
+      out.push({
+        to: c.candidate,
+        kind: 'interview.proposed',
+        title: `Pick a time for your interview: ${c.jobTitle}`,
+        body: `${round}. ${i.slotCount} times offered.`,
+        link: '/account/applications',
+        email: {
+          heading: 'Pick a time for your interview',
+          lines: [
+            `${company} would like to interview you for ${c.jobTitle} (${round}, ${MODE_WORD[i.mode] ?? i.mode}).`,
+            `We have offered ${i.slotCount} times. Choose the one that suits you.`,
+          ],
+          cta: 'Pick a time',
+        },
+      });
+    }
+  } else if (when) {
+    const moved = kind === 'rescheduled';
+    out.push({
+      to: c.candidate,
+      kind: 'interview.scheduled',
+      title: `${moved ? 'Interview moved' : 'Interview confirmed'}: ${when}`,
+      body: `${c.jobTitle} · ${round}`,
+      link: '/account/applications',
+      email: {
+        heading: moved ? 'Your interview has a new time' : 'Your interview is confirmed',
+        lines: [
+          `${c.jobTitle}${c.publicCompany ? ` at ${c.publicCompany}` : ''}: ${round}.`,
+          `When: ${when} (${MODE_WORD[i.mode] ?? i.mode}).`,
+          ...[where(i)].filter((l): l is string => l !== null),
+          'You can add it to your calendar or ask for another time from your applications page.',
+        ],
+        cta: 'See the details',
+      },
+    });
+  }
+  const team = `${name(c.candidateName)} · ${round}${when ? ` · ${when}` : ''}`;
+  const headline =
+    kind === 'slot_picked'
+      ? 'Interview time picked'
+      : kind === 'rescheduled'
+        ? 'Interview moved'
+        : i.status === 'proposed'
+          ? 'Interview times offered'
+          : 'Interview scheduled';
+  for (const to of panel) {
+    out.push({
+      to,
+      kind: 'interview.scheduled',
+      title: `${headline}: ${c.jobTitle}`,
+      body: team,
+      link: `/interviews/${i.id}`,
+      email:
+        i.status === 'scheduled' && when
+          ? {
+              heading: `You are interviewing ${name(c.candidateName)}`,
+              lines: [
+                `${c.jobTitle}: ${round}.`,
+                `When: ${when} (${MODE_WORD[i.mode] ?? i.mode}).`,
+                ...[where(i)].filter((l): l is string => l !== null),
+                'Record your scorecard once the interview is over.',
+              ],
+              cta: 'Open the interview',
+            }
+          : null,
+    });
+  }
+  for (const to of c.recruiters) {
+    out.push({
+      to,
+      kind: 'interview.scheduled',
+      title: `${headline}: ${c.jobTitle}`,
+      body: team,
+      link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+      email: null,
+    });
+  }
+  return out;
+}
+
+export function interviewCancelled(
+  c: ApplicationContext,
+  i: InterviewContext,
+  panel: Recipient[],
+): PlannedMessage[] {
+  const round = `Round ${i.roundNo}: ${i.title}`;
+  return [
+    {
+      to: c.candidate,
+      kind: 'interview.cancelled',
+      title: `Interview cancelled: ${c.jobTitle}`,
+      body: `${round}. Our recruiter will be in touch.`,
+      link: '/account/applications',
+      email: {
+        heading: 'Your interview was cancelled',
+        lines: [
+          `${round} for ${c.jobTitle} has been called off.`,
+          'Our recruiter will be in touch about what happens next.',
+        ],
+        cta: 'See your applications',
+      },
+    },
+    ...[...panel, ...c.recruiters].map((to) => ({
+      to,
+      kind: 'interview.cancelled',
+      title: `Interview cancelled: ${c.jobTitle}`,
+      body: `${name(c.candidateName)} · ${round}`,
+      link:
+        to.portal === 'client'
+          ? `/interviews/${i.id}`
+          : `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+      email: null,
+    })),
+  ];
+}
+
+/** FR-CAN-13: the candidate asked for another time; whoever coordinates the round hears. */
+export function rescheduleRequested(
+  c: ApplicationContext,
+  i: InterviewContext,
+  coordinators: Recipient[],
+): PlannedMessage[] {
+  return [...coordinators, ...c.recruiters].map((to) => ({
+    to,
+    kind: 'interview.reschedule_requested',
+    title: `${name(c.candidateName)} asked for another interview time`,
+    body: i.rescheduleNote ?? `Round ${i.roundNo}: ${i.title}`,
+    link:
+      to.portal === 'client'
+        ? `/interviews/${i.id}`
+        : `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email:
+      to.portal === 'internal'
+        ? {
+            heading: `${name(c.candidateName)} asked for another interview time`,
+            lines: [
+              `${c.jobTitle} · Round ${i.roundNo}: ${i.title}.`,
+              ...(i.rescheduleNote ? [`Their note: “${i.rescheduleNote}”`] : []),
+            ],
+            cta: 'Reschedule',
+          }
+        : null,
+  }));
+}
+
+/** FR-CLI-09: a scorecard came in; our recruiters see it in the pipeline. */
+export function feedbackAdded(
+  c: ApplicationContext,
+  i: InterviewContext,
+  by: string | null,
+  recommendation: string,
+): PlannedMessage[] {
+  const word = recommendation.replace('_', ' ');
+  return c.recruiters.map((to) => ({
+    to,
+    kind: 'interview.feedback_added',
+    title: `Interview feedback for ${name(c.candidateName)}: ${word}`,
+    body: `${c.jobTitle} · Round ${i.roundNo}${by ? ` · by ${by}` : ''}`,
+    link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email: null,
+  }));
+}
+
 /** One message per user (a person can be both recruiter and submitter). */
 export function uniqueRecipients(messages: PlannedMessage[]): PlannedMessage[] {
   const seen = new Set<string>();
