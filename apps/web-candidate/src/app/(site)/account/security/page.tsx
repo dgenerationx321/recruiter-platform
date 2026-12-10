@@ -10,7 +10,7 @@ export default function SecurityPage() {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6">
       <PageHeading
-        title="Sign-in, security and notifications"
+        title="Sign-in and security"
         description="How you sign in, the devices that are signed in, and how we reach you."
       />
       <Card>
