@@ -1,7 +1,7 @@
 'use client';
 
 import { useMe } from '@recruit/auth-client/react';
-import { AccountSecurity, PageHeading } from '@recruit/auth-ui';
+import { AccountSecurity, NotificationPreferencesCard, PageHeading } from '@recruit/auth-ui';
 import { Card, CardContent, Skeleton } from '@recruit/ui';
 
 export default function SecurityPage() {
@@ -11,7 +11,7 @@ export default function SecurityPage() {
     <div className="mx-auto grid w-full max-w-3xl gap-6">
       <PageHeading
         title="Sign-in and security"
-        description="How you sign in, and the devices that are signed in to your account."
+        description="How you sign in, the devices that are signed in, and how we reach you."
       />
       <Card>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -34,6 +34,7 @@ export default function SecurityPage() {
           )}
         </CardContent>
       </Card>
+      <NotificationPreferencesCard />
       <AccountSecurity signInHref="/login" />
     </div>
   );

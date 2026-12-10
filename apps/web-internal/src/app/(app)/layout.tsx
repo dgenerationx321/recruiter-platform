@@ -13,6 +13,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     useCan('settings.setting.manage', 'all'),
     useCan('masters.master.manage', 'all'),
     useCan('audit.log.read', 'all'),
+    useCan('communications.template.manage'),
   ].some(Boolean);
   const canSeeJobs = useCan('jobs.job.read');
   const canSeeCandidates = useCan('candidates.candidate.search');
