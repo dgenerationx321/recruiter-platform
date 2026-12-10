@@ -8,6 +8,10 @@ import {
   type FeatureFlags,
   FeatureFlagsSchema,
   PLATFORM_SETTING_KEYS,
+  STAGE_NAMES_KEY,
+  type StageNames,
+  StageNamesSchema,
+  stageNamesScope,
   type CandidateLoginSettings,
   CandidateLoginSettingsSchema,
   DEFAULT_CANDIDATE_LOGIN_SETTINGS,
@@ -100,6 +104,21 @@ export class SettingsService {
     );
   }
 
+  /** FR-ADM-06: a client's names for pipeline stages (empty when none are set). */
+  getStageNames(clientOrgId: string): Promise<StageNames> {
+    return this.read(STAGE_NAMES_KEY, StageNamesSchema, {}, stageNamesScope(clientOrgId));
+  }
+
+  updateStageNames(clientOrgId: string, value: StageNames): Promise<StageNames> {
+    return this.write(
+      STAGE_NAMES_KEY,
+      StageNamesSchema,
+      value,
+      () => this.getStageNames(clientOrgId),
+      stageNamesScope(clientOrgId),
+    );
+  }
+
   /** This month's AI runs and cost, from the gateway's ledger. */
   async aiUsage(now = new Date()): Promise<AiUsage> {
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -124,14 +143,19 @@ export class SettingsService {
     };
   }
 
-  private async read<T>(key: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
-    const cacheKey = this.cacheKey(key);
+  private async read<T>(
+    key: string,
+    schema: z.ZodType<T>,
+    fallback: T,
+    scope: string = PLATFORM_SCOPE,
+  ): Promise<T> {
+    const cacheKey = this.cacheKey(key, scope);
     const cached = await this.redis.get(cacheKey).catch(() => null);
     if (cached) {
       const parsed = schema.safeParse(JSON.parse(cached));
       if (parsed.success) return parsed.data;
     }
-    const row = await this.repository.find(PLATFORM_SCOPE, key);
+    const row = await this.repository.find(scope, key);
     const parsed = schema.safeParse(row?.value ?? {});
     const value = parsed.success ? parsed.data : fallback;
     await this.redis
@@ -145,12 +169,13 @@ export class SettingsService {
     schema: z.ZodType<T>,
     value: T,
     current: () => Promise<T>,
+    scope: string = PLATFORM_SCOPE,
   ): Promise<T> {
     const next = schema.parse(value);
     const before = await current();
     await this.prisma.client.$transaction(async (tx) => {
       const row = await this.repository.upsert(
-        PLATFORM_SCOPE,
+        scope,
         key,
         { ...next },
         RequestContext.actor()?.userId ?? null,
@@ -167,11 +192,11 @@ export class SettingsService {
         tx,
       );
     });
-    await this.redis.del(this.cacheKey(key)).catch(() => undefined);
+    await this.redis.del(this.cacheKey(key, scope)).catch(() => undefined);
     return next;
   }
 
-  private cacheKey(key: string): string {
-    return `settings:${PLATFORM_SCOPE}:${key}`;
+  private cacheKey(key: string, scope: string = PLATFORM_SCOPE): string {
+    return `settings:${scope}:${key}`;
   }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APPLICATION_STAGES } from '../applications/applications';
 import { PERMISSION_CODES, type PermissionCode, SCOPES } from '../iam/permissions';
 
 // ── Admin configuration: custom roles, AI settings and feature flags ──
@@ -88,6 +89,19 @@ export const PLATFORM_SETTING_KEYS = {
   ai: 'ai.settings',
   features: 'platform.features',
 } as const;
+
+/**
+ * FR-ADM-06: a client's own names for pipeline stages ("L1 call done" → "HR screen"). Keys and
+ * categories never change, so reports still work across clients.
+ */
+export const StageNamesSchema = z.partialRecord(
+  z.enum(APPLICATION_STAGES),
+  z.string().trim().min(2, 'At least two letters').max(40),
+);
+export type StageNames = z.output<typeof StageNamesSchema>;
+
+export const stageNamesScope = (clientOrgId: string) => `client:${clientOrgId}`;
+export const STAGE_NAMES_KEY = 'pipeline.stage_names';
 
 /** This month's AI usage, for the settings page. */
 export interface AiUsage {

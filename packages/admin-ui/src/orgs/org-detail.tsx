@@ -21,6 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArrowLeft, ChevronDown, Pause, PencilLine, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
+import { StageNamesCard } from './stage-names-card';
 import { ConfirmDialog } from '../layout/confirm-dialog';
 import { roleOptionsFor } from '../users/role-options';
 import { UsersManager } from '../users/users-manager';
@@ -256,6 +257,8 @@ export function OrgDetailView({
           inviteHint="Invite their HR admin first. They get an email to set a password and can invite hiring managers and interviewers."
         />
       </section>
+
+      <StageNamesCard orgId={id} canManage={canManage} />
 
       {statusChange ? (
         <ConfirmDialog

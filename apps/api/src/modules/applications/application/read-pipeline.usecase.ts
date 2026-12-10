@@ -15,6 +15,7 @@ import {
   STAGE_DEFINITIONS,
 } from '@recruit/contracts';
 import { type GateJob, JobGate } from '../../jobs';
+import { SettingsService } from '../../settings';
 import { submitBlockers } from '../domain/submit-rules';
 import { ApplicationErrors } from '../domain/application-errors';
 import { ApplicationsRepository } from '../infra/applications.repository';
@@ -29,14 +30,17 @@ export class ReadPipelineUseCase {
     private readonly access: ApplicationAccess,
     private readonly jobs: JobGate,
     private readonly views: ApplicationViews,
+    private readonly settings: SettingsService,
   ) {}
 
   async summary(jobId: string): Promise<PipelineSummary> {
     const job = await this.jobs.forInternal(jobId, 'applications.application.read');
     const orgId = await this.access.tenantId();
-    const [counts, rights] = await Promise.all([
+    const [counts, rights, names] = await Promise.all([
       this.repository.counts(orgId, job.id),
       this.access.rights(job),
+      // The client's own stage names (FR-ADM-06); keys and categories stay fixed.
+      this.settings.getStageNames(job.clientOrgId),
     ]);
     return {
       job: { id: job.id, title: job.title, status: job.status, clientName: job.clientName },
@@ -44,7 +48,7 @@ export class ReadPipelineUseCase {
         const def = STAGE_DEFINITIONS[key];
         return {
           key,
-          name: def.name,
+          name: names[key] ?? def.name,
           category: def.category,
           entry: def.entry,
           count: counts.stages.get(key) ?? 0,

@@ -1,4 +1,5 @@
 import type {
+  StageNames,
   EraseAccountRequest,
   MyDataExport,
   AiSettings,
@@ -688,6 +689,10 @@ export function createApiClient(options: HttpOptions) {
         create: (body: CreateOrgRequest) => http.request<OrgDetail>('POST', '/admin/orgs', body),
         update: (id: string, body: UpdateOrgRequest) =>
           http.request<OrgDetail>('PATCH', `/admin/orgs/${id}`, body),
+        stageNames: (id: string) =>
+          http.request<StageNames>('GET', `/admin/orgs/${id}/stage-names`),
+        updateStageNames: (id: string, body: StageNames) =>
+          http.request<StageNames>('PUT', `/admin/orgs/${id}/stage-names`, body),
       },
       teams: {
         list: () => http.request<TeamListItem[]>('GET', '/admin/teams'),
