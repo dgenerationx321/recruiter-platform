@@ -19,7 +19,20 @@ describe('screening scores', () => {
   });
 
   it('buckets at 75 and 55', () => {
-    expect([75, 74, 55, 54].map(scoreBucket)).toEqual(['strong', 'possible', 'possible', 'weak']);
+    expect([75, 74, 55, 54].map((s) => scoreBucket(s))).toEqual([
+      'strong',
+      'possible',
+      'possible',
+      'weak',
+    ]);
+    // An admin's thresholds move the lines.
+    const t = { strongThreshold: 80, possibleThreshold: 60 };
+    expect([80, 79, 60, 59].map((s) => scoreBucket(s, t))).toEqual([
+      'strong',
+      'possible',
+      'possible',
+      'weak',
+    ]);
   });
 
   it('fills defaults in the model output', () => {

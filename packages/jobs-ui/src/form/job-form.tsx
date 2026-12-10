@@ -2,7 +2,7 @@
 
 import { fieldIssues } from '@recruit/admin-ui';
 import { useApiClient } from '@recruit/auth-client/react';
-import { describeError } from '@recruit/auth-ui';
+import { describeError, useFeature } from '@recruit/auth-ui';
 import {
   EMPLOYMENT_TYPE_LABEL,
   EMPLOYMENT_TYPES,
@@ -91,6 +91,7 @@ export function JobForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState<JobFormIntent | null>(null);
   const [drafting, setDrafting] = useState(false);
+  const draftsOn = useFeature('jdDrafts');
   const values = useWatch({ control: form.control }) as JobFormValues;
   const locations = useFieldArray({ control: form.control, name: 'locations', keyName: 'key' });
 
@@ -278,15 +279,17 @@ export function JobForm({
           title="Job description"
           description="Responsibilities, team, and what a great first year looks like."
         >
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="justify-self-start"
-            onClick={() => setDrafting(true)}
-          >
-            <Sparkles aria-hidden /> Draft with AI
-          </Button>
+          {draftsOn ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="justify-self-start"
+              onClick={() => setDrafting(true)}
+            >
+              <Sparkles aria-hidden /> Draft with AI
+            </Button>
+          ) : null}
           <JdDraftDialog
             open={drafting}
             onOpenChange={setDrafting}

@@ -8,6 +8,7 @@ import {
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
 import { interviewReminder, jobAlertDigest, taskMessage } from '../domain/notification-plan';
+import { PlatformSettings } from '../../../infra/infra.module';
 import { NotifyRepository } from '../infra/notify-repository';
 import { NotifyUseCase } from './notify.usecase';
 
@@ -29,6 +30,7 @@ export class RemindersService implements OnApplicationBootstrap, OnApplicationSh
     private readonly repository: NotifyRepository,
     private readonly notify: NotifyUseCase,
     @InjectEnv() private readonly env: WorkerEnv,
+    private readonly settings: PlatformSettings,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -84,6 +86,8 @@ export class RemindersService implements OnApplicationBootstrap, OnApplicationSh
   /** FR-CAN-10: each due alert sends the jobs posted since it last ran, if there are any. */
   private async sweepAlerts(now: Date): Promise<number> {
     let sent = 0;
+    // An admin can switch job alerts off platform-wide (FR-ADM-12).
+    if (!(await this.settings.features()).jobAlerts) return 0;
     for (const alert of await this.repository.dueAlerts(now, BATCH)) {
       if (!(await this.repository.claimAlert(alert.id, alert.lastSentAt, now))) continue;
       const criteria = alert.criteria as JobAlertCriteria;

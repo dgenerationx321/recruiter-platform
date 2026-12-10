@@ -1,5 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type AiSettings,
+  AiSettingsSchema,
+  type AiUsage,
+  DEFAULT_AI_SETTINGS,
+  DEFAULT_FEATURE_FLAGS,
+  type FeatureFlags,
+  FeatureFlagsSchema,
+  PLATFORM_SETTING_KEYS,
   type CandidateLoginSettings,
   CandidateLoginSettingsSchema,
   DEFAULT_CANDIDATE_LOGIN_SETTINGS,
@@ -7,6 +15,7 @@ import {
 } from '@recruit/contracts';
 import { RequestContext } from '@recruit/server-core';
 import type Redis from 'ioredis';
+import type { z } from 'zod';
 import { PrismaService } from '../../../infra/prisma.service';
 import { REDIS } from '../../../infra/tokens';
 import { AuditService } from '../../activity-audit';
@@ -68,6 +77,97 @@ export class SettingsService {
       );
     });
     await this.redis.del(this.cacheKey(SETTING_KEYS.candidateLogin)).catch(() => undefined);
+    return next;
+  }
+
+  /** FR-ADM-08: AI mode, score thresholds and the monthly spend cap. */
+  getAi(): Promise<AiSettings> {
+    return this.read(PLATFORM_SETTING_KEYS.ai, AiSettingsSchema, DEFAULT_AI_SETTINGS);
+  }
+
+  updateAi(value: AiSettings): Promise<AiSettings> {
+    return this.write(PLATFORM_SETTING_KEYS.ai, AiSettingsSchema, value, () => this.getAi());
+  }
+
+  /** FR-ADM-12: features switched on or off platform-wide. */
+  getFeatures(): Promise<FeatureFlags> {
+    return this.read(PLATFORM_SETTING_KEYS.features, FeatureFlagsSchema, DEFAULT_FEATURE_FLAGS);
+  }
+
+  updateFeatures(value: FeatureFlags): Promise<FeatureFlags> {
+    return this.write(PLATFORM_SETTING_KEYS.features, FeatureFlagsSchema, value, () =>
+      this.getFeatures(),
+    );
+  }
+
+  /** This month's AI runs and cost, from the gateway's ledger. */
+  async aiUsage(now = new Date()): Promise<AiUsage> {
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const rows = await this.prisma.client.aiRun.groupBy({
+      by: ['feature'],
+      where: { createdAt: { gte: start } },
+      _sum: { costMicroUsd: true },
+      _count: { _all: true },
+    });
+    const byFeature = rows
+      .map((r) => ({
+        feature: r.feature,
+        costUsd: Number(r._sum.costMicroUsd ?? 0n) / 1_000_000,
+        runs: r._count._all,
+      }))
+      .sort((a, b) => b.costUsd - a.costUsd);
+    return {
+      month: start.toISOString().slice(0, 7),
+      costUsd: byFeature.reduce((sum, f) => sum + f.costUsd, 0),
+      runs: byFeature.reduce((sum, f) => sum + f.runs, 0),
+      byFeature,
+    };
+  }
+
+  private async read<T>(key: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
+    const cacheKey = this.cacheKey(key);
+    const cached = await this.redis.get(cacheKey).catch(() => null);
+    if (cached) {
+      const parsed = schema.safeParse(JSON.parse(cached));
+      if (parsed.success) return parsed.data;
+    }
+    const row = await this.repository.find(PLATFORM_SCOPE, key);
+    const parsed = schema.safeParse(row?.value ?? {});
+    const value = parsed.success ? parsed.data : fallback;
+    await this.redis
+      .set(cacheKey, JSON.stringify(value), 'EX', CACHE_TTL_SECONDS)
+      .catch(() => undefined);
+    return value;
+  }
+
+  private async write<T extends object>(
+    key: string,
+    schema: z.ZodType<T>,
+    value: T,
+    current: () => Promise<T>,
+  ): Promise<T> {
+    const next = schema.parse(value);
+    const before = await current();
+    await this.prisma.client.$transaction(async (tx) => {
+      const row = await this.repository.upsert(
+        PLATFORM_SCOPE,
+        key,
+        { ...next },
+        RequestContext.actor()?.userId ?? null,
+        tx,
+      );
+      await this.audit.record(
+        {
+          action: 'settings.updated',
+          entityType: 'setting',
+          entityId: row.id.toString(),
+          before: { key, ...before },
+          after: { key, ...next },
+        },
+        tx,
+      );
+    });
+    await this.redis.del(this.cacheKey(key)).catch(() => undefined);
     return next;
   }
 

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SettingsModule } from '../settings';
 import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
 import { IamModule } from '../iam';
@@ -16,7 +17,14 @@ import { ScreeningsRepository } from './infra/screenings.repository';
  * in the worker; this module only reads results and records people's decisions.
  */
 @Module({
-  imports: [AuthModule, IamModule, ActivityAuditModule, JobsModule, ApplicationsModule],
+  imports: [
+    AuthModule,
+    IamModule,
+    ActivityAuditModule,
+    JobsModule,
+    ApplicationsModule,
+    SettingsModule,
+  ],
   controllers: [RubricController, ScreeningController],
   providers: [RubricsRepository, RubricUseCase, ScreeningsRepository, ScreeningUseCase],
 })

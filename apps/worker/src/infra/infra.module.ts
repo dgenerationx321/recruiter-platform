@@ -7,29 +7,19 @@ import {
   OnApplicationBootstrap,
   OnApplicationShutdown,
 } from '@nestjs/common';
-import { createPrismaClient, type PrismaClient } from '@recruit/db';
-import { ENV, InjectEnv, SecretBox } from '@recruit/server-core';
+import { ENV, SecretBox } from '@recruit/server-core';
 import Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { OutboxWriter } from './outbox-writer';
+import { PrismaService } from './prisma.service';
+import { PlatformSettings } from './platform-settings';
 
 export { OutboxWriter } from './outbox-writer';
+export { PrismaService } from './prisma.service';
+export { PlatformSettings } from './platform-settings';
 
 export const REDIS = Symbol('REDIS');
 export const SECRET_BOX = Symbol('SECRET_BOX');
-
-@Injectable()
-export class PrismaService implements OnApplicationShutdown {
-  readonly client: PrismaClient;
-
-  constructor(@InjectEnv() env: WorkerEnv) {
-    this.client = createPrismaClient({ url: env.DATABASE_URL });
-  }
-
-  async onApplicationShutdown(): Promise<void> {
-    await this.client.$disconnect();
-  }
-}
 
 /** Plain Redis client for health checks and ad-hoc use; BullMQ manages its own connections. */
 @Injectable()
@@ -74,7 +64,8 @@ class RedisLifecycle implements OnApplicationBootstrap, OnApplicationShutdown {
     },
     RedisLifecycle,
     OutboxWriter,
+    PlatformSettings,
   ],
-  exports: [PrismaService, REDIS, SECRET_BOX, OutboxWriter],
+  exports: [PrismaService, REDIS, SECRET_BOX, OutboxWriter, PlatformSettings],
 })
 export class InfraModule {}

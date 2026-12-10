@@ -10,3 +10,5 @@ export { roleOptionsFor } from './users/role-options';
 export { UsersManager } from './users/users-manager';
 export { AuditLogViewer } from './audit/audit-log-viewer';
 export { MastersManager } from './masters/masters-manager';
+export { RolesManager } from './roles/roles-manager';
+export { AiSettingsPage, FeatureFlagsPage } from './settings/ai-settings';

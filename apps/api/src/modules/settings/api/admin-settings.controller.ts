@@ -1,6 +1,14 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
-import { type CandidateLoginSettings, CandidateLoginSettingsSchema } from '@recruit/contracts';
-import { ZodPipe } from '@recruit/server-core';
+import {
+  type AiSettings,
+  AiSettingsSchema,
+  type AiUsage,
+  type CandidateLoginSettings,
+  CandidateLoginSettingsSchema,
+  type FeatureFlags,
+  FeatureFlagsSchema,
+} from '@recruit/contracts';
+import { Public, ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
 import { SettingsService } from '../application/settings.service';
 
@@ -21,5 +29,47 @@ export class AdminSettingsController {
     @Body(new ZodPipe(CandidateLoginSettingsSchema)) body: CandidateLoginSettings,
   ): Promise<CandidateLoginSettings> {
     return this.settings.updateCandidateLogin(body);
+  }
+
+  @Get('ai')
+  @RequirePermission('settings.setting.manage', { minScope: 'all' })
+  getAi(): Promise<AiSettings> {
+    return this.settings.getAi();
+  }
+
+  @Put('ai')
+  @RequirePermission('settings.setting.manage', { minScope: 'all' })
+  updateAi(@Body(new ZodPipe(AiSettingsSchema)) body: AiSettings): Promise<AiSettings> {
+    return this.settings.updateAi(body);
+  }
+
+  @Get('ai/usage')
+  @RequirePermission('settings.setting.manage', { minScope: 'all' })
+  aiUsage(): Promise<AiUsage> {
+    return this.settings.aiUsage();
+  }
+
+  @Get('features')
+  @RequirePermission('settings.setting.manage', { minScope: 'all' })
+  getFeatures(): Promise<FeatureFlags> {
+    return this.settings.getFeatures();
+  }
+
+  @Put('features')
+  @RequirePermission('settings.setting.manage', { minScope: 'all' })
+  updateFeatures(@Body(new ZodPipe(FeatureFlagsSchema)) body: FeatureFlags): Promise<FeatureFlags> {
+    return this.settings.updateFeatures(body);
+  }
+}
+
+/** Which features are on, for every portal to show or hide them (FR-ADM-12). */
+@Controller('public/features')
+export class PublicFeaturesController {
+  constructor(private readonly settings: SettingsService) {}
+
+  @Public()
+  @Get()
+  get(): Promise<FeatureFlags> {
+    return this.settings.getFeatures();
   }
 }

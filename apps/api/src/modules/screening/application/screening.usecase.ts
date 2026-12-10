@@ -11,6 +11,7 @@ import {
   type ScreenJobResult,
 } from '@recruit/contracts';
 import { AppError, RequestContext } from '@recruit/server-core';
+import { SettingsService } from '../../settings';
 import { OutboxService } from '../../../infra/outbox.service';
 import { AuditService } from '../../activity-audit';
 import { ApplicationDirectory } from '../../applications';
@@ -42,6 +43,7 @@ export class ScreeningUseCase {
     private readonly people: UserDirectory,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly settings: SettingsService,
   ) {}
 
   async get(applicationId: string): Promise<ScreeningState> {
@@ -84,6 +86,7 @@ export class ScreeningUseCase {
         status: HttpStatus.CONFLICT,
       });
     }
+    const thresholds = await this.settings.getAi();
     await this.repository.transaction(async (tx) => {
       await tx.aiScreening.update({
         where: { applicationId: app.id },
@@ -95,7 +98,12 @@ export class ScreeningUseCase {
           version: { increment: 1 },
         },
       });
-      await this.applications.setRanking(app.id, input.score, scoreBucket(input.score), tx);
+      await this.applications.setRanking(
+        app.id,
+        input.score,
+        scoreBucket(input.score, thresholds),
+        tx,
+      );
       // Overrides are kept to tune prompts later (docs/prd.md §6.2 step 6).
       await this.audit.record(
         {
@@ -149,7 +157,7 @@ export class ScreeningUseCase {
     return {
       status: row.status as ScreeningStatus,
       score,
-      bucket: score === null ? null : scoreBucket(score),
+      bucket: score === null ? null : scoreBucket(score, await this.settings.getAi()),
       aiScore: row.finalScore,
       rubricScore: row.rubricScore,
       ruleScore: row.ruleScore,

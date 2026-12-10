@@ -25,6 +25,7 @@ import {
   WHATSAPP_KINDS,
 } from '../domain/notification-plan';
 import { EmailSender } from '../infra/email.sender';
+import { PlatformSettings } from '../../../infra/infra.module';
 import { NotifyRepository } from '../infra/notify-repository';
 import { WHATSAPP_SENDER, type WhatsAppSender } from '../infra/whatsapp.sender';
 import { activityEmail } from '../templates/activity-emails';
@@ -62,6 +63,7 @@ export class NotifyUseCase {
     private readonly email: EmailSender,
     @Inject(WHATSAPP_SENDER) private readonly whatsapp: WhatsAppSender,
     @InjectEnv() private readonly env: WorkerEnv,
+    private readonly settings: PlatformSettings,
   ) {}
 
   async execute(job: OutboxJobData<ActivityEvent>): Promise<'sent' | 'skipped'> {
@@ -76,6 +78,8 @@ export class NotifyUseCase {
     const messages = uniqueRecipients(planned);
     if (messages.length === 0) return 'skipped';
     // Candidates choose their channels (FR-CAN-09); staff always get email when there is one.
+    // An admin can switch WhatsApp off platform-wide (FR-ADM-12).
+    const whatsappOn = (await this.settings.features()).whatsapp;
     const prefs = await this.repository.preferences(
       messages.flatMap((m) => (m.to.portal === 'candidate' && m.to.userId ? [m.to.userId] : [])),
     );
@@ -83,7 +87,7 @@ export class NotifyUseCase {
       const pref = m.to.userId ? prefs.get(m.to.userId) : undefined;
       await this.deliver(m, dedupeKey, {
         email: m.to.portal !== 'candidate' || (pref?.email ?? true),
-        whatsapp: m.to.portal === 'candidate' && (pref?.whatsapp ?? true),
+        whatsapp: whatsappOn && m.to.portal === 'candidate' && (pref?.whatsapp ?? true),
       });
     }
     return 'sent';
