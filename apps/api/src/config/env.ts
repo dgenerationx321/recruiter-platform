@@ -78,6 +78,26 @@ export const apiEnvSchema = z
       .optional()
       .transform((v) => (v ? v : undefined))
       .pipe(urlWithProtocol('http', 'https').optional()),
+    /**
+     * Online invoice payments through Razorpay payment links. Off unless the key id, secret and
+     * webhook secret are all set.
+     */
+    RAZORPAY_KEY_ID: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    RAZORPAY_KEY_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    RAZORPAY_WEBHOOK_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    RAZORPAY_API_URL: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
     /** Provider URLs, overridable for tests or a proxy; the real ones by default. */
     GOOGLE_CALENDAR_API_URL: z
       .string()

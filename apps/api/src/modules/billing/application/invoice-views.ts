@@ -6,6 +6,7 @@ import {
   type InvoiceStatus,
   type InvoiceSummary,
   type PaymentMethod,
+  type PaymentLinkItem,
 } from '@recruit/contracts';
 import type { InvoiceFull, InvoiceRow } from '../infra/invoices.repository';
 
@@ -52,6 +53,7 @@ export function toDetail(
   clientName: string,
   today: string,
   live: InvoiceSnapshot,
+  online: { link: PaymentLinkItem | null; enabled: boolean } = { link: null, enabled: false },
 ): InvoiceDetail {
   // Issued invoices print what was true when issued; drafts show today's details.
   const snap = (r.snapshot as InvoiceSnapshot | null) ?? live;
@@ -85,5 +87,7 @@ export function toDetail(
       issuedOn: isoDay(c.issuedOn),
     })),
     placement: (r.placement as InvoiceDetail['placement']) ?? null,
+    paymentLink: online.link,
+    onlinePayments: online.enabled,
   };
 }

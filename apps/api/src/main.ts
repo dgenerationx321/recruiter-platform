@@ -12,6 +12,8 @@ async function bootstrap(): Promise<void> {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env), {
     bufferLogs: true,
+    // Webhooks (Razorpay) are verified against the exact bytes received.
+    rawBody: true,
   });
   const logger = app.get(AppLogger);
   app.useLogger(logger);

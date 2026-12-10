@@ -19,11 +19,12 @@ export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
 export const INVOICE_KINDS = ['placement', 'retainer', 'other'] as const;
 export type InvoiceKind = (typeof INVOICE_KINDS)[number];
 
-export const PAYMENT_METHODS = ['bank_transfer', 'upi', 'cheque', 'other'] as const;
+export const PAYMENT_METHODS = ['bank_transfer', 'upi', 'cheque', 'online', 'other'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   bank_transfer: 'Bank transfer',
   upi: 'UPI',
+  online: 'Online (Razorpay)',
   cheque: 'Cheque',
   other: 'Other',
 };
@@ -215,6 +216,27 @@ export interface InvoiceDetail extends InvoiceSummary {
   creditNotes: CreditNoteItem[];
   /** Placement invoices: who joined where. */
   placement: { candidateName: string | null; jobTitle: string; joinedOn: string } | null;
+  /** The latest online payment link, if one was made. */
+  paymentLink: PaymentLinkItem | null;
+  /** Whether this site can take payments online (Razorpay keys set). */
+  onlinePayments: boolean;
+}
+
+export const PAYMENT_LINK_STATUSES = ['created', 'paid', 'cancelled', 'expired'] as const;
+export type PaymentLinkStatus = (typeof PAYMENT_LINK_STATUSES)[number];
+
+/** A Razorpay payment link for an invoice's balance (FR-ADM-09, hld §integrations). */
+export interface PaymentLinkItem {
+  url: string;
+  status: PaymentLinkStatus;
+  amountPaise: number;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+/** A link can be made while something is still owed on an issued invoice. */
+export function canTakeOnlinePayment(status: InvoiceStatus, balancePaise: number): boolean {
+  return (status === 'issued' || status === 'partially_paid') && balancePaise > 0;
 }
 export interface InvoicePage {
   items: InvoiceSummary[];
