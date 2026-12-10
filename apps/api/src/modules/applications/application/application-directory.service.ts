@@ -18,8 +18,27 @@ export class ApplicationDirectory {
   async find(id: string) {
     const row = await this.repository.find(await this.access.tenantId(), id);
     return row
-      ? { id: row.id, orgId: row.orgId, jobId: row.jobId, stage: row.stage, status: row.status }
+      ? {
+          id: row.id,
+          orgId: row.orgId,
+          jobId: row.jobId,
+          candidateId: row.candidateId,
+          ownerRecruiterId: row.ownerRecruiterId,
+          stage: row.stage,
+          status: row.status,
+        }
       : null;
+  }
+
+  /** A candidate's applications, newest first. */
+  async ofCandidate(candidateId: string): Promise<{ id: string; jobId: string; status: string }[]> {
+    const rows = await this.repository.db.application.findMany({
+      where: { orgId: await this.access.tenantId(), candidateId },
+      select: { id: true, jobId: true, status: true },
+      orderBy: { appliedAt: 'desc' },
+      take: 200,
+    });
+    return rows;
   }
 
   /** Of these applications, the ones on this job, with their candidate and status. */

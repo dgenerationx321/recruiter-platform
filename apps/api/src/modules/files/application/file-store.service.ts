@@ -89,6 +89,22 @@ export class FileStore {
     };
   }
 
+  /** A document attached to a message: PDF, DOC or DOCX, with the same checks as a resume. */
+  uploadDocument(
+    file: IncomingFile | undefined,
+    orgId: string,
+    folder: string,
+  ): Promise<UploadedFile> {
+    return this.uploadResume(file, orgId, folder);
+  }
+
+  /** Name, size and scan state of several files. */
+  async refs(ids: string[], orgId: string): Promise<Map<string, StoredFileRef>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.repository.findMany([...new Set(ids)], orgId);
+    return new Map(rows.map((r) => [r.id, toRef(r)]));
+  }
+
   /** A bulk-import file: a .zip of resumes or an .xlsx sheet, told apart by its bytes. */
   async uploadImport(
     file: IncomingFile | undefined,

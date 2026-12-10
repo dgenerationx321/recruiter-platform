@@ -6,6 +6,7 @@ import {
   applicationCreated,
   consentRequested,
   consentResponded,
+  conversationPosted,
   feedbackAdded,
   interviewCancelled,
   interviewScheduled,
@@ -39,6 +40,7 @@ export const ACTIVITY_EVENTS = [
   'offer.updated',
   'joining.recorded',
   'joining.exited',
+  'conversation.posted',
 ] as const;
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 
@@ -145,6 +147,23 @@ export class NotifyUseCase {
         if (job.eventType === 'offer.made') return offerMade(ctx, offer, clients);
         const { status } = (job as OutboxJobData<'offer.updated'>).payload;
         return offerUpdated(ctx, status, clients);
+      }
+      case 'conversation.posted': {
+        const { messageId } = (job as OutboxJobData<'conversation.posted'>).payload;
+        const post = await this.repository.conversationPost(messageId);
+        const ctx = post ? await this.repository.application(post.applicationId) : null;
+        if (!post || !ctx) return [];
+        const fromCandidate = post.authorType === 'candidate';
+        const [author] = fromCandidate ? [] : await this.repository.users([post.authorId]);
+        const owner = post.ownerRecruiterId
+          ? await this.repository.users([post.ownerRecruiterId])
+          : [];
+        return conversationPosted(
+          ctx,
+          { fromCandidate, author: author?.fullName ?? null, preview: post.body },
+          // Our team: the owner and the job's recruiters, never the person who wrote it.
+          [...owner, ...ctx.recruiters].filter((r) => r.userId !== post.authorId),
+        );
       }
       case 'joining.recorded':
       case 'joining.exited': {

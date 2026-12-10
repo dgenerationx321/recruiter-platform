@@ -1464,3 +1464,23 @@ model NotificationPreference {
 
   @@map("notification_preferences")
 }
+
+/// One post in the conversation between a candidate and our team about an application (FR-CAN-14).
+model ConversationMessage {
+  id            String    @id @db.Char(26)
+  orgId         String    @map("org_id") @db.Char(26)
+  applicationId String    @map("application_id") @db.Char(26)
+  candidateId   String    @map("candidate_id") @db.Char(26)
+  authorId      String    @map("author_id") @db.Char(26)
+  /// candidate | internal
+  authorType    String    @map("author_type") @db.VarChar(20)
+  body          String    @db.Text
+  fileId        String?   @map("file_id") @db.Char(26)
+  /// When the other side first saw it.
+  readAt        DateTime? @map("read_at") @db.DateTime(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([applicationId, createdAt])
+  @@index([candidateId, createdAt])
+  @@map("conversation_messages")
+}

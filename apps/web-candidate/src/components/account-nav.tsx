@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/account', label: 'Profile' },
   { href: '/account/applications', label: 'Applications' },
+  { href: '/account/messages', label: 'Messages' },
   { href: '/account/security', label: 'Sign-in and security' },
 ];
 

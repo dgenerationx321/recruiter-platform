@@ -217,6 +217,28 @@ export class NotifyRepository {
     };
   }
 
+  async conversationPost(id: string): Promise<{
+    applicationId: string;
+    authorType: string;
+    authorId: string;
+    body: string;
+    ownerRecruiterId: string | null;
+  } | null> {
+    const row = await this.prisma.client.conversationMessage.findUnique({ where: { id } });
+    if (!row) return null;
+    const app = await this.prisma.client.application.findUnique({
+      where: { id: row.applicationId },
+      select: { ownerRecruiterId: true },
+    });
+    return {
+      applicationId: row.applicationId,
+      authorType: row.authorType,
+      authorId: row.authorId,
+      body: row.body,
+      ownerRecruiterId: app?.ownerRecruiterId ?? null,
+    };
+  }
+
   async feedback(id: string): Promise<{ userId: string; recommendation: string } | null> {
     return this.prisma.client.interviewFeedback.findUnique({
       where: { id },

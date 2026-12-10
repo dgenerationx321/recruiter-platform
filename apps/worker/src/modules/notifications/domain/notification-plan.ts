@@ -549,6 +549,39 @@ export function joiningExited(
   }));
 }
 
+/** FR-CAN-14: a new post in a conversation reaches the other side. */
+export function conversationPosted(
+  c: ApplicationContext,
+  post: { fromCandidate: boolean; author: string | null; preview: string },
+  team: Recipient[],
+): PlannedMessage[] {
+  const preview = post.preview.length > 140 ? `${post.preview.slice(0, 137)}…` : post.preview;
+  if (post.fromCandidate) {
+    return team.map((to) => ({
+      to,
+      kind: 'conversation.posted',
+      title: `${name(c.candidateName)} wrote about ${c.jobTitle}`,
+      body: preview || 'Sent a file',
+      link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+      email: null,
+    }));
+  }
+  return [
+    {
+      to: c.candidate,
+      kind: 'conversation.posted',
+      title: `New message from ${post.author ?? 'your recruiter'}`,
+      body: `${c.jobTitle}: ${preview || 'Sent you a file'}`,
+      link: `/account/messages?application=${c.applicationId}`,
+      email: {
+        heading: `${post.author ?? 'Your recruiter'} sent you a message`,
+        lines: [`About ${c.jobTitle}:`, preview || 'They sent you a file.'],
+        cta: 'Read and reply',
+      },
+    },
+  ];
+}
+
 /**
  * Candidate messages worth a WhatsApp copy (docs/lld-api.md §11.7): they ask for an answer or
  * fix a time. Everything else stays email and in-app.

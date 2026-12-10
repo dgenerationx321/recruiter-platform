@@ -159,7 +159,10 @@ function ApplicationItem({ application: a }: { application: MyApplication }) {
       </ol>
 
       {a.canWithdraw ? (
-        <div className="border-t pt-4">
+        <div className="flex flex-wrap gap-2 border-t pt-4">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/account/messages?application=${a.id}`}>Message recruiter</Link>
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => setWithdrawing(true)}>
             Withdraw application
           </Button>
