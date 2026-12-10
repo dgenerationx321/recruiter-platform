@@ -41,7 +41,11 @@ export interface JobAlert {
   createdAt: string;
 }
 
-const WORK_WORD: Record<WorkMode, string> = { onsite: 'on site', hybrid: 'hybrid', remote: 'remote' };
+const WORK_WORD: Record<WorkMode, string> = {
+  onsite: 'on site',
+  hybrid: 'hybrid',
+  remote: 'remote',
+};
 const TYPE_WORD: Record<EmploymentType, string> = {
   full_time: 'full time',
   contract: 'contract',
