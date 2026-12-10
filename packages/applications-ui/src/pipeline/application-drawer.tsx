@@ -31,6 +31,7 @@ import { applicationKey, PIPELINE_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 import { ScreeningSection } from './screening-section';
 import { PreScreenSection } from './prescreen-section';
+import { VoiceInterviewSection } from './voice-interview-section';
 import { CommentsThread } from '../collaboration/comments-thread';
 import { TasksSection } from '../collaboration/tasks-section';
 import { ConversationSection } from '../communications/conversation-section';
@@ -159,6 +160,7 @@ function Detail({
       <ScreeningSection applicationId={d.id} />
 
       <PreScreenSection detail={d} />
+      <VoiceInterviewSection detail={d} />
 
       {d.answers.length > 0 ? (
         <section className="grid gap-2">

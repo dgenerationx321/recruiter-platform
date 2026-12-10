@@ -64,6 +64,11 @@ import {
 } from './api/joining-documents.controller';
 import { JoiningDocumentsUseCase } from './application/joining-documents.usecase';
 import { FilesModule } from '../files';
+import {
+  InternalVoiceInterviewController,
+  PublicVoiceInterviewController,
+} from './api/voice-interviews.controller';
+import { VoiceInterviewsUseCase } from './application/voice-interviews.usecase';
 @Module({
   imports: [
     AuthModule,
@@ -78,6 +83,8 @@ import { FilesModule } from '../files';
     FilesModule,
   ],
   controllers: [
+    InternalVoiceInterviewController,
+    PublicVoiceInterviewController,
     CandidateOffersController,
     InternalJoiningDocumentsController,
     CandidateApplicationsController,
@@ -97,6 +104,7 @@ import { FilesModule } from '../files';
     ApplicationsRepository,
     ExportPipelineUseCase,
     JoiningDocumentsUseCase,
+    VoiceInterviewsUseCase,
     ApplicationAccess,
     ApplicationMover,
     ApplicationViews,

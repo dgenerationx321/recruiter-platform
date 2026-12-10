@@ -26,6 +26,7 @@ export * from './applications/qc';
 export * from './applications/submissions';
 export * from './applications/interviews';
 export * from './applications/calendar-sync';
+export * from './applications/voice-interview';
 export * from './applications/prescreen';
 export * from './applications/offers';
 export * from './applications/matching';

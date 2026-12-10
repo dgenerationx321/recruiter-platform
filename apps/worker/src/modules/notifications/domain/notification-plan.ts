@@ -797,6 +797,40 @@ export function preScreenCompleted(
   }));
 }
 
+/** Voice interview: the candidate gets the recording link (`path` holds the secret token). */
+export function voiceSent(c: ApplicationContext, path: string): PlannedMessage[] {
+  const role = c.publicCompany ? `${c.jobTitle} at ${c.publicCompany}` : c.jobTitle;
+  return [
+    {
+      to: c.candidate,
+      kind: 'voice.sent',
+      title: `Record a few answers for ${role}`,
+      body: 'A short voice interview: answer each question out loud, in your own time.',
+      link: path,
+      email: {
+        heading: `A short voice interview for ${role}`,
+        lines: [
+          'Our recruiter would like to hear from you before the next step.',
+          'Open the link on a phone or computer with a microphone, and record an answer to each question. You can listen and record again before sending. The link works for 7 days.',
+        ],
+        cta: 'Start recording',
+      },
+    },
+  ];
+}
+
+/** The candidate finished the voice interview: the recruiters hear about it. */
+export function voiceCompleted(c: ApplicationContext, team: Recipient[]): PlannedMessage[] {
+  return team.map((to) => ({
+    to,
+    kind: 'voice.completed',
+    title: `${name(c.candidateName)} recorded the voice interview for ${c.jobTitle}`,
+    body: 'Listen to the answers and read the AI notes in the pipeline.',
+    link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email: null,
+  }));
+}
+
 /**
  * Candidate messages worth a WhatsApp copy (docs/lld-api.md §11.7): they ask for an answer or
  * fix a time. Everything else stays email and in-app.
@@ -809,6 +843,7 @@ export const WHATSAPP_KINDS = new Set([
   'interview.cancelled',
   'offer.made',
   'prescreen.sent',
+  'voice.sent',
 ]);
 
 /** One message per user (a person can be both recruiter and submitter). */

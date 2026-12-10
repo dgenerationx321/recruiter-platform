@@ -126,6 +126,9 @@ import type {
   CandidateSearchResult,
   CreateCandidateInput,
   ApiKeyCreated,
+  InternalVoiceInterview,
+  PublicVoiceInterview,
+  SendVoiceInterviewRequest,
   BusyPerson,
   CalendarConnectionItem,
   CalendarSyncProvider,
@@ -490,6 +493,33 @@ export function createApiClient(options: HttpOptions) {
             NO_REFRESH,
           ),
       },
+      voice: {
+        view: (token: string) =>
+          http.request<PublicVoiceInterview>(
+            'GET',
+            `/public/voice/${token}`,
+            undefined,
+            NO_REFRESH,
+          ),
+        answer: (token: string, no: number, file: Blob, durationSec: number) => {
+          const form = new FormData();
+          form.append('durationSec', String(Math.max(1, Math.round(durationSec))));
+          form.append('file', file, 'answer');
+          return http.request<PublicVoiceInterview>(
+            'POST',
+            `/public/voice/${token}/answers/${no}`,
+            form,
+            NO_REFRESH,
+          );
+        },
+        complete: (token: string) =>
+          http.request<PublicVoiceInterview>(
+            'POST',
+            `/public/voice/${token}/complete`,
+            undefined,
+            NO_REFRESH,
+          ),
+      },
       submitLead: (body: PublicLeadInput) =>
         http.request<{ ok: true }>('POST', '/public/leads', body, NO_REFRESH),
       features: () => http.request<FeatureFlags>('GET', '/public/features', undefined, NO_REFRESH),
@@ -550,6 +580,25 @@ export function createApiClient(options: HttpOptions) {
       ),
     },
     internal: {
+      voice: {
+        get: (applicationId: string) =>
+          http
+            .request<{
+              voiceInterview: InternalVoiceInterview | null;
+            }>('GET', `/internal/applications/${applicationId}/voice-interview`)
+            .then((r) => r.voiceInterview),
+        send: (applicationId: string, body: SendVoiceInterviewRequest) =>
+          http
+            .request<{
+              voiceInterview: InternalVoiceInterview | null;
+            }>('POST', `/internal/applications/${applicationId}/voice-interview`, body)
+            .then((r) => r.voiceInterview),
+        listen: (applicationId: string, answerId: string) =>
+          http.request<FileDownload>(
+            'GET',
+            `/internal/applications/${applicationId}/voice-interview/answers/${answerId}/audio`,
+          ),
+      },
       prescreen: {
         get: (applicationId: string) =>
           http

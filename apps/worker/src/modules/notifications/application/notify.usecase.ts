@@ -10,6 +10,8 @@ import {
   conversationPosted,
   preScreenCompleted,
   preScreenSent,
+  voiceCompleted,
+  voiceSent,
   feedbackAdded,
   interviewCancelled,
   interviewScheduled,
@@ -51,6 +53,8 @@ export const ACTIVITY_EVENTS = [
   'comment.posted',
   'prescreen.sent',
   'prescreen.completed',
+  'voice.sent',
+  'voice.completed',
 ] as const;
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 
@@ -254,6 +258,22 @@ export class NotifyUseCase {
           [pre.createdBy, pre.ownerRecruiterId].filter((x): x is string => x !== null),
         );
         return preScreenCompleted(ctx, [...people, ...ctx.recruiters], pre.knockoutFailed);
+      }
+      case 'voice.sent':
+      case 'voice.completed': {
+        const { voiceInterviewId } = (job as OutboxJobData<'voice.sent'>).payload;
+        const voice = await this.repository.voiceInterview(voiceInterviewId);
+        const ctx = voice ? await this.repository.application(voice.applicationId) : null;
+        if (!voice || !ctx) return [];
+        if (job.eventType === 'voice.sent') {
+          // A newer link replaced this one before it went out: send nothing.
+          if (voice.status !== 'sent') return [];
+          return voiceSent(ctx, `/voice/${this.secretBox.decrypt(voice.tokenEnc)}`);
+        }
+        const people = await this.repository.users(
+          [voice.createdBy, voice.ownerRecruiterId].filter((x): x is string => x !== null),
+        );
+        return voiceCompleted(ctx, [...people, ...ctx.recruiters]);
       }
       case 'conversation.posted': {
         const { messageId } = (job as OutboxJobData<'conversation.posted'>).payload;

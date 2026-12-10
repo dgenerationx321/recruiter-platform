@@ -4,7 +4,11 @@ import { type OutboxJobData, QUEUES } from '@recruit/contracts';
 import { RequestContext } from '@recruit/server-core';
 import type { Job } from 'bullmq';
 import { AiError } from '../../ai-gateway';
-import { GenerateResumeHelpUseCase } from '../application/generate-resume-help.usecase';
+import { type VoiceOutcome, VoiceInterviewUseCase } from '../application/voice-interview.usecase';
+import {
+  GenerateResumeHelpUseCase,
+  type ResumeHelpOutcome,
+} from '../application/generate-resume-help.usecase';
 import { GenerateJdUseCase, type JdOutcome } from '../application/generate-jd.usecase';
 import { GenerateRubricUseCase, type RubricOutcome } from '../application/generate-rubric.usecase';
 import {
@@ -23,7 +27,9 @@ type ScreeningEvent =
   | OutboxJobData<'screening.requested'>
   | OutboxJobData<'jd.requested'>
   | OutboxJobData<'prescreen.completed'>
-  | OutboxJobData<'resume_help.requested'>;
+  | OutboxJobData<'resume_help.requested'>
+  | OutboxJobData<'voice.answer_uploaded'>
+  | OutboxJobData<'voice.completed'>;
 
 /**
  * Consumer for the screening queue: rubrics from JDs and application scores. Model calls are
@@ -40,13 +46,22 @@ export class ScreeningProcessor extends WorkerHost {
     private readonly generateJd: GenerateJdUseCase,
     private readonly summarisePreScreen: SummarisePreScreenUseCase,
     private readonly generateResumeHelp: GenerateResumeHelpUseCase,
+    private readonly voice: VoiceInterviewUseCase,
   ) {
     super();
   }
 
   async process(
     job: Job<ScreeningEvent>,
-  ): Promise<RubricOutcome | ScoreOutcome | JdOutcome | PreScreenOutcome | 'needs_review'> {
+  ): Promise<
+    | RubricOutcome
+    | ScoreOutcome
+    | JdOutcome
+    | PreScreenOutcome
+    | ResumeHelpOutcome
+    | VoiceOutcome
+    | 'needs_review'
+  > {
     const requestId = job.data.requestId ?? `job-${job.id ?? 'unknown'}`;
     return RequestContext.run({ requestId }, async () => {
       const data = job.data;
@@ -79,6 +94,10 @@ export class ScreeningProcessor extends WorkerHost {
         }
         case 'jd.requested':
           return this.generateJd.execute(data.payload.draftId);
+        case 'voice.answer_uploaded':
+          return this.voice.answerUploaded(data.payload.answerId);
+        case 'voice.completed':
+          return this.voice.completed(data.payload.voiceInterviewId);
         case 'resume_help.requested':
           return this.generateResumeHelp.execute(data.payload.helpId);
         case 'prescreen.completed':

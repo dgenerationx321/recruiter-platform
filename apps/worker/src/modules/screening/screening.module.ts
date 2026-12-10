@@ -1,6 +1,9 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { GenerateResumeHelpUseCase } from './application/generate-resume-help.usecase';
+import { FilesModule } from '../files';
+import { VoiceInterviewUseCase } from './application/voice-interview.usecase';
+import { SpeechToText } from './infra/speech-to-text';
 import { GenerateJdUseCase } from './application/generate-jd.usecase';
 import { SummarisePreScreenUseCase } from './application/summarise-prescreen.usecase';
 import { QUEUES } from '@recruit/contracts';
@@ -20,6 +23,7 @@ import { ScreeningRepository } from './infra/screening-repository';
       defaultJobOptions: { ...DEFAULT_JOB_OPTIONS, attempts: 3 },
     }),
     AiGatewayModule,
+    FilesModule,
   ],
   providers: [
     RubricRepository,
@@ -29,6 +33,8 @@ import { ScreeningRepository } from './infra/screening-repository';
     GenerateJdUseCase,
     SummarisePreScreenUseCase,
     GenerateResumeHelpUseCase,
+    SpeechToText,
+    VoiceInterviewUseCase,
     ScreeningProcessor,
   ],
 })

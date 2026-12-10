@@ -94,6 +94,12 @@ export const EventSchemas = {
   /** Billing, for accounting webhooks. */
   'invoice.issued': z.object({ v: z.literal(1), invoiceId: z.string() }),
   'payment.recorded': z.object({ v: z.literal(1), invoiceId: z.string(), paymentId: z.string() }),
+  /** A recruiter sent a voice interview link; the candidate is told. */
+  'voice.sent': z.object({ v: z.literal(1), voiceInterviewId: z.string() }),
+  /** A recorded answer arrived: scan it and transcribe it. */
+  'voice.answer_uploaded': z.object({ v: z.literal(1), answerId: z.string() }),
+  /** The candidate finished; assess once the transcripts are in. */
+  'voice.completed': z.object({ v: z.literal(1), voiceInterviewId: z.string() }),
   /** Someone connected a calendar (FR-PLT-08); their upcoming interviews are written to it. */
   'calendar.connected': z.object({ v: z.literal(1), connectionId: z.string() }),
   /** A candidate asked for resume help (FR-CAN-12); the worker writes it. */
@@ -179,6 +185,9 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'file.uploaded': [QUEUES.importsExports],
   'resume_help.requested': [QUEUES.screening],
   'calendar.connected': [QUEUES.calendarSync],
+  'voice.sent': [QUEUES.notifications],
+  'voice.answer_uploaded': [QUEUES.screening],
+  'voice.completed': [QUEUES.screening, QUEUES.notifications],
 };
 
 /** The BullMQ job data for an outbox event. */
