@@ -62,6 +62,8 @@ export const EventSchemas = {
   'task.assigned': z.object({ v: z.literal(1), taskId: z.string() }),
   /** A comment mentioned people (or was shared with the client). */
   'comment.posted': z.object({ v: z.literal(1), commentId: z.string() }),
+  /** Someone asked for an AI job-description draft. */
+  'jd.requested': z.object({ v: z.literal(1), draftId: z.string() }),
   'offer.made': z.object({ v: z.literal(1), offerId: z.string() }),
   'offer.updated': z.object({ v: z.literal(1), offerId: z.string(), status: z.string() }),
   /** Joined or did not join; joining starts the guarantee and, later, the invoice. */
@@ -133,6 +135,7 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'message.requested': [QUEUES.notifications],
   'conversation.posted': [QUEUES.notifications],
   'task.assigned': [QUEUES.notifications],
+  'jd.requested': [QUEUES.screening],
   'comment.posted': [QUEUES.notifications],
   'offer.made': [QUEUES.notifications],
   'offer.updated': [QUEUES.notifications],

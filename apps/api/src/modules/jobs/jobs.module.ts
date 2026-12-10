@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { JdDraftsController } from './api/jd-drafts.controller';
+import { JdDraftsUseCase } from './application/jd-drafts.usecase';
 import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
 import { IamModule } from '../iam';
@@ -33,8 +35,14 @@ import { JobsRepository } from './infra/jobs.repository';
  */
 @Module({
   imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule],
-  controllers: [InternalJobsController, ClientJobsController, PublicJobsController],
+  controllers: [
+    InternalJobsController,
+    ClientJobsController,
+    PublicJobsController,
+    JdDraftsController,
+  ],
   providers: [
+    JdDraftsUseCase,
     JobsRepository,
     JobAccess,
     JobInputs,

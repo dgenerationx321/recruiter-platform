@@ -1,4 +1,6 @@
 import type {
+  JdDraft,
+  JdDraftInput,
   JobMatch,
   ClientDashboard,
   FunnelReport,
@@ -150,6 +152,14 @@ import { Http, type HttpOptions } from './http';
 const NO_REFRESH = { refreshOnUnauthorized: false } as const;
 
 /** One file in the `file` field of a multipart body. */
+/** AI job-description drafts, under the portal's prefix. */
+function jdDraftsApi(http: Http, base: string) {
+  return {
+    request: (body: JdDraftInput) => http.request<JdDraft>('POST', base, body),
+    get: (id: string) => http.request<JdDraft>('GET', `${base}/${id}`),
+  };
+}
+
 /** Comments: our team and clients use the same calls under their own prefix. */
 function commentsApi(http: Http, base: string) {
   return {
@@ -347,6 +357,7 @@ export function createApiClient(options: HttpOptions) {
           http.request<ClientSubmissionDetail>('POST', `/client/offers/${offerId}`, body),
       },
       comments: commentsApi(http, '/client/comments'),
+      jdDrafts: jdDraftsApi(http, '/client/jd-drafts'),
       dashboard: () => http.request<ClientDashboard>('GET', '/client/dashboard'),
       interviews: {
         list: (query: Partial<ClientInterviewsQuery> = {}) =>
@@ -483,6 +494,7 @@ export function createApiClient(options: HttpOptions) {
         cancel: (id: string) => http.request<TaskItem>('POST', `/internal/tasks/${id}/cancel`),
       },
       comments: commentsApi(http, '/internal/comments'),
+      jdDrafts: jdDraftsApi(http, '/internal/jd-drafts'),
       conversations: {
         thread: (applicationId: string) =>
           http.request<Conversation>('GET', `/internal/applications/${applicationId}/conversation`),

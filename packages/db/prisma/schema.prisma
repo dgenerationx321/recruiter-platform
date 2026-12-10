@@ -1540,3 +1540,24 @@ model Comment {
   @@index([subjectType, subjectId, createdAt])
   @@map("comments")
 }
+
+/// An AI job-description draft someone asked for (FR-CLI-04); the worker fills `output`.
+model JdDraft {
+  id             String    @id @db.Char(26)
+  orgId          String    @map("org_id") @db.Char(26)
+  requestedBy    String    @map("requested_by") @db.Char(26)
+  /// The requester's organization (a client, or ours).
+  requesterOrgId String    @map("requester_org_id") @db.Char(26)
+  input          Json
+  /// pending | ready | failed
+  status         String    @default("pending") @db.VarChar(20)
+  /// ai | rules
+  mode           String?   @db.VarChar(20)
+  output         Json?
+  error          String?   @db.VarChar(500)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  completedAt    DateTime? @map("completed_at") @db.DateTime(3)
+
+  @@index([requestedBy, createdAt])
+  @@map("jd_drafts")
+}
