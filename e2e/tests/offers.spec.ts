@@ -102,10 +102,10 @@ test.describe('Offers and joining', () => {
     await form.getByLabel('Offered CTC (lakhs a year)').fill('28.5');
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(team.getByText('Offer recorded')).toBeVisible();
-    await expect(team.getByText('₹28.5 L')).toBeVisible();
+    await expect(team.getByText('₹28.5 L').first()).toBeVisible();
 
     await candidate.goto(`${URLS.candidate}/account/applications`);
-    await expect(candidate.getByText('Offer received')).toBeVisible();
+    await expect(candidate.getByText('Offer received').first()).toBeVisible();
     await expect(candidate.getByText(/Offer: ₹28\.5 L a year/)).toBeVisible();
 
     await team.getByRole('button', { name: 'Accepted', exact: true }).click();
@@ -116,7 +116,7 @@ test.describe('Offers and joining', () => {
       .getByRole('button', { name: 'Record joining' })
       .click();
     await expect(team.getByText('Joining recorded; the guarantee has started')).toBeVisible();
-    await expect(team.getByText(/Replacement guarantee until/)).toBeVisible();
+    await expect(team.getByText(/Replacement guarantee until/).first()).toBeVisible();
 
     // ── The day 1 check-in ──
     await team.getByRole('button', { name: 'Record', exact: true }).first().click();
