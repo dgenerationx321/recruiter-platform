@@ -103,6 +103,19 @@ export interface ResumeDocSummary {
 export function formatResumeMonth(value: string): string {
   if (!value) return '';
   const [y, m] = value.split('-');
-  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const names = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   return `${names[Number(m) - 1] ?? ''} ${y ?? ''}`.trim();
 }
