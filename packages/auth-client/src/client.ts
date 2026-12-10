@@ -927,6 +927,8 @@ export function createApiClient(options: HttpOptions) {
         list: (query: InvoiceListParams = {}) =>
           http.request<InvoicePage>('GET', '/admin/invoices', undefined, { query }),
         revenue: () => http.request<RevenueSummary>('GET', '/admin/invoices/revenue'),
+        paymentLink: (id: string) =>
+          http.request<InvoiceDetail>('POST', `/admin/invoices/${id}/payment-link`),
         export: (body: Partial<ExportInvoicesRequest> = {}) =>
           http.request<ExportJobItem>('POST', '/admin/invoices/export', body),
         get: (id: string) => http.request<InvoiceDetail>('GET', `/admin/invoices/${id}`),

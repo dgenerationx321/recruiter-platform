@@ -1,4 +1,18 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+  type RawBodyRequest,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
 import {
   type BillingProfile,
   BillingProfileSchema,
@@ -21,11 +35,12 @@ import {
   UpdateDraftRequestSchema,
   VersionRequestSchema,
 } from '@recruit/contracts';
-import { RequestContext, ZodPipe } from '@recruit/server-core';
+import { Public, RequestContext, ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
 import { SettingsService } from '../../settings';
 import { ExportInvoicesUseCase } from '../application/export-invoices.usecase';
 import { InvoicesUseCase } from '../application/invoices.usecase';
+import { PaymentLinksUseCase } from '../application/payment-links.usecase';
 
 const id = new ZodPipe(UlidSchema);
 const version = new ZodPipe(VersionRequestSchema);
@@ -37,7 +52,15 @@ export class InvoicesController {
     private readonly invoices: InvoicesUseCase,
     private readonly settings: SettingsService,
     private readonly exportInvoices: ExportInvoicesUseCase,
+    private readonly paymentLinks: PaymentLinksUseCase,
   ) {}
+
+  /** A Razorpay link for the balance; any older open link stops working. */
+  @Post('invoices/:id/payment-link')
+  @RequirePermission('billing.invoice.manage', { minScope: 'all' })
+  paymentLink(@Param('id', id) invoiceId: string): Promise<InvoiceDetail> {
+    return this.paymentLinks.create(invoiceId);
+  }
 
   /** FR-PLT-07: the invoice register as a spreadsheet, built in the background. */
   @Post('invoices/export')
@@ -157,4 +180,21 @@ export class ClientInvoicesController {
 function clientOrg(): string {
   const { orgId } = RequestContext.requireActor();
   return orgId ?? '-';
+}
+
+/** Razorpay calls this when a payment link is paid, cancelled or expires. */
+@Controller('public/webhooks')
+export class RazorpayWebhookController {
+  constructor(private readonly paymentLinks: PaymentLinksUseCase) {}
+
+  @Public()
+  @Post('razorpay')
+  @HttpCode(HttpStatus.OK)
+  async razorpay(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('x-razorpay-signature') signature: string | undefined,
+  ): Promise<{ ok: true }> {
+    await this.paymentLinks.webhook(req.rawBody, signature);
+    return { ok: true };
+  }
 }

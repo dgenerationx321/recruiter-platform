@@ -19,6 +19,7 @@ import {
   type RevenueSummary,
   SAC_RECRUITMENT,
   type UpdateDraftRequest,
+  type PaymentLinkStatus,
 } from '@recruit/contracts';
 import type { Prisma } from '@recruit/db';
 import { RequestContext } from '@recruit/server-core';
@@ -35,6 +36,7 @@ import {
   settledStatus,
 } from '../domain/invoice-rules';
 import { type InvoiceFull, InvoicesRepository } from '../infra/invoices.repository';
+import { RazorpayClient } from '../infra/razorpay.client';
 import { ContractDirectory } from './contract-directory.service';
 import { dbDay, type InvoiceSnapshot, isoDay, toDetail, toSummary } from './invoice-views';
 
@@ -54,6 +56,7 @@ export class InvoicesUseCase {
     private readonly contracts: ContractDirectory,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly razorpay: RazorpayClient,
   ) {}
 
   async list(query: InvoiceListQuery, clientOrgId?: string): Promise<InvoicePage> {
@@ -289,6 +292,68 @@ export class InvoicesUseCase {
     return this.get(id);
   }
 
+  /**
+   * A payment the gateway confirmed (Razorpay). Recorded once per gateway payment id, whatever
+   * the number of webhook deliveries; never more than is owed.
+   */
+  async recordOnlinePayment(
+    invoiceId: string,
+    amountPaise: number,
+    reference: string,
+    createdBy: string,
+  ): Promise<'recorded' | 'duplicate' | 'not_open'> {
+    return this.repository.transaction(async (tx) => {
+      const row = await this.locked(invoiceId, tx);
+      if (await tx.payment.findFirst({ where: { invoiceId, reference } })) return 'duplicate';
+      if (!canTakePayment(row.status as InvoiceStatus)) return 'not_open';
+      const total = Number(row.totalPaise);
+      const credited = Number(row.creditedPaise);
+      const take = Math.min(amountPaise, total - Number(row.paidPaise) - credited);
+      if (take <= 0) return 'not_open';
+      const paid = Number(row.paidPaise) + take;
+      const paymentId = newId();
+      await tx.payment.create({
+        data: {
+          id: paymentId,
+          orgId: row.orgId,
+          invoiceId,
+          amountPaise: BigInt(take),
+          receivedOn: dbDay(istToday()),
+          method: 'online',
+          reference,
+          createdBy,
+        },
+      });
+      await tx.invoice.update({
+        where: { id: invoiceId },
+        data: {
+          paidPaise: BigInt(paid),
+          status: settledStatus(total, paid, credited),
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(
+        {
+          action: 'billing.payment.recorded',
+          entityType: 'invoice',
+          entityId: invoiceId,
+          orgId: row.clientOrgId,
+          actorId: null,
+          actorType: 'system',
+          after: { amountPaise: take, method: 'online', gateway: 'razorpay', reference },
+        },
+        tx,
+      );
+      await this.outbox.enqueue(tx, {
+        type: 'payment.recorded',
+        aggregateType: 'invoice',
+        aggregateId: invoiceId,
+        payload: { v: 1, invoiceId, paymentId },
+      });
+      return 'recorded';
+    });
+  }
+
   /** Reverses part of an invoice (a replacement not delivered, a fee renegotiated), with its GST. */
   async creditNote(id: string, input: CreditNoteRequest): Promise<InvoiceDetail> {
     const taxable = paise(input.amountRupees);
@@ -426,7 +491,22 @@ export class InvoicesUseCase {
   private async detail(row: InvoiceFull): Promise<InvoiceDetail> {
     const name = (await this.clients.find(row.clientOrgId))?.name ?? 'Client';
     const live = row.snapshot ? null : await this.snapshot(row.clientOrgId);
-    return toDetail(row, name, istToday(), live ?? (row.snapshot as unknown as InvoiceSnapshot));
+    const link = await this.repository.db.paymentLink.findFirst({
+      where: { invoiceId: row.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    return toDetail(row, name, istToday(), live ?? (row.snapshot as unknown as InvoiceSnapshot), {
+      enabled: this.razorpay.enabled,
+      link: link
+        ? {
+            url: link.url,
+            status: link.status as PaymentLinkStatus,
+            amountPaise: Number(link.amountPaise),
+            createdAt: link.createdAt.toISOString(),
+            paidAt: link.paidAt?.toISOString() ?? null,
+          }
+        : null,
+    });
   }
 
   private async snapshot(clientOrgId: string): Promise<InvoiceSnapshot> {

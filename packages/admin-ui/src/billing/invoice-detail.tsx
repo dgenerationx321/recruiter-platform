@@ -3,6 +3,7 @@
 import { useApiClient, useCan } from '@recruit/auth-client/react';
 import { describeError } from '@recruit/auth-ui';
 import {
+  canTakeOnlinePayment,
   formatPaise,
   INVOICE_STATUS_LABEL,
   type InvoiceDetail,
@@ -22,6 +23,8 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  Copy,
+  CreditCard,
   Ban,
   FileCheck2,
   Pencil,
@@ -151,6 +154,14 @@ export function InvoiceDetailView({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <InvoiceDocument invoice={inv} />
         <div className="grid content-start gap-4">
+          <OnlinePayment
+            invoice={inv}
+            canManage={canManage}
+            busy={busy}
+            onCreate={() =>
+              void run(() => api.admin.invoices.paymentLink(inv.id), 'Payment link ready')
+            }
+          />
           <Card>
             <CardHeader>
               <CardTitle>Payments</CardTitle>
@@ -255,5 +266,75 @@ export function InvoiceDetailView({
         }
       />
     </div>
+  );
+}
+
+/**
+ * Online payment (Razorpay): finance makes a link for the balance and shares it; the client
+ * pays from their portal. Shown only when this site takes online payments.
+ */
+function OnlinePayment({
+  invoice: inv,
+  canManage,
+  busy,
+  onCreate,
+}: {
+  invoice: InvoiceDetail;
+  canManage: boolean;
+  busy: boolean;
+  onCreate: () => void;
+}) {
+  const link = inv.paymentLink;
+  const owes = canTakeOnlinePayment(inv.status, inv.balancePaise);
+  if (!inv.onlinePayments || (!link && !(canManage && owes))) return null;
+  const live = link?.status === 'created' && owes;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Pay online</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3 text-sm">
+        {link?.status === 'paid' ? (
+          <p>
+            Paid online {link.paidAt ? formatDay(link.paidAt.slice(0, 10)) : ''} ·{' '}
+            {formatPaise(link.amountPaise)}
+          </p>
+        ) : live && link ? (
+          <>
+            <p className="text-muted-foreground">
+              Card, UPI or net banking for {formatPaise(link.amountPaise)}, through Razorpay.
+            </p>
+            <Button asChild>
+              <a href={link.url} target="_blank" rel="noopener noreferrer">
+                <CreditCard aria-hidden /> {canManage ? 'Open payment page' : 'Pay now'}
+              </a>
+            </Button>
+            {canManage ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(link.url)
+                    .then(() => toast.success('Link copied'))
+                    .catch(() => toast.error('Copy it by hand'))
+                }
+              >
+                <Copy aria-hidden /> Copy link for the client
+              </Button>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-muted-foreground">
+            {link ? 'The last link is no longer open.' : 'No payment link yet.'}
+          </p>
+        )}
+        {canManage && owes && !live ? (
+          <Button variant="outline" loading={busy} onClick={onCreate}>
+            <CreditCard aria-hidden /> Create payment link
+          </Button>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }

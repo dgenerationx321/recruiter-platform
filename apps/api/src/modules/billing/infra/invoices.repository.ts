@@ -18,6 +18,10 @@ export class InvoicesRepository {
     return this.prisma.client.$transaction(fn, { timeout: 15_000 });
   }
 
+  get db(): DbClient {
+    return this.prisma.client;
+  }
+
   find(id: string, db: DbClient = this.prisma.client): Promise<InvoiceFull | null> {
     return db.invoice.findUnique({ where: { id }, include: INVOICE_INCLUDE });
   }

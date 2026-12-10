@@ -2092,3 +2092,22 @@ model VoiceAnswer {
   @@unique([voiceInterviewId, questionNo])
   @@map("voice_answers")
 }
+
+/// An online payment link for an invoice (Razorpay). Paid links record a payment once.
+model PaymentLink {
+  id          String    @id @db.Char(26)
+  invoiceId   String    @map("invoice_id") @db.Char(26)
+  provider    String    @default("razorpay") @db.VarChar(20)
+  externalId  String    @unique @map("external_id") @db.VarChar(64)
+  url         String    @db.VarChar(500)
+  amountPaise BigInt    @map("amount_paise") @db.UnsignedBigInt
+  /// created | paid | cancelled | expired
+  status      String    @default("created") @db.VarChar(20)
+  paidAt      DateTime? @map("paid_at") @db.DateTime(3)
+  createdBy   String    @map("created_by") @db.Char(26)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([invoiceId, createdAt])
+  @@map("payment_links")
+}
