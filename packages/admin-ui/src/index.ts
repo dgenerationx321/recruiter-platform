@@ -17,3 +17,4 @@ export { InvoiceDetailView } from './billing/invoice-detail';
 export { InvoicesPage } from './billing/invoices-page';
 export { LeadDetailView } from './leads/lead-detail';
 export { LeadsBoard } from './leads/leads-board';
+export { WebhooksPage } from './integrations/webhooks-page';

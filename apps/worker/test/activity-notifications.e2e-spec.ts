@@ -436,8 +436,9 @@ describe('Activity notifications (e2e)', () => {
     const [digest] = await prisma.notification.findMany({
       where: { userId: ids.reviewer, kind: 'client.digest' },
     });
+    // An earlier test's interview may also fall on today (IST), depending on when this runs.
     expect(digest).toMatchObject({
-      title: 'Your day: 1 to review',
+      title: expect.stringMatching(/^Your day: 1 to review(, 1 interviews today)?$/),
       link: expect.stringMatching(/^\/jobs\/[0-9A-Z]{26}\/candidates$/),
     });
   });

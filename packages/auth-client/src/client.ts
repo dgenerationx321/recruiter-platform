@@ -126,6 +126,10 @@ import type {
   CandidateSearchResult,
   CreateCandidateInput,
   ExportInvoicesRequest,
+  WebhookDeliveryItem,
+  WebhookEndpointInput,
+  WebhookEndpointItem,
+  WebhookSecret,
   ExportJobItem,
   FileDownload,
   ImportJobItem,
@@ -762,6 +766,25 @@ export function createApiClient(options: HttpOptions) {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
       roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      /** FR-BD-03, FR-PLT-09: outgoing webhooks. */
+      webhooks: {
+        list: () => http.request<WebhookEndpointItem[]>('GET', '/admin/webhooks'),
+        create: (body: WebhookEndpointInput) =>
+          http.request<WebhookSecret>('POST', '/admin/webhooks', body),
+        update: (id: string, body: WebhookEndpointInput & { version: number }) =>
+          http.request<WebhookEndpointItem>('PUT', `/admin/webhooks/${id}`, body),
+        remove: (id: string) => http.request<void>('DELETE', `/admin/webhooks/${id}`),
+        rotate: (id: string) =>
+          http.request<WebhookSecret>('POST', `/admin/webhooks/${id}/rotate-secret`),
+        test: (id: string) => http.request<void>('POST', `/admin/webhooks/${id}/test`),
+        deliveries: (id: string) =>
+          http.request<WebhookDeliveryItem[]>('GET', `/admin/webhooks/${id}/deliveries`),
+        retry: (deliveryId: string) =>
+          http.request<WebhookDeliveryItem>(
+            'POST',
+            `/admin/webhook-deliveries/${deliveryId}/retry`,
+          ),
+      },
       invoices: {
         list: (query: InvoiceListParams = {}) =>
           http.request<InvoicePage>('GET', '/admin/invoices', undefined, { query }),

@@ -18,6 +18,7 @@ import {
 } from '@recruit/contracts';
 import type { Prisma } from '@recruit/db';
 import { AppError, RequestContext } from '@recruit/server-core';
+import { OutboxService } from '../../../infra/outbox.service';
 import { RateLimiter } from '../../../infra/rate-limiter';
 import { AuditService } from '../../activity-audit';
 import { UserDirectory } from '../../auth';
@@ -45,6 +46,7 @@ export class LeadsUseCase {
     private readonly createOrg: CreateOrgUseCase,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
+    private readonly outbox: OutboxService,
   ) {}
 
   /** The public form. Always answers the same, so bots learn nothing from it. */
@@ -97,6 +99,7 @@ export class LeadsUseCase {
         },
         tx,
       );
+      await this.leadEvent(tx, 'lead.created', id);
     });
   }
 
@@ -134,6 +137,7 @@ export class LeadsUseCase {
         },
         tx,
       );
+      await this.leadEvent(tx, 'lead.created', id);
     });
     return this.get(id);
   }
@@ -225,6 +229,12 @@ export class LeadsUseCase {
         },
         tx,
       );
+      await this.outbox.enqueue(tx, {
+        type: 'lead.updated',
+        aggregateType: 'lead',
+        aggregateId: id,
+        payload: { v: 1, leadId: id, stageFrom: row.stage },
+      });
     });
     return this.get(id);
   }
@@ -279,8 +289,24 @@ export class LeadsUseCase {
         },
         tx,
       );
+      await this.outbox.enqueue(tx, {
+        type: 'lead.converted',
+        aggregateType: 'lead',
+        aggregateId: id,
+        payload: { v: 1, leadId: id, clientOrgId: created.id },
+      });
     });
     return this.get(id);
+  }
+
+  /** For CRM webhooks (FR-BD-03). */
+  private leadEvent(tx: Prisma.TransactionClient, type: 'lead.created', leadId: string) {
+    return this.outbox.enqueue(tx, {
+      type,
+      aggregateType: 'lead',
+      aggregateId: leadId,
+      payload: { v: 1, leadId },
+    });
   }
 
   /** People a lead can be assigned to. */

@@ -20,6 +20,13 @@ export const workerEnvSchema = z
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(5),
     /** How often the outbox relay looks for new events. */
     OUTBOX_POLL_MS: z.coerce.number().int().min(100).max(60_000).default(1_000),
+    /** How often webhook deliveries that failed are tried again. */
+    WEBHOOK_RETRY_POLL_MS: z.coerce.number().int().min(100).max(600_000).default(30_000),
+    /**
+     * Lets webhooks reach private and loopback addresses (an in-house CRM, or tests). Off by
+     * default: a webhook URL must not become a way into our own network (SSRF).
+     */
+    WEBHOOK_ALLOW_PRIVATE_URLS: booleanFlagSchema.default(false),
     /** How often due tasks and upcoming interviews are checked for reminders. */
     REMINDER_POLL_MS: z.coerce.number().int().min(100).max(600_000).default(60_000),
 

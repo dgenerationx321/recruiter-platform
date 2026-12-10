@@ -1866,3 +1866,58 @@ model PreScreenTurn {
   @@index([preScreenId, id])
   @@map("pre_screen_turns")
 }
+
+/// FR-BD-03, FR-PLT-09: a URL that receives signed POSTs for the events it picked.
+model WebhookEndpoint {
+  id            String    @id @db.Char(26)
+  orgId         String    @map("org_id") @db.Char(26)
+  name          String    @db.VarChar(80)
+  url           String    @db.VarChar(500)
+  /// Signing secret, AES-256-GCM encrypted; shown in plain text only when made or rotated.
+  secretEnc     String    @map("secret_enc") @db.VarChar(255)
+  secretHint    String    @map("secret_hint") @db.Char(4)
+  /// JSON array of WEBHOOK_EVENTS.
+  events        Json
+  active        Boolean   @default(true)
+  /// Failed tries in a row; reset by a success.
+  failureCount  Int       @default(0) @map("failure_count") @db.UnsignedInt
+  lastSuccessAt DateTime? @map("last_success_at") @db.DateTime(3)
+  lastFailureAt DateTime? @map("last_failure_at") @db.DateTime(3)
+  createdBy     String    @map("created_by") @db.Char(26)
+  updatedBy     String?   @map("updated_by") @db.Char(26)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt     DateTime? @map("deleted_at") @db.DateTime(3)
+  version       Int       @default(1)
+
+  deliveries WebhookDelivery[]
+
+  @@index([orgId, deletedAt])
+  @@map("webhook_endpoints")
+}
+
+/// One event sent (or being retried) to one endpoint. The body is fixed when first built.
+model WebhookDelivery {
+  id             String    @id @db.Char(26)
+  endpointId     String    @map("endpoint_id") @db.Char(26)
+  eventType      String    @map("event_type") @db.VarChar(40)
+  /// The outbox event this came from; one delivery per endpoint and event.
+  sourceEventId  String?   @map("source_event_id") @db.VarChar(40)
+  body           Json
+  /// pending | succeeded | failed
+  status         String    @default("pending") @db.VarChar(20)
+  attempts       Int       @default(0) @db.UnsignedTinyInt
+  responseStatus Int?      @map("response_status") @db.UnsignedSmallInt
+  error          String?   @db.VarChar(500)
+  nextAttemptAt  DateTime? @map("next_attempt_at") @db.DateTime(3)
+  deliveredAt    DateTime? @map("delivered_at") @db.DateTime(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, sourceEventId])
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
+  @@map("webhook_deliveries")
+}
