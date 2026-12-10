@@ -10,6 +10,7 @@ import {
   Database,
   KeyRound,
   MessageSquareText,
+  ReceiptIndianRupee,
   ScrollText,
   UsersRound,
   UserCog,
@@ -25,10 +26,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const canReadAudit = useCan('audit.log.read', 'all');
   const canManageTemplates = useCan('communications.template.manage');
   const canReadRoles = useCan('iam.role.read', 'all');
+  const canReadInvoices = useCan('billing.invoice.read', 'all');
   return (
     <AdminShell
       nav={[
         { href: '/admin/orgs', label: 'Clients', icon: <Building2 />, visible: canReadOrgs },
+        {
+          href: '/admin/invoices',
+          label: 'Invoices',
+          icon: <ReceiptIndianRupee />,
+          visible: canReadInvoices,
+        },
         { href: '/admin/users', label: 'Users', icon: <UserCog />, visible: canReadUsers },
         { href: '/admin/teams', label: 'Teams', icon: <UsersRound />, visible: canReadTeams },
         {

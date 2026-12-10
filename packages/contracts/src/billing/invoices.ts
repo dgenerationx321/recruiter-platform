@@ -161,6 +161,14 @@ export const InvoiceListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
 export type InvoiceListQuery = z.output<typeof InvoiceListQuerySchema>;
+/** As sent in a query string. */
+export type InvoiceListParams = {
+  status?: InvoiceStatus;
+  clientOrgId?: string;
+  overdue?: 'true';
+  page?: number;
+  pageSize?: number;
+};
 
 export interface InvoiceLine {
   description: string;

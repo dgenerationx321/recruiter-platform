@@ -21,6 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArrowLeft, ChevronDown, Pause, PencilLine, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
+import { ClientInvoicesCard } from '../billing/client-invoices-card';
 import { ContractsCard } from './contracts-card';
 import { StageNamesCard } from './stage-names-card';
 import { ConfirmDialog } from '../layout/confirm-dialog';
@@ -260,6 +261,8 @@ export function OrgDetailView({
       </section>
 
       <ContractsCard orgId={id} />
+
+      <ClientInvoicesCard orgId={id} />
 
       <StageNamesCard orgId={id} canManage={canManage} />
 

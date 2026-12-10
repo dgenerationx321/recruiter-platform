@@ -1,5 +1,6 @@
 export * from './components/brand';
 export * from './components/button';
+export * from './components/charts';
 export * from './components/data-table';
 export * from './components/dialog';
 export * from './components/field';

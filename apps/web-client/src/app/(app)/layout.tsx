@@ -8,6 +8,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const canSeeTeam = useCan('iam.user.read', 'org');
   const canSeeJobs = useCan('jobs.job.read', 'org');
   const canSeeInterviews = useCan('interviews.feedback.create');
+  const canSeeInvoices = useCan('billing.invoice.read');
   return (
     <div className="min-h-dvh">
       <AppHeader
@@ -18,6 +19,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           { href: '/', label: 'Home' },
           { href: '/jobs', label: 'Jobs', visible: canSeeJobs },
           { href: '/interviews', label: 'Interviews', visible: canSeeInterviews },
+          { href: '/invoices', label: 'Invoices', visible: canSeeInvoices },
           { href: '/team', label: 'Team', visible: canSeeTeam },
         ]}
       />

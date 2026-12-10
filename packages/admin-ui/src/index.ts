@@ -12,3 +12,6 @@ export { AuditLogViewer } from './audit/audit-log-viewer';
 export { MastersManager } from './masters/masters-manager';
 export { RolesManager } from './roles/roles-manager';
 export { AiSettingsPage, FeatureFlagsPage } from './settings/ai-settings';
+export { BillingProfilePage } from './billing/billing-profile';
+export { InvoiceDetailView } from './billing/invoice-detail';
+export { InvoicesPage } from './billing/invoices-page';

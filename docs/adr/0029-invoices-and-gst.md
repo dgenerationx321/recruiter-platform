@@ -35,6 +35,19 @@
     and by client.
 - **Printing.** Invoices print from the browser, as the resume builder does; no server PDF yet.
 
+- **UI (Phase 16c).**
+  - Finance gets **Invoices** in the admin area:
+    - a revenue summary: tiles plus two bar lists (ageing, by client), money shown short
+      (₹1.4L) with the exact figure on hover;
+    - filters by status and overdue;
+    - a detail page with the printable tax invoice and the actions its status allows
+      (edit, issue, record payment, credit note, cancel);
+    - a **Our billing details** form.
+  - A client's page lists its latest invoices and can raise one by hand.
+  - The client portal has **Invoices** (read and print only).
+  - The bar charts moved into `@recruit/ui` so admin screens can use them without a package
+    cycle.
+
 ## Not yet
 
 - E-invoicing (IRN) once turnover crosses the threshold; Razorpay payment links; reminders

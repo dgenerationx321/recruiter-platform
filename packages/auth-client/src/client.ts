@@ -1,4 +1,13 @@
 import type {
+  BillingProfile,
+  BillingProfileInput,
+  CreditNoteInput,
+  DraftInvoiceInput,
+  InvoiceDetail,
+  InvoiceListParams,
+  InvoicePage,
+  RecordPaymentInput,
+  RevenueSummary,
   ContractInput,
   ContractItem,
   StageNames,
@@ -399,6 +408,11 @@ export function createApiClient(options: HttpOptions) {
           http.request<ClientSubmissionDetail>('POST', `/client/offers/${offerId}`, body),
       },
       comments: commentsApi(http, '/client/comments'),
+      invoices: {
+        list: (query: InvoiceListParams = {}) =>
+          http.request<InvoicePage>('GET', '/client/invoices', undefined, { query }),
+        get: (id: string) => http.request<InvoiceDetail>('GET', `/client/invoices/${id}`),
+      },
       jdDrafts: jdDraftsApi(http, '/client/jd-drafts'),
       dashboard: () => http.request<ClientDashboard>('GET', '/client/dashboard'),
       interviews: {
@@ -669,6 +683,29 @@ export function createApiClient(options: HttpOptions) {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
       roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      invoices: {
+        list: (query: InvoiceListParams = {}) =>
+          http.request<InvoicePage>('GET', '/admin/invoices', undefined, { query }),
+        revenue: () => http.request<RevenueSummary>('GET', '/admin/invoices/revenue'),
+        get: (id: string) => http.request<InvoiceDetail>('GET', `/admin/invoices/${id}`),
+        create: (orgId: string, body: DraftInvoiceInput) =>
+          http.request<InvoiceDetail>('POST', `/admin/orgs/${orgId}/invoices`, body),
+        update: (id: string, body: DraftInvoiceInput & { version: number }) =>
+          http.request<InvoiceDetail>('PUT', `/admin/invoices/${id}`, body),
+        issue: (id: string, version: number) =>
+          http.request<InvoiceDetail>('POST', `/admin/invoices/${id}/issue`, { version }),
+        cancel: (id: string, version: number) =>
+          http.request<InvoiceDetail>('POST', `/admin/invoices/${id}/cancel`, { version }),
+        pay: (id: string, body: RecordPaymentInput) =>
+          http.request<InvoiceDetail>('POST', `/admin/invoices/${id}/payments`, body),
+        credit: (id: string, body: CreditNoteInput) =>
+          http.request<InvoiceDetail>('POST', `/admin/invoices/${id}/credit-notes`, body),
+      },
+      billingProfile: {
+        get: () => http.request<BillingProfile | null>('GET', '/admin/billing-profile'),
+        update: (body: BillingProfileInput) =>
+          http.request<BillingProfile>('PUT', '/admin/billing-profile', body),
+      },
       contracts: {
         list: (orgId: string) =>
           http.request<ContractItem[]>('GET', `/admin/orgs/${orgId}/contracts`),
