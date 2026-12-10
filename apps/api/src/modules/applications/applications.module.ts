@@ -3,6 +3,9 @@ import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
 import { MyCalendarFeedController, PublicCalendarController } from './api/calendar-feed.controller';
 import { CalendarFeedUseCase } from './application/calendar-feed.usecase';
+import { InternalPreScreenController, PublicPreScreenController } from './api/prescreen.controller';
+import { PreScreenUseCase } from './application/prescreen.usecase';
+import { PreScreensRepository } from './infra/prescreens.repository';
 import { CandidatesModule } from '../candidates';
 import { IamModule } from '../iam';
 import { JobsModule } from '../jobs';
@@ -75,6 +78,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     ClientOffersController,
     MyCalendarFeedController,
     PublicCalendarController,
+    InternalPreScreenController,
+    PublicPreScreenController,
   ],
   providers: [
     ApplicationsRepository,
@@ -96,6 +101,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
     ClientSubmissionsUseCase,
     InterviewsRepository,
     CalendarFeedUseCase,
+    PreScreensRepository,
+    PreScreenUseCase,
     InterviewViews,
     InterviewWorkflow,
     InternalInterviewsUseCase,

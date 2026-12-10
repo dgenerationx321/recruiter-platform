@@ -128,6 +128,31 @@ export class NotifyRepository {
     });
   }
 
+  /** A pre-screen with what its messages need. */
+  async preScreen(id: string): Promise<{
+    applicationId: string;
+    tokenEnc: string;
+    status: string;
+    createdBy: string;
+    ownerRecruiterId: string | null;
+    knockoutFailed: boolean;
+  } | null> {
+    const row = await this.prisma.client.preScreen.findUnique({ where: { id } });
+    if (!row) return null;
+    const app = await this.prisma.client.application.findUnique({
+      where: { id: row.applicationId },
+      select: { ownerRecruiterId: true, knockoutFailed: true },
+    });
+    return {
+      applicationId: row.applicationId,
+      tokenEnc: row.tokenEnc,
+      status: row.status,
+      createdBy: row.createdBy,
+      ownerRecruiterId: app?.ownerRecruiterId ?? null,
+      knockoutFailed: app?.knockoutFailed ?? false,
+    };
+  }
+
   async consent(
     id: string,
   ): Promise<{ applicationId: string; requestedBy: string; status: string } | null> {

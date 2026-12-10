@@ -7,6 +7,10 @@ import { AiError } from '../../ai-gateway';
 import { GenerateJdUseCase, type JdOutcome } from '../application/generate-jd.usecase';
 import { GenerateRubricUseCase, type RubricOutcome } from '../application/generate-rubric.usecase';
 import {
+  type PreScreenOutcome,
+  SummarisePreScreenUseCase,
+} from '../application/summarise-prescreen.usecase';
+import {
   ScoreApplicationUseCase,
   type ScoreOutcome,
 } from '../application/score-application.usecase';
@@ -16,7 +20,8 @@ type ScreeningEvent =
   | OutboxJobData<'rubric.requested'>
   | OutboxJobData<'application.created'>
   | OutboxJobData<'screening.requested'>
-  | OutboxJobData<'jd.requested'>;
+  | OutboxJobData<'jd.requested'>
+  | OutboxJobData<'prescreen.completed'>;
 
 /**
  * Consumer for the screening queue: rubrics from JDs and application scores. Model calls are
@@ -31,13 +36,14 @@ export class ScreeningProcessor extends WorkerHost {
     private readonly generateRubric: GenerateRubricUseCase,
     private readonly scoreApplication: ScoreApplicationUseCase,
     private readonly generateJd: GenerateJdUseCase,
+    private readonly summarisePreScreen: SummarisePreScreenUseCase,
   ) {
     super();
   }
 
   async process(
     job: Job<ScreeningEvent>,
-  ): Promise<RubricOutcome | ScoreOutcome | JdOutcome | 'needs_review'> {
+  ): Promise<RubricOutcome | ScoreOutcome | JdOutcome | PreScreenOutcome | 'needs_review'> {
     const requestId = job.data.requestId ?? `job-${job.id ?? 'unknown'}`;
     return RequestContext.run({ requestId }, async () => {
       const data = job.data;
@@ -70,6 +76,8 @@ export class ScreeningProcessor extends WorkerHost {
         }
         case 'jd.requested':
           return this.generateJd.execute(data.payload.draftId);
+        case 'prescreen.completed':
+          return this.summarisePreScreen.execute(data.payload.preScreenId);
         default:
           throw new Error(`No handler for ${String((data as { eventType: string }).eventType)}`);
       }

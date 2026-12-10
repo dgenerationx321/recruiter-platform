@@ -716,6 +716,46 @@ export function commentPosted(
   ];
 }
 
+/** v2 pre-screen: the candidate gets the chat link (`path` holds the secret token). */
+export function preScreenSent(c: ApplicationContext, path: string): PlannedMessage[] {
+  const role = c.publicCompany ? `${c.jobTitle} at ${c.publicCompany}` : c.jobTitle;
+  return [
+    {
+      to: c.candidate,
+      kind: 'prescreen.sent',
+      title: `A few quick questions about ${role}`,
+      body: 'Answer them in a short chat; it takes about two minutes.',
+      link: path,
+      email: {
+        heading: `A few quick questions about ${role}`,
+        lines: [
+          'Our recruiter would like to know a little more before calling you.',
+          'Answer in a short chat: about two minutes, no sign-in needed. The link works for 7 days.',
+        ],
+        cta: 'Start the chat',
+      },
+    },
+  ];
+}
+
+/** The candidate finished the chat: the recruiters hear about it, with any knockout miss. */
+export function preScreenCompleted(
+  c: ApplicationContext,
+  team: Recipient[],
+  knockoutFailed: boolean,
+): PlannedMessage[] {
+  return team.map((to) => ({
+    to,
+    kind: 'prescreen.completed',
+    title: `${name(c.candidateName)} answered the pre-screen for ${c.jobTitle}`,
+    body: knockoutFailed
+      ? 'One or more must-have answers did not match.'
+      : 'All must-have answers matched.',
+    link: `/jobs/${c.jobId}/pipeline?open=${c.applicationId}`,
+    email: null,
+  }));
+}
+
 /**
  * Candidate messages worth a WhatsApp copy (docs/lld-api.md §11.7): they ask for an answer or
  * fix a time. Everything else stays email and in-app.
@@ -727,6 +767,7 @@ export const WHATSAPP_KINDS = new Set([
   'interview.scheduled',
   'interview.cancelled',
   'offer.made',
+  'prescreen.sent',
 ]);
 
 /** One message per user (a person can be both recruiter and submitter). */
