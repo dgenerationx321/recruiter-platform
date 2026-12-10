@@ -4,3 +4,4 @@ export { MyApplications } from './portal/my-applications';
 export { PipelineView } from './pipeline/pipeline-view';
 export { QcQueue } from './pipeline/qc-queue';
 export { SubmissionsReview } from './client/submissions-review';
+export { ClientInterviewList, ClientInterviewView } from './client/client-interviews';

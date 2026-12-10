@@ -30,6 +30,7 @@ import { useState } from 'react';
 import { applicationKey, PIPELINE_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 import { ScreeningSection } from './screening-section';
+import { InterviewsSection } from './interviews-section';
 import { SubmissionSection } from './submission-section';
 import { WorkflowSection } from './workflow-section';
 
@@ -129,6 +130,8 @@ function Detail({
       <WorkflowSection detail={d} />
 
       <SubmissionSection detail={d} />
+
+      <InterviewsSection detail={d} />
 
       <ScreeningSection applicationId={d.id} />
 

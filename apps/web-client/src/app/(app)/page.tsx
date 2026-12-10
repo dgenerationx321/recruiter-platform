@@ -2,14 +2,15 @@
 
 import { useCan } from '@recruit/auth-client/react';
 import { Welcome } from '@recruit/auth-ui';
-import { BriefcaseBusiness, ShieldCheck, UsersRound } from 'lucide-react';
+import { BriefcaseBusiness, CalendarDays, ShieldCheck, UsersRound } from 'lucide-react';
 
 export default function HomePage() {
   const canSeeTeam = useCan('iam.user.read', 'org');
   const canSeeJobs = useCan('jobs.job.read', 'org');
+  const canSeeInterviews = useCan('interviews.feedback.create');
   return (
     <Welcome
-      comingNext="Submitted profiles waiting for a decision and your interview schedule will appear here as those features ship."
+      comingNext="A summary of profiles waiting for a decision and this week's interviews will appear here."
       links={[
         {
           href: '/jobs',
@@ -17,6 +18,13 @@ export default function HomePage() {
           description: 'Post a requisition and follow it from review to live.',
           icon: <BriefcaseBusiness />,
           visible: canSeeJobs,
+        },
+        {
+          href: '/interviews',
+          title: 'Interviews',
+          description: 'Upcoming rounds with shortlisted candidates, and your scorecards.',
+          icon: <CalendarDays />,
+          visible: canSeeInterviews,
         },
         {
           href: '/team',

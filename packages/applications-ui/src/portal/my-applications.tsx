@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BriefcaseBusiness, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { CandidateInterviews } from '../interviews/candidate-interviews';
 import { MY_APPLICATIONS_KEY } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 
@@ -109,6 +110,8 @@ function ApplicationItem({ application: a }: { application: MyApplication }) {
       </div>
 
       {a.consent?.status === 'pending' ? <ConsentCard application={a} /> : null}
+
+      <CandidateInterviews application={a} />
 
       <ol className="grid gap-0" aria-label="Progress">
         {a.timeline.map((step, i) => {
