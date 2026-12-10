@@ -1631,3 +1631,108 @@ model ClientContract {
   @@index([clientOrgId, validFrom])
   @@map("client_contracts")
 }
+
+/// A tax invoice to a client (FR-ADM-09). Numbered when issued; money in paise.
+model Invoice {
+  id            String    @id @db.Char(26)
+  orgId         String    @map("org_id") @db.Char(26)
+  clientOrgId   String    @map("client_org_id") @db.Char(26)
+  /// Assigned on issue, e.g. INV/2026-27/0007
+  invoiceNo     String?   @unique @map("invoice_no") @db.VarChar(20)
+  /// placement | retainer | other
+  kind          String    @db.VarChar(20)
+  /// draft | issued | partially_paid | paid | cancelled
+  status        String    @default("draft") @db.VarChar(20)
+  joiningId     String?   @unique @map("joining_id") @db.Char(26)
+  contractId    String?   @map("contract_id") @db.Char(26)
+  issueDate     DateTime? @map("issue_date") @db.Date
+  dueDate       DateTime? @map("due_date") @db.Date
+  supplierState String?   @map("supplier_state") @db.VarChar(100)
+  placeOfSupply String?   @map("place_of_supply") @db.VarChar(100)
+  subtotalPaise BigInt    @map("subtotal_paise") @db.UnsignedBigInt
+  cgstPaise     BigInt    @map("cgst_paise") @db.UnsignedBigInt
+  sgstPaise     BigInt    @map("sgst_paise") @db.UnsignedBigInt
+  igstPaise     BigInt    @map("igst_paise") @db.UnsignedBigInt
+  totalPaise    BigInt    @map("total_paise") @db.UnsignedBigInt
+  paidPaise     BigInt    @default(0) @map("paid_paise") @db.UnsignedBigInt
+  creditedPaise BigInt    @default(0) @map("credited_paise") @db.UnsignedBigInt
+  /// Buyer and supplier as printed when issued (names, GSTINs, addresses).
+  snapshot      Json?
+  /// Placement context: { candidateName, jobTitle, joinedOn }
+  placement     Json?
+  notes         String?   @db.VarChar(1000)
+  createdBy     String    @map("created_by") @db.Char(26)
+  updatedBy     String?   @map("updated_by") @db.Char(26)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  version       Int       @default(1)
+
+  items       InvoiceItem[]
+  payments    Payment[]
+  creditNotes CreditNote[]
+
+  @@index([clientOrgId, status])
+  @@index([status, dueDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  invoiceId   String @map("invoice_id") @db.Char(26)
+  position    Int    @db.UnsignedSmallInt
+  description String @db.VarChar(300)
+  sac         String @db.Char(6)
+  amountPaise BigInt @map("amount_paise") @db.UnsignedBigInt
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, position])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id          String   @id @db.Char(26)
+  orgId       String   @map("org_id") @db.Char(26)
+  invoiceId   String   @map("invoice_id") @db.Char(26)
+  amountPaise BigInt   @map("amount_paise") @db.UnsignedBigInt
+  receivedOn  DateTime @map("received_on") @db.Date
+  /// bank_transfer | upi | cheque | other
+  method      String   @db.VarChar(20)
+  reference   String?  @db.VarChar(100)
+  createdBy   String   @map("created_by") @db.Char(26)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+model CreditNote {
+  id          String   @id @db.Char(26)
+  orgId       String   @map("org_id") @db.Char(26)
+  invoiceId   String   @map("invoice_id") @db.Char(26)
+  creditNo    String   @unique @map("credit_no") @db.VarChar(20)
+  amountPaise BigInt   @map("amount_paise") @db.UnsignedBigInt
+  cgstPaise   BigInt   @map("cgst_paise") @db.UnsignedBigInt
+  sgstPaise   BigInt   @map("sgst_paise") @db.UnsignedBigInt
+  igstPaise   BigInt   @map("igst_paise") @db.UnsignedBigInt
+  totalPaise  BigInt   @map("total_paise") @db.UnsignedBigInt
+  reason      String   @db.VarChar(300)
+  issuedOn    DateTime @map("issued_on") @db.Date
+  createdBy   String   @map("created_by") @db.Char(26)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@map("credit_notes")
+}
+
+/// Gap-free numbering per series and financial year ("INV/2026-27").
+model DocumentSequence {
+  series String @id @db.VarChar(20)
+  last   Int    @db.UnsignedInt
+
+  @@map("document_sequences")
+}

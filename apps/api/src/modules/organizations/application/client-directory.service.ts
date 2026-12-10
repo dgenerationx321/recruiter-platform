@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { OrgStatus } from '@recruit/contracts';
+import { type BillingAddress, BillingAddressSchema, type OrgStatus } from '@recruit/contracts';
 import { OrganizationsRepository } from '../infra/organizations.repository';
 
 export interface ClientRef {
@@ -8,6 +8,13 @@ export interface ClientRef {
   status: OrgStatus;
   accountManagerId: string | null;
   deleted: boolean;
+}
+
+export interface ClientBillingInfo {
+  name: string;
+  legalName: string;
+  gstin: string | null;
+  address: BillingAddress | null;
 }
 
 /**
@@ -57,6 +64,19 @@ export class ClientDirectory {
   /** Clients whose account manager is one of `userIds` (the "own"/"team" scope for jobs). */
   idsManagedBy(userIds: string[]): Promise<string[]> {
     return userIds.length === 0 ? Promise.resolve([]) : this.repository.clientIdsManagedBy(userIds);
+  }
+
+  /** Who an invoice is addressed to (FR-ADM-09); the address state is the place of supply. */
+  async billingInfo(id: string): Promise<ClientBillingInfo | null> {
+    const row = await this.repository.billingInfo(id);
+    if (!row) return null;
+    const address = BillingAddressSchema.safeParse(row.billingAddress);
+    return {
+      name: row.name,
+      legalName: row.legalName ?? row.name,
+      gstin: row.gstin,
+      address: address.success ? address.data : null,
+    };
   }
 
   /** The recruiting agency's own organization; it never changes, so it is cached. */

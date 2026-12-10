@@ -56,6 +56,14 @@ export class OrganizationsRepository {
     });
   }
 
+  /** What an invoice prints about the client. */
+  billingInfo(id: string) {
+    return this.db.organization.findFirst({
+      where: { id, type: 'client' },
+      select: { name: true, legalName: true, gstin: true, billingAddress: true },
+    });
+  }
+
   /** Clients that can take new jobs (not archived), by name, for pickers. */
   searchOpenClients(q: string | undefined, limit: number) {
     return this.db.organization.findMany({

@@ -9,6 +9,8 @@ import {
   FeatureFlagsSchema,
   PLATFORM_SETTING_KEYS,
   STAGE_NAMES_KEY,
+  type BillingProfile,
+  BillingProfileSchema,
   type StageNames,
   StageNamesSchema,
   stageNamesScope,
@@ -25,6 +27,7 @@ import { REDIS } from '../../../infra/tokens';
 import { AuditService } from '../../activity-audit';
 import { PLATFORM_SCOPE, SettingsRepository } from '../infra/settings.repository';
 
+const BILLING_PROFILE_KEY = 'billing.profile';
 const CACHE_TTL_SECONDS = 60;
 
 /**
@@ -101,6 +104,20 @@ export class SettingsService {
   updateFeatures(value: FeatureFlags): Promise<FeatureFlags> {
     return this.write(PLATFORM_SETTING_KEYS.features, FeatureFlagsSchema, value, () =>
       this.getFeatures(),
+    );
+  }
+
+  /** FR-ADM-09: our own details for invoices; null until finance sets them. */
+  getBillingProfile(): Promise<BillingProfile | null> {
+    return this.read(BILLING_PROFILE_KEY, BillingProfileSchema.nullable(), null);
+  }
+
+  updateBillingProfile(value: BillingProfile): Promise<BillingProfile> {
+    return this.write(
+      BILLING_PROFILE_KEY,
+      BillingProfileSchema,
+      value,
+      async () => (await this.getBillingProfile()) ?? ({} as BillingProfile),
     );
   }
 
