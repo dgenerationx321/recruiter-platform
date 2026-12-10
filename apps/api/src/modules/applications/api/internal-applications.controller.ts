@@ -3,6 +3,9 @@ import {
   type ApplicationCard,
   type ApplicationDetail,
   type BulkMoveRequest,
+  type JobMatch,
+  type MatchQuery,
+  MatchQuerySchema,
   BulkMoveRequestSchema,
   type BulkMoveResult,
   type ListApplicationsQuery,
@@ -33,6 +36,7 @@ import { SubmitApplicationUseCase } from '../application/submit-application.usec
 import { QcUseCase } from '../application/qc.usecase';
 import { ReadPipelineUseCase } from '../application/read-pipeline.usecase';
 import { ScreeningCallsUseCase } from '../application/screening-calls.usecase';
+import { MatchCandidatesUseCase } from '../application/match-candidates.usecase';
 import { TagCandidatesUseCase } from '../application/tag-candidates.usecase';
 
 const id = new ZodPipe(UlidSchema);
@@ -48,7 +52,18 @@ export class InternalApplicationsController {
     private readonly qc: QcUseCase,
     private readonly consents: ConsentsUseCase,
     private readonly submitter: SubmitApplicationUseCase,
+    private readonly matcher: MatchCandidatesUseCase,
   ) {}
+
+  /** FR-REC-06: the best candidates in the database for this job, with reasons. */
+  @Get('jobs/:id/matches')
+  @RequirePermission('applications.application.create')
+  matches(
+    @Param('id', id) jobId: string,
+    @Query(new ZodPipe(MatchQuerySchema)) query: MatchQuery,
+  ): Promise<JobMatch[]> {
+    return this.matcher.execute(jobId, query);
+  }
 
   /** FR-CAN-08: ask the candidate to approve sharing with the client. */
   @Post('applications/:id/consent')

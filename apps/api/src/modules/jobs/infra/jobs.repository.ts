@@ -135,6 +135,36 @@ export class JobsRepository {
   }
 
   /** Jobs as other modules see them (applications): questions, places and who works them. */
+  /** What a job asks for, for matching candidates to it. */
+  matchProfile(
+    orgId: string,
+    id: string,
+  ): Promise<{
+    id: string;
+    title: string;
+    description: string;
+    minExpMonths: number | null;
+    maxExpMonths: number | null;
+    skills: { skillId: bigint; isMustHave: boolean; skill: { name: string } }[];
+    locations: { locationId: bigint }[];
+  } | null> {
+    return this.db.job.findFirst({
+      where: { orgId, id, deletedAt: null },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        minExpMonths: true,
+        maxExpMonths: true,
+        skills: {
+          select: { skillId: true, isMustHave: true, skill: { select: { name: true } } },
+          orderBy: { position: 'asc' },
+        },
+        locations: { select: { locationId: true } },
+      },
+    });
+  }
+
   /** Ids of jobs in a scope (reports and dashboards). */
   async idsInScope(
     orgId: string,

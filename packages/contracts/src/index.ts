@@ -25,6 +25,7 @@ export * from './applications/qc';
 export * from './applications/submissions';
 export * from './applications/interviews';
 export * from './applications/offers';
+export * from './applications/matching';
 export * from './communications/messages';
 export * from './communications/conversations';
 export * from './collaboration/collaboration';

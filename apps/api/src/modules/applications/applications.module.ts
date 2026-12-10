@@ -37,6 +37,7 @@ import { SubmitApplicationUseCase } from './application/submit-application.useca
 import { QcUseCase } from './application/qc.usecase';
 import { ReadPipelineUseCase } from './application/read-pipeline.usecase';
 import { ScreeningCallsUseCase } from './application/screening-calls.usecase';
+import { MatchCandidatesUseCase } from './application/match-candidates.usecase';
 import { TagCandidatesUseCase } from './application/tag-candidates.usecase';
 import { ApplicationsRepository } from './infra/applications.repository';
 
@@ -74,6 +75,7 @@ import { ApplicationsRepository } from './infra/applications.repository';
     ApplyUseCase,
     MyApplicationsUseCase,
     TagCandidatesUseCase,
+    MatchCandidatesUseCase,
     ReadPipelineUseCase,
     MoveApplicationUseCase,
     ApplicationDirectory,
