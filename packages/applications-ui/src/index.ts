@@ -10,5 +10,6 @@ export { TemplatesManager } from './communications/templates-manager';
 export { MyMessages } from './communications/my-messages';
 export { CommentsThread } from './collaboration/comments-thread';
 export { MyTasks } from './collaboration/my-tasks';
+export { ExecutiveDashboardView } from './reports/executive';
 export { ReportsPage } from './reports/reports-page';
 export { ClientDashboardView, InternalDashboardView } from './reports/dashboards';

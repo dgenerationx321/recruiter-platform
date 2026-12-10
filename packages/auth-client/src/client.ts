@@ -1,4 +1,5 @@
 import type {
+  ExecutiveDashboard,
   ConvertLeadInput,
   CreateLeadInput,
   LeadBoard,
@@ -549,6 +550,7 @@ export function createApiClient(options: HttpOptions) {
       },
       dashboard: () => http.request<InternalDashboard>('GET', '/internal/dashboard'),
       reports: {
+        executive: () => http.request<ExecutiveDashboard>('GET', '/internal/reports/executive'),
         funnel: (query: Partial<ReportRange> = {}) =>
           http.request<FunnelReport>('GET', '/internal/reports/funnel', undefined, { query }),
         productivity: (query: Partial<ReportRange> = {}) =>

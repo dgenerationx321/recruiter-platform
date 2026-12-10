@@ -59,6 +59,7 @@ export const PERMISSIONS = {
   'settings.setting.manage': 'Change platform settings',
   'audit.log.read': 'View audit logs',
   'reports.report.read': 'View reports',
+  'reports.executive.read': 'View the executive dashboard (revenue, forecast, AI cost)',
 } as const;
 
 export type PermissionCode = keyof typeof PERMISSIONS;

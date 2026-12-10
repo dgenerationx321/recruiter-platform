@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import {
   type ClientDashboard,
+  type ExecutiveDashboard,
   type FunnelReport,
   type InternalDashboard,
   type JobAgeingReport,
@@ -13,6 +14,7 @@ import {
 import { ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
 import { DashboardsUseCase } from '../application/dashboards.usecase';
+import { ExecutiveUseCase } from '../application/executive.usecase';
 import { ReportsUseCase } from '../application/reports.usecase';
 
 const range = new ZodPipe(ReportRangeSchema);
@@ -20,7 +22,17 @@ const range = new ZodPipe(ReportRangeSchema);
 /** Reports from the catalogue (docs/prd.md §7.2), scoped to the person's jobs. */
 @Controller('internal/reports')
 export class ReportsController {
-  constructor(private readonly reports: ReportsUseCase) {}
+  constructor(
+    private readonly reports: ReportsUseCase,
+    private readonly executive: ExecutiveUseCase,
+  ) {}
+
+  /** Founders' view across the whole business (super admin by default). */
+  @Get('executive')
+  @RequirePermission('reports.executive.read', { minScope: 'all' })
+  executiveDashboard(): Promise<ExecutiveDashboard> {
+    return this.executive.dashboard();
+  }
 
   @Get('funnel')
   @RequirePermission('reports.report.read')

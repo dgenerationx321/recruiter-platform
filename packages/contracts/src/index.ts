@@ -30,6 +30,7 @@ export * from './communications/messages';
 export * from './communications/conversations';
 export * from './collaboration/collaboration';
 export * from './reports/reports';
+export * from './reports/executive';
 export * from './jobs/jd-drafts';
 export * from './jobs/job-seeker';
 export * from './candidates/resume-builder';

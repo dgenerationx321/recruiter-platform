@@ -1,11 +1,11 @@
 'use client';
 
-import { useApiClient } from '@recruit/auth-client/react';
+import { useApiClient, useCan } from '@recruit/auth-client/react';
 import { describeError, PageHeading, relativeTime } from '@recruit/auth-ui';
 import { addDays, istToday, type ReportRange } from '@recruit/contracts';
 import { Alert, Badge, cn, Input, Skeleton } from '@recruit/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Clock3 } from 'lucide-react';
+import { ArrowRight, Clock3 } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { BarList, Panel, StatTile } from './charts';
@@ -39,6 +39,7 @@ function Loading<T>({
 /** FR-REC-19: the team lead's (and account manager's) reports for their jobs. */
 export function ReportsPage() {
   const api = useApiClient();
+  const canSeeExecutive = useCan('reports.executive.read', 'all');
   const today = istToday();
   const [range, setRange] = useState<ReportRange>({ from: addDays(today, -29), to: today });
   const key = [range.from, range.to] as const;
@@ -62,6 +63,20 @@ export function ReportsPage() {
 
   return (
     <div className="grid gap-6">
+      {canSeeExecutive ? (
+        <Link
+          href="/reports/executive"
+          className="flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-sm hover:bg-muted/50"
+        >
+          <span>
+            <span className="font-medium">Business overview</span>
+            <span className="block text-muted-foreground">
+              Revenue, forecast, hires, clients and AI cost across the business.
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden />
+        </Link>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeading
           title="Reports"
