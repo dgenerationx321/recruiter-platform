@@ -8,3 +8,4 @@ export { formatExpMonths, formatLakhs, formatNotice } from './lib/format';
 export { EditMyProfile } from './portal/edit-my-profile';
 export { MyProfile } from './portal/my-profile';
 export { ReviewResume } from './portal/review-resume';
+export { ResumeBuilderEditor, ResumeBuilderList } from './portal/resume-builder/resume-builder';

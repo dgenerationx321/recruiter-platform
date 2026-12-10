@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CandidateMatcher } from './infra/candidate-matcher';
+import { ResumeBuilderController } from './api/resume-builder.controller';
+import { ResumeBuilderUseCase } from './application/resume-builder.usecase';
 import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
 import { FilesModule } from '../files';
@@ -41,12 +43,14 @@ import { ImportsRepository } from './infra/imports.repository';
 @Module({
   imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule, FilesModule],
   controllers: [
+    ResumeBuilderController,
     CandidateProfileController,
     InternalCandidatesController,
     CandidateImportsController,
   ],
   providers: [
     CandidateMatcher,
+    ResumeBuilderUseCase,
     CandidatesRepository,
     CandidateAccess,
     CandidateInputs,

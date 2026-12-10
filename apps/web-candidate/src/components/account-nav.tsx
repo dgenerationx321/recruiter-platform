@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/account/applications', label: 'Applications' },
   { href: '/account/messages', label: 'Messages' },
   { href: '/account/saved', label: 'Saved and alerts' },
+  { href: '/account/resume-builder', label: 'Resume builder' },
   { href: '/account/security', label: 'Sign-in and security' },
 ];
 
