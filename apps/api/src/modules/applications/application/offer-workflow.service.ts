@@ -21,6 +21,7 @@ import { Prisma } from '@recruit/db';
 import { AppError } from '@recruit/server-core';
 import { OutboxService } from '../../../infra/outbox.service';
 import { AuditService } from '../../activity-audit';
+import { ContractDirectory } from '../../billing';
 import { MasterRefs } from '../../masters';
 import { ApplicationErrors } from '../domain/application-errors';
 import { canMakeOffer, canRecordJoining, dbDate, isoDay } from '../domain/offer-rules';
@@ -67,6 +68,7 @@ export class OfferWorkflow {
     private readonly applications: ApplicationsRepository,
     private readonly mover: ApplicationMover,
     private readonly masters: MasterRefs,
+    private readonly contracts: ContractDirectory,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -275,7 +277,9 @@ export class OfferWorkflow {
         details: { issues: [{ path: 'joinedOn', message: 'Joining comes after the offer' }] },
       });
     }
-    const days = DEFAULT_REPLACEMENT_DAYS;
+    // The client's contract sets the guarantee; the default stands in without one (FR-ADM-02).
+    const contract = joinedOn ? await this.contracts.activeOn(app.clientOrgId, joinedOn) : null;
+    const days = contract?.replacementDays ?? DEFAULT_REPLACEMENT_DAYS;
     const id = newId();
     await this.applications.transaction(async (tx) => {
       await this.offers.createJoining(
