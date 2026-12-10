@@ -66,6 +66,10 @@ export const EventSchemas = {
   'jd.requested': z.object({ v: z.literal(1), draftId: z.string() }),
   /** A candidate erased their account; the worker closes what was still open. */
   'candidate.erased': z.object({ v: z.literal(1), candidateId: z.string() }),
+  /** A recruiter sent a pre-screen chat link; the candidate gets it by email and WhatsApp. */
+  'prescreen.sent': z.object({ v: z.literal(1), preScreenId: z.string() }),
+  /** The candidate answered every question: summarise for the recruiter and tell them. */
+  'prescreen.completed': z.object({ v: z.literal(1), preScreenId: z.string() }),
   'offer.made': z.object({ v: z.literal(1), offerId: z.string() }),
   'offer.updated': z.object({ v: z.literal(1), offerId: z.string(), status: z.string() }),
   /** Joined or did not join; joining starts the guarantee and, later, the invoice. */
@@ -139,6 +143,8 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'task.assigned': [QUEUES.notifications],
   'jd.requested': [QUEUES.screening],
   'candidate.erased': [QUEUES.importsExports],
+  'prescreen.sent': [QUEUES.notifications],
+  'prescreen.completed': [QUEUES.screening, QUEUES.notifications],
   'comment.posted': [QUEUES.notifications],
   'offer.made': [QUEUES.notifications],
   'offer.updated': [QUEUES.notifications],

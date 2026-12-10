@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { newId, type OutboxJobData } from '@recruit/contracts';
-import { InjectEnv } from '@recruit/server-core';
+import { InjectEnv, type SecretBox } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
 import {
   applicationCreated,
@@ -8,6 +8,8 @@ import {
   commentPosted,
   consentResponded,
   conversationPosted,
+  preScreenCompleted,
+  preScreenSent,
   feedbackAdded,
   interviewCancelled,
   interviewScheduled,
@@ -25,7 +27,7 @@ import {
   WHATSAPP_KINDS,
 } from '../domain/notification-plan';
 import { EmailSender } from '../infra/email.sender';
-import { PlatformSettings } from '../../../infra/infra.module';
+import { PlatformSettings, SECRET_BOX } from '../../../infra/infra.module';
 import { NotifyRepository } from '../infra/notify-repository';
 import { WHATSAPP_SENDER, type WhatsAppSender } from '../infra/whatsapp.sender';
 import { activityEmail } from '../templates/activity-emails';
@@ -47,6 +49,8 @@ export const ACTIVITY_EVENTS = [
   'conversation.posted',
   'task.assigned',
   'comment.posted',
+  'prescreen.sent',
+  'prescreen.completed',
 ] as const;
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 
@@ -64,6 +68,7 @@ export class NotifyUseCase {
     @Inject(WHATSAPP_SENDER) private readonly whatsapp: WhatsAppSender,
     @InjectEnv() private readonly env: WorkerEnv,
     private readonly settings: PlatformSettings,
+    @Inject(SECRET_BOX) private readonly secretBox: SecretBox,
   ) {}
 
   async execute(job: OutboxJobData<ActivityEvent>): Promise<'sent' | 'skipped'> {
@@ -233,6 +238,22 @@ export class NotifyUseCase {
           watchers.filter((r) => r.userId !== comment.authorId && !mentionedIds.has(r.userId)),
           { internal: subject.internal, client: subject.client },
         );
+      }
+      case 'prescreen.sent':
+      case 'prescreen.completed': {
+        const { preScreenId } = (job as OutboxJobData<'prescreen.sent'>).payload;
+        const pre = await this.repository.preScreen(preScreenId);
+        const ctx = pre ? await this.repository.application(pre.applicationId) : null;
+        if (!pre || !ctx) return [];
+        if (job.eventType === 'prescreen.sent') {
+          // A newer link replaced this one before it went out: send nothing.
+          if (pre.status !== 'sent') return [];
+          return preScreenSent(ctx, `/prescreen/${this.secretBox.decrypt(pre.tokenEnc)}`);
+        }
+        const people = await this.repository.users(
+          [pre.createdBy, pre.ownerRecruiterId].filter((x): x is string => x !== null),
+        );
+        return preScreenCompleted(ctx, [...people, ...ctx.recruiters], pre.knockoutFailed);
       }
       case 'conversation.posted': {
         const { messageId } = (job as OutboxJobData<'conversation.posted'>).payload;

@@ -1793,3 +1793,46 @@ model CalendarFeed {
 
   @@map("calendar_feeds")
 }
+
+/// A pre-screen chat sent to a candidate for one application (v2 pre-screen chatbot).
+model PreScreen {
+  id            String    @id @db.Char(26)
+  orgId         String    @map("org_id") @db.Char(26)
+  applicationId String    @map("application_id") @db.Char(26)
+  /// SHA-256 of the link token, for lookups.
+  tokenHash     String    @unique @map("token_hash") @db.Char(64)
+  /// The token itself, encrypted, so the worker can send the link.
+  tokenEnc      String    @map("token_enc") @db.VarChar(255)
+  /// sent | in_progress | completed | expired | cancelled
+  status        String    @default("sent") @db.VarChar(20)
+  expiresAt     DateTime  @map("expires_at") @db.DateTime(3)
+  startedAt     DateTime? @map("started_at") @db.DateTime(3)
+  completedAt   DateTime? @map("completed_at") @db.DateTime(3)
+  /// PreScreenSummary, checked by Zod before it is stored.
+  summary       Json?
+  /// ai | rules
+  summaryMode   String?   @map("summary_mode") @db.VarChar(10)
+  createdBy     String    @map("created_by") @db.Char(26)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  turns PreScreenTurn[]
+
+  @@index([applicationId, createdAt])
+  @@map("pre_screens")
+}
+
+model PreScreenTurn {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  preScreenId String   @map("pre_screen_id") @db.Char(26)
+  /// bot | candidate
+  role        String   @db.VarChar(10)
+  questionId  BigInt?  @map("question_id") @db.UnsignedBigInt
+  text        String   @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  preScreen PreScreen @relation(fields: [preScreenId], references: [id], onDelete: Cascade)
+
+  @@index([preScreenId, id])
+  @@map("pre_screen_turns")
+}

@@ -100,3 +100,22 @@ export function checkAnswers(
   }
   return { answers, problems, knockoutFailed };
 }
+
+/**
+ * One answer in the pre-screen chat: a format problem to show the candidate, or whether it
+ * passed the knockout rule (null when the question is not a knockout). Empty skips optional ones.
+ */
+export function checkOne(
+  q: QuestionRule,
+  raw: string,
+): { problem: string | null; answer: string; passed: boolean | null } {
+  const answer = raw.trim();
+  if (answer === '') {
+    return q.isRequired
+      ? { problem: 'This one needs an answer', answer, passed: null }
+      : { problem: null, answer, passed: null };
+  }
+  const problem = formatProblem(q, answer);
+  if (problem) return { problem, answer, passed: null };
+  return { problem: null, answer, passed: q.isKnockout ? passes(q, answer) : null };
+}
