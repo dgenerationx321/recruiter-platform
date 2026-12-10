@@ -14,6 +14,7 @@ import { AuthGuard, AuthModule, CsrfGuard } from './modules/auth';
 import { ApplicationsModule } from './modules/applications';
 import { CandidatesModule } from './modules/candidates';
 import { CollaborationModule } from './modules/collaboration';
+import { ReportsModule } from './modules/reports';
 import { CommunicationsModule } from './modules/communications';
 import { NotificationsModule } from './modules/notifications';
 import { ScreeningModule } from './modules/screening';
@@ -50,6 +51,7 @@ export class AppModule {
         NotificationsModule,
         CommunicationsModule,
         CollaborationModule,
+        ReportsModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
