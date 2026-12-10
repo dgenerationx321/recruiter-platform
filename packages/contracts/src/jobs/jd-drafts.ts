@@ -39,9 +39,7 @@ export const GeneratedJdSchema = z.object({
   mustHave: z.array(z.string().min(2).max(200)).min(2).max(10),
   niceToHave: z.array(z.string().min(2).max(200)).max(8),
   /** Skill names to tag the job with, must-haves first. */
-  skills: z
-    .array(z.object({ name: z.string().min(1).max(60), mustHave: z.boolean() }))
-    .max(15),
+  skills: z.array(z.object({ name: z.string().min(1).max(60), mustHave: z.boolean() })).max(15),
 });
 export type GeneratedJd = z.output<typeof GeneratedJdSchema>;
 
