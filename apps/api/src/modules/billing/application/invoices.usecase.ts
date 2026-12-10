@@ -22,6 +22,7 @@ import {
 } from '@recruit/contracts';
 import type { Prisma } from '@recruit/db';
 import { RequestContext } from '@recruit/server-core';
+import { OutboxService } from '../../../infra/outbox.service';
 import { AuditService } from '../../activity-audit';
 import { ClientDirectory } from '../../organizations';
 import { SettingsService } from '../../settings';
@@ -52,6 +53,7 @@ export class InvoicesUseCase {
     private readonly settings: SettingsService,
     private readonly contracts: ContractDirectory,
     private readonly audit: AuditService,
+    private readonly outbox: OutboxService,
   ) {}
 
   async list(query: InvoiceListQuery, clientOrgId?: string): Promise<InvoicePage> {
@@ -200,6 +202,12 @@ export class InvoicesUseCase {
         },
         tx,
       );
+      await this.outbox.enqueue(tx, {
+        type: 'invoice.issued',
+        aggregateType: 'invoice',
+        aggregateId: id,
+        payload: { v: 1, invoiceId: id },
+      });
     });
     return this.get(id);
   }
@@ -239,9 +247,10 @@ export class InvoicesUseCase {
       const paid = Number(row.paidPaise) + amount;
       const credited = Number(row.creditedPaise);
       if (paid + credited > total) throw InvoiceErrors.tooMuch('More than is owed on this invoice');
+      const paymentId = newId();
       await tx.payment.create({
         data: {
-          id: newId(),
+          id: paymentId,
           orgId: row.orgId,
           invoiceId: id,
           amountPaise: BigInt(amount),
@@ -270,6 +279,12 @@ export class InvoicesUseCase {
         },
         tx,
       );
+      await this.outbox.enqueue(tx, {
+        type: 'payment.recorded',
+        aggregateType: 'invoice',
+        aggregateId: id,
+        payload: { v: 1, invoiceId: id, paymentId },
+      });
     });
     return this.get(id);
   }

@@ -36,6 +36,7 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
     @InjectQueue(QUEUES.resumeParse) resumeParse: Queue,
     @InjectQueue(QUEUES.importsExports) importsExports: Queue,
     @InjectQueue(QUEUES.screening) screening: Queue,
+    @InjectQueue(QUEUES.webhooks) webhooks: Queue,
   ) {
     this.queues = {
       notifications,
@@ -43,6 +44,7 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
       'resume-parse': resumeParse,
       'imports-exports': importsExports,
       screening,
+      webhooks,
     };
   }
 

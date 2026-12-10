@@ -15,6 +15,7 @@ import { OutboxRelayModule } from './modules/outbox-relay';
 import { ResumesModule } from './modules/resumes';
 import { ScreeningModule } from './modules/screening';
 import { SearchModule } from './modules/search';
+import { WebhooksModule } from './modules/webhooks';
 import { QueueModule } from './queues/queue.module';
 
 @Module({})
@@ -32,6 +33,7 @@ export class WorkerModule {
         OutboxRelayModule,
         NotificationsModule,
         SearchModule,
+        WebhooksModule,
         ResumesModule,
         ImportsModule,
         ScreeningModule,

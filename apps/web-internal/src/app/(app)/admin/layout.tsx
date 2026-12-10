@@ -10,6 +10,7 @@ import {
   Database,
   KeyRound,
   MessageSquareText,
+  Plug,
   ReceiptIndianRupee,
   ScrollText,
   UsersRound,
@@ -68,6 +69,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           href: '/admin/settings/features',
           label: 'Features',
           icon: <ToggleRight />,
+          visible: canManageSettings,
+        },
+        {
+          href: '/admin/integrations',
+          label: 'Integrations',
+          icon: <Plug />,
           visible: canManageSettings,
         },
         {

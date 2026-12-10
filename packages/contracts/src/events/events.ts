@@ -87,6 +87,15 @@ export const EventSchemas = {
     from: z.object({ stage: z.string(), status: z.string() }),
     to: z.object({ stage: z.string(), status: z.string() }),
   }),
+  /** Business development (FR-BD-03): leads, for CRM webhooks. */
+  'lead.created': z.object({ v: z.literal(1), leadId: z.string() }),
+  'lead.updated': z.object({ v: z.literal(1), leadId: z.string(), stageFrom: z.string() }),
+  'lead.converted': z.object({ v: z.literal(1), leadId: z.string(), clientOrgId: z.string() }),
+  /** Billing, for accounting webhooks. */
+  'invoice.issued': z.object({ v: z.literal(1), invoiceId: z.string() }),
+  'payment.recorded': z.object({ v: z.literal(1), invoiceId: z.string(), paymentId: z.string() }),
+  /** An admin asked to send a test delivery to one webhook endpoint. */
+  'webhook.test_requested': z.object({ v: z.literal(1), endpointId: z.string() }),
 } as const;
 
 export type EventType = keyof typeof EventSchemas;
@@ -99,6 +108,7 @@ export const QUEUES = {
   resumeParse: 'resume-parse',
   importsExports: 'imports-exports',
   screening: 'screening',
+  webhooks: 'webhooks',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -115,7 +125,7 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   // communications module; until then the index is their only consumer.
   'job.submitted_for_approval': [QUEUES.searchIndex],
   // The index lists it; screening drafts its rubric.
-  'job.published': [QUEUES.searchIndex, QUEUES.screening],
+  'job.published': [QUEUES.searchIndex, QUEUES.screening, QUEUES.webhooks],
   'job.status_changed': [QUEUES.searchIndex],
   'job.updated': [QUEUES.searchIndex],
   'candidate.created': [QUEUES.searchIndex],
@@ -130,13 +140,13 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   // Screening, notifications and reports subscribe as those modules arrive; until then the
   // notifications worker acknowledges them.
   // New applications are scored at once (docs/prd.md §6.2 step 2).
-  'application.created': [QUEUES.notifications, QUEUES.screening],
+  'application.created': [QUEUES.notifications, QUEUES.screening, QUEUES.webhooks],
   'screening.completed': [QUEUES.notifications],
   'consent.requested': [QUEUES.notifications],
   'consent.responded': [QUEUES.notifications],
-  'submission.created': [QUEUES.notifications],
-  'submission.decided': [QUEUES.notifications],
-  'application.stage_changed': [QUEUES.notifications],
+  'submission.created': [QUEUES.notifications, QUEUES.webhooks],
+  'submission.decided': [QUEUES.notifications, QUEUES.webhooks],
+  'application.stage_changed': [QUEUES.notifications, QUEUES.webhooks],
   'interview.scheduled': [QUEUES.notifications],
   'interview.cancelled': [QUEUES.notifications],
   'interview.reschedule_requested': [QUEUES.notifications],
@@ -149,10 +159,16 @@ export const EVENT_ROUTES: Record<EventType, readonly QueueName[]> = {
   'prescreen.sent': [QUEUES.notifications],
   'prescreen.completed': [QUEUES.screening, QUEUES.notifications],
   'comment.posted': [QUEUES.notifications],
-  'offer.made': [QUEUES.notifications],
+  'offer.made': [QUEUES.notifications, QUEUES.webhooks],
   'offer.updated': [QUEUES.notifications],
-  'joining.recorded': [QUEUES.notifications],
+  'joining.recorded': [QUEUES.notifications, QUEUES.webhooks],
   'joining.exited': [QUEUES.notifications],
+  'lead.created': [QUEUES.webhooks],
+  'lead.updated': [QUEUES.webhooks],
+  'lead.converted': [QUEUES.webhooks],
+  'invoice.issued': [QUEUES.webhooks],
+  'payment.recorded': [QUEUES.webhooks],
+  'webhook.test_requested': [QUEUES.webhooks],
 };
 
 /** The BullMQ job data for an outbox event. */
