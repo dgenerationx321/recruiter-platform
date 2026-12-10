@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CandidateMatcher } from './infra/candidate-matcher';
 import { ActivityAuditModule } from '../activity-audit';
 import { AuthModule } from '../auth';
 import { FilesModule } from '../files';
@@ -45,6 +46,7 @@ import { ImportsRepository } from './infra/imports.repository';
     CandidateImportsController,
   ],
   providers: [
+    CandidateMatcher,
     CandidatesRepository,
     CandidateAccess,
     CandidateInputs,
@@ -69,6 +71,6 @@ import { ImportsRepository } from './infra/imports.repository';
     ReadImportsUseCase,
     CandidateDirectory,
   ],
-  exports: [CandidateDirectory],
+  exports: [CandidateDirectory, CandidateMatcher],
 })
 export class CandidatesModule {}

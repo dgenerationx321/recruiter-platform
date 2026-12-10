@@ -14,13 +14,14 @@ import {
 } from '@recruit/contracts';
 import { Alert, Badge, Button, cn, Select, Skeleton, toast } from '@recruit/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, Send, Sparkles, TriangleAlert, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Lock, Send, Sparkles, TriangleAlert, UserPlus, Wand2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { SendMessageDialog } from '../communications/send-message-dialog';
 import { PIPELINE_KEY, pipelineKey } from '../lib/keys';
 import { ReasonDialog } from '../lib/reason-dialog';
 import { AddCandidatesDialog } from './add-candidates-dialog';
+import { MatchesDialog } from './matches-dialog';
 import { ApplicationCard } from './application-card';
 import { ApplicationDrawer } from './application-drawer';
 import { RubricPanel } from './rubric-panel';
@@ -51,6 +52,7 @@ export function PipelineView({
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [messaging, setMessaging] = useState(false);
+  const [matching, setMatching] = useState(false);
   const canScreen = useCan('screening.ai.run');
   const [screening, setScreening] = useState(false);
   const summary = useQuery({
@@ -145,9 +147,14 @@ export function PipelineView({
             </Button>
           ) : null}
           {s.can.tag ? (
-            <Button onClick={() => setAdding(true)}>
-              <UserPlus aria-hidden /> Add candidates
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setMatching(true)}>
+                <Wand2 aria-hidden /> Find matches
+              </Button>
+              <Button onClick={() => setAdding(true)}>
+                <UserPlus aria-hidden /> Add candidates
+              </Button>
+            </>
           ) : null}
         </div>
       </header>
@@ -240,6 +247,7 @@ export function PipelineView({
         candidatesPath={candidatesPath}
       />
       <AddCandidatesDialog jobId={jobId} open={adding} onOpenChange={setAdding} />
+      <MatchesDialog jobId={jobId} open={matching} onOpenChange={setMatching} />
     </div>
   );
 }

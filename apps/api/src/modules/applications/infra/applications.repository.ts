@@ -57,6 +57,16 @@ export class ApplicationsRepository {
     return db.application.findUnique({ where: { jobId_candidateId: { jobId, candidateId } } });
   }
 
+  /** Every candidate on a job, in any status. */
+  async candidateIdsOnJob(orgId: string, jobId: string): Promise<string[]> {
+    const rows = await this.db.application.findMany({
+      where: { orgId, jobId },
+      select: { candidateId: true },
+      take: 10_000,
+    });
+    return rows.map((r) => r.candidateId);
+  }
+
   /** Of these candidates, those already on the job. */
   async taggedCandidateIds(jobId: string, candidateIds: string[]): Promise<Set<string>> {
     const rows = await this.db.application.findMany({

@@ -25,6 +25,17 @@ export interface GateQuestion {
 }
 
 /** A job as the applications module needs it. */
+export interface JobMatchProfile {
+  id: string;
+  title: string;
+  text: string;
+  minExpMonths: number | null;
+  maxExpMonths: number | null;
+  skills: { id: string; name: string; mustHave: boolean }[];
+  locationIds: string[];
+  locationNames: string[];
+}
+
 export interface GateJob {
   id: string;
   /** The tenant org that owns the job. */
@@ -85,6 +96,33 @@ export class JobGate {
     if (!scope) return [];
     if (scope.kind === 'all') return 'all';
     return this.repository.idsInScope(await this.clients.platformOrgId(), scope);
+  }
+
+  /**
+   * What a job asks for, for matching candidates to it (FR-REC-06): skills (must-have first),
+   * the experience band, locations and the description as plain text.
+   */
+  async matchProfile(job: GateJob): Promise<JobMatchProfile> {
+    const row = await this.repository.matchProfile(await this.access.tenantId(), job.id);
+    if (!row) throw JobErrors.notFound();
+    return {
+      id: row.id,
+      title: row.title,
+      text: row.description
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 2_000),
+      minExpMonths: row.minExpMonths,
+      maxExpMonths: row.maxExpMonths,
+      skills: row.skills.map((s) => ({
+        id: s.skillId.toString(),
+        name: s.skill.name,
+        mustHave: s.isMustHave,
+      })),
+      locationIds: row.locations.map((l) => l.locationId.toString()),
+      locationNames: job.locations,
+    };
   }
 
   /** A job candidates can apply to now; "not found" once it is off the board. */

@@ -1,4 +1,5 @@
 import type {
+  JobMatch,
   ClientDashboard,
   FunnelReport,
   InternalDashboard,
@@ -432,6 +433,10 @@ export function createApiClient(options: HttpOptions) {
               query,
             },
           ),
+        matches: (jobId: string, limit = 20) =>
+          http.request<JobMatch[]>('GET', `/internal/jobs/${jobId}/matches`, undefined, {
+            query: { limit },
+          }),
         tag: (jobId: string, body: TagCandidatesRequest) =>
           http.request<TagCandidatesResult>('POST', `/internal/jobs/${jobId}/applications`, body),
         moveMany: (jobId: string, body: BulkMoveInput) =>
