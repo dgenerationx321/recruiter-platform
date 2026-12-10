@@ -31,6 +31,7 @@ import { ArrowLeft, Mail, Phone, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { InterviewRounds } from '../interviews/interview-rounds';
+import { OfferSection } from '../offers/offer-section';
 import { ReasonDialog } from '../lib/reason-dialog';
 
 const TABS: { key: 'open' | ClientSubmissionStatus; label: string }[] = [
@@ -418,6 +419,18 @@ function SubmissionDialog({
                   }}
                 />
               ) : null}
+              <OfferSection
+                offer={d.offer}
+                joining={d.joining}
+                canMakeOffer={d.can.makeOffer}
+                actions={{
+                  make: async (body) => save(await api.client.submissions.makeOffer(d.id, body)),
+                  update: async (offerId, body) =>
+                    save(await api.client.submissions.updateOffer(offerId, body)),
+                  recordJoining: async (body) =>
+                    save(await api.client.submissions.recordJoining(d.id, body)),
+                }}
+              />
               <ReasonDialog
                 open={rejecting}
                 onOpenChange={setRejecting}
