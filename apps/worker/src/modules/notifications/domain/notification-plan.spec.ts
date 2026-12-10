@@ -2,7 +2,11 @@ import {
   type ApplicationContext,
   applicationCreated,
   consentRequested,
+  type InterviewContext,
+  interviewScheduled,
+  istTime,
   type Recipient,
+  rescheduleRequested,
   submissionCreated,
   submissionDecided,
   uniqueRecipients,
@@ -70,5 +74,56 @@ describe('notification plan', () => {
     expect(
       uniqueRecipients(submissionDecided(ctx, 'on_hold', [recruiter, recruiter])),
     ).toHaveLength(1);
+  });
+
+  describe('interviews', () => {
+    const iv: InterviewContext = {
+      id: 'I1',
+      roundNo: 1,
+      title: 'Technical',
+      mode: 'video',
+      status: 'scheduled',
+      start: new Date('2026-12-20T05:30:00.000Z'),
+      location: null,
+      meetingLink: 'https://meet.example.com/x',
+      slotCount: 0,
+      rescheduleNote: null,
+    };
+    const panel: Recipient = {
+      userId: 'P1',
+      email: 'p@acme.in',
+      fullName: 'Divya',
+      portal: 'client',
+    };
+
+    it('shows times in IST', () => {
+      expect(istTime(new Date('2026-12-20T05:30:00.000Z'))).toMatch(/11:00\s?am IST$/i);
+    });
+
+    it('confirms the time to the candidate and tells the panel and recruiters', () => {
+      const msgs = interviewScheduled(ctx, iv, 'scheduled', [panel]);
+      expect(msgs.map((m) => [m.to.userId, m.link])).toEqual([
+        ['C1', '/account/applications'],
+        ['P1', '/interviews/I1'],
+        ['R1', '/jobs/J1/pipeline?open=A1'],
+      ]);
+      expect(msgs[0]?.email?.lines.join(' ')).toContain('https://meet.example.com/x');
+      // A confidential job's client stays unnamed to the candidate.
+      expect(JSON.stringify(msgs[0])).not.toContain('Acme Bank');
+    });
+
+    it('asks the candidate to pick when times are offered, and not again once picked', () => {
+      const proposed = { ...iv, status: 'proposed', start: null, slotCount: 3 };
+      expect(interviewScheduled(ctx, proposed, 'proposed', [])[0]?.title).toMatch(/Pick a time/);
+      const picked = interviewScheduled(ctx, iv, 'slot_picked', []);
+      expect(picked[0]?.title).toMatch(/confirmed/);
+    });
+
+    it('routes a reschedule request to the coordinator and recruiters', () => {
+      const msgs = rescheduleRequested(ctx, { ...iv, rescheduleNote: 'Mornings please' }, [panel]);
+      expect(msgs.map((m) => m.to.userId)).toEqual(['P1', 'R1']);
+      expect(msgs[0]?.body).toBe('Mornings please');
+      expect(msgs[1]?.email).not.toBeNull();
+    });
   });
 });

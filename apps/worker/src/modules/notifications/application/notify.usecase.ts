@@ -6,7 +6,11 @@ import {
   applicationCreated,
   consentRequested,
   consentResponded,
+  feedbackAdded,
+  interviewCancelled,
+  interviewScheduled,
   type PlannedMessage,
+  rescheduleRequested,
   submissionCreated,
   submissionDecided,
   uniqueRecipients,
@@ -21,6 +25,10 @@ export const ACTIVITY_EVENTS = [
   'consent.responded',
   'submission.created',
   'submission.decided',
+  'interview.scheduled',
+  'interview.cancelled',
+  'interview.reschedule_requested',
+  'interview.feedback_added',
 ] as const;
 export type ActivityEvent = (typeof ACTIVITY_EVENTS)[number];
 
@@ -80,6 +88,31 @@ export class NotifyUseCase {
           ),
         );
         return submissionDecided(ctx, submission.clientStatus, [...team, ...ctx.recruiters]);
+      }
+      case 'interview.scheduled':
+      case 'interview.cancelled':
+      case 'interview.reschedule_requested':
+      case 'interview.feedback_added': {
+        const { interviewId } = (job as OutboxJobData<'interview.cancelled'>).payload;
+        const iv = await this.repository.interview(interviewId);
+        const ctx = iv ? await this.repository.application(iv.applicationId) : null;
+        if (!iv || !ctx) return [];
+        if (job.eventType === 'interview.scheduled') {
+          const { kind } = (job as OutboxJobData<'interview.scheduled'>).payload;
+          return interviewScheduled(ctx, iv, kind, await this.repository.users(iv.panelIds));
+        }
+        if (job.eventType === 'interview.cancelled') {
+          return interviewCancelled(ctx, iv, await this.repository.users(iv.panelIds));
+        }
+        if (job.eventType === 'interview.reschedule_requested') {
+          // A client-arranged round goes back to the client who set it up.
+          return rescheduleRequested(ctx, iv, await this.repository.users([iv.createdBy]));
+        }
+        const { feedbackId } = (job as OutboxJobData<'interview.feedback_added'>).payload;
+        const fb = await this.repository.feedback(feedbackId);
+        if (!fb) return [];
+        const [by] = await this.repository.users([fb.userId]);
+        return feedbackAdded(ctx, iv, by?.fullName ?? null, fb.recommendation);
       }
     }
   }

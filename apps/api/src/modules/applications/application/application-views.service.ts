@@ -22,12 +22,17 @@ import { CandidateDirectory } from '../../candidates';
 import type { GateJob } from '../../jobs';
 import { MasterRefs } from '../../masters';
 import { candidateLabel, candidateTimeline } from '../domain/candidate-view';
-import { allowedActions, type MachineRights } from '../domain/stage-machine';
+import { canScheduleRound } from '../domain/interview-rules';
+import { allowedActions } from '../domain/stage-machine';
 import type { ApplicationDetailRow, ApplicationRow } from '../infra/applications.repository';
+import type { InterviewRow } from '../infra/interviews.repository';
+import type { AccessRights } from './application-access.service';
+import { InterviewViews } from './interview-views.service';
 
 type CandidateRow = ApplicationRow & {
   history: { toStage: string; toStatus: string; createdAt: Date }[];
   consents: ConsentRow[];
+  interviews: Omit<InterviewRow, 'participants' | 'feedback'>[];
 };
 
 interface ConsentRow {
@@ -56,6 +61,7 @@ export class ApplicationViews {
     private readonly candidates: CandidateDirectory,
     private readonly people: UserDirectory,
     private readonly masters: MasterRefs,
+    private readonly interviews: InterviewViews,
   ) {}
 
   async cards(rows: ApplicationRow[]): Promise<ApplicationCard[]> {
@@ -69,11 +75,12 @@ export class ApplicationViews {
   async detail(
     row: ApplicationDetailRow,
     job: GateJob,
-    rights: MachineRights & { decideQc: boolean; submit: boolean },
+    rights: AccessRights,
     submit: SubmitReadiness | null,
+    actorId: string,
   ): Promise<ApplicationDetail> {
     const qc = row.qcReviews[0] ?? null;
-    const [cards, people, reasons] = await Promise.all([
+    const [cards, people, reasons, interviews] = await Promise.all([
       this.candidates.cards([row.candidateId]),
       this.people.findMany([
         ...row.history.flatMap((h) => (h.actorId ? [h.actorId] : [])),
@@ -85,6 +92,11 @@ export class ApplicationViews {
         ...row.history.flatMap((h) => (h.reasonCodeId ? [h.reasonCodeId] : [])),
         ...(qc?.reasonCodeId ? [qc.reasonCodeId] : []),
       ]),
+      this.interviews.items(row.interviews, {
+        userId: actorId,
+        manage: rights.interview,
+        feedback: null,
+      }),
     ]);
     const candidate = cards.get(row.candidateId) ?? {
       id: row.candidateId,
@@ -172,8 +184,17 @@ export class ApplicationViews {
           }
         : null,
       submit,
+      interviews,
       can: {
         ...allowedActions(state, { rights, jobOpen: job.open }),
+        scheduleInterview:
+          rights.interview &&
+          job.open &&
+          canScheduleRound({
+            ...state,
+            clientStatus:
+              (row.submission?.clientStatus as ClientSubmissionStatus | undefined) ?? null,
+          }),
         requestConsent:
           rights.move &&
           job.open &&
@@ -202,11 +223,19 @@ export class ApplicationViews {
       const status = row.status as ApplicationStatus;
       const consent = row.consents[0] ? consentItem(row.consents[0], job) : null;
       const base = candidateLabel(stage, status, row.lastStageChangeAt, now);
-      // An unanswered consent request is the one thing the candidate has to do.
+      const interviews =
+        status === 'active' ? this.interviews.forCandidate(row.interviews, now) : [];
+      // An unanswered consent request, or interview times to pick, is what the candidate has to do.
       const { label, state } =
         consent?.status === 'pending' && base.state !== 'closed'
           ? { label: 'Action needed: approve sharing', state: 'action_needed' as const }
-          : base;
+          : interviews.some((i) => i.can.pickSlot && i.slots.length > 0)
+            ? { label: 'Action needed: pick an interview time', state: 'action_needed' as const }
+            : interviews.some(
+                  (i) => i.status === 'scheduled' && i.end && Date.parse(i.end) > now.getTime(),
+                )
+              ? { label: 'Interview scheduled', state: 'active' as const }
+              : base;
       return [
         {
           id: row.id,
@@ -236,6 +265,7 @@ export class ApplicationViews {
           // delay is not given away by a missing button (withdrawing it changes nothing).
           canWithdraw: state !== 'closed',
           consent,
+          interviews,
         },
       ];
     });

@@ -6,8 +6,17 @@ import { IamModule } from '../iam';
 import { JobsModule } from '../jobs';
 import { MastersModule } from '../masters';
 import { CandidateApplicationsController } from './api/candidate-applications.controller';
+import { CandidateInterviewsController } from './api/candidate-interviews.controller';
+import { ClientInterviewsController } from './api/client-interviews.controller';
 import { ClientSubmissionsController } from './api/client-submissions.controller';
 import { InternalApplicationsController } from './api/internal-applications.controller';
+import { InternalInterviewsController } from './api/internal-interviews.controller';
+import { CandidateInterviewsUseCase } from './application/candidate-interviews.usecase';
+import { ClientInterviewsUseCase } from './application/client-interviews.usecase';
+import { InternalInterviewsUseCase } from './application/internal-interviews.usecase';
+import { InterviewViews } from './application/interview-views.service';
+import { InterviewWorkflow } from './application/interview-workflow.service';
+import { InterviewsRepository } from './infra/interviews.repository';
 import { ApplicationAccess } from './application/application-access.service';
 import { ApplicationDirectory } from './application/application-directory.service';
 import { ApplicationMover } from './application/application-mover.service';
@@ -26,7 +35,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
 
 /**
  * Applications and the pipeline (FR-CAN-06, FR-CAN-07, FR-REC-08, FR-REC-09): applying,
- * tagging, the stage machine, and the candidate's tracker. Jobs and candidates are reached
+ * tagging, the stage machine, the candidate's tracker, and the steps that own workflow stages
+ * (QC, consent, submission, the client's review and interviews: FR-CLI-09, FR-REC-16). Jobs and candidates are reached
  * only through their modules' exported services.
  */
 @Module({
@@ -42,6 +52,9 @@ import { ApplicationsRepository } from './infra/applications.repository';
     CandidateApplicationsController,
     InternalApplicationsController,
     ClientSubmissionsController,
+    InternalInterviewsController,
+    ClientInterviewsController,
+    CandidateInterviewsController,
   ],
   providers: [
     ApplicationsRepository,
@@ -59,6 +72,12 @@ import { ApplicationsRepository } from './infra/applications.repository';
     ConsentsUseCase,
     SubmitApplicationUseCase,
     ClientSubmissionsUseCase,
+    InterviewsRepository,
+    InterviewViews,
+    InterviewWorkflow,
+    InternalInterviewsUseCase,
+    ClientInterviewsUseCase,
+    CandidateInterviewsUseCase,
   ],
   exports: [ApplicationDirectory],
 })

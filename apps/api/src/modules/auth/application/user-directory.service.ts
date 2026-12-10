@@ -30,6 +30,11 @@ export class UserDirectory {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
+  /** Active people in one organization, e.g. a client's possible interviewers. */
+  orgMembers(orgId: string, limit = 200): Promise<DirectoryUser[]> {
+    return this.repository.findOrgPeople(orgId, limit);
+  }
+
   /** Internal people holding any of `roleKeys` (system roles), e.g. assignable recruiters. */
   async internalWithRoles(
     roleKeys: string[],
