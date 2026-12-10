@@ -15,6 +15,8 @@ test.describe('Pre-screen chat', () => {
       clientName: `Teal Bank ${run}`,
       recruiterId: recruiter.id,
     });
+    // The helper adds a default question; this test uses its own set.
+    await db().jobScreeningQuestion.deleteMany({ where: { jobId: job.id } });
     await db().jobScreeningQuestion.createMany({
       data: [
         {
