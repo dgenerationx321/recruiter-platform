@@ -1,4 +1,12 @@
 import type {
+  ConvertLeadInput,
+  CreateLeadInput,
+  LeadBoard,
+  LeadDetail,
+  LeadListParams,
+  LeadNoteRequest,
+  PublicLeadInput,
+  UpdateLeadInput,
   BillingProfile,
   BillingProfileInput,
   CreditNoteInput,
@@ -382,6 +390,8 @@ export function createApiClient(options: HttpOptions) {
         http.request<NotificationList>('POST', '/me/notifications/read', body),
     },
     public: {
+      submitLead: (body: PublicLeadInput) =>
+        http.request<{ ok: true }>('POST', '/public/leads', body, NO_REFRESH),
       features: () => http.request<FeatureFlags>('GET', '/public/features', undefined, NO_REFRESH),
       job: (slug: string) =>
         http.request<PublicJobDetail>('GET', `/public/jobs/${slug}`, undefined, NO_REFRESH),
@@ -440,6 +450,20 @@ export function createApiClient(options: HttpOptions) {
       ),
     },
     internal: {
+      leads: {
+        board: (query: LeadListParams = {}) =>
+          http.request<LeadBoard>('GET', '/internal/leads', undefined, { query }),
+        owners: () => http.request<PersonRef[]>('GET', '/internal/leads/owners'),
+        get: (id: string) => http.request<LeadDetail>('GET', `/internal/leads/${id}`),
+        create: (body: CreateLeadInput) =>
+          http.request<LeadDetail>('POST', '/internal/leads', body),
+        update: (id: string, body: UpdateLeadInput) =>
+          http.request<LeadDetail>('PATCH', `/internal/leads/${id}`, body),
+        note: (id: string, body: LeadNoteRequest) =>
+          http.request<LeadDetail>('POST', `/internal/leads/${id}/notes`, body),
+        convert: (id: string, body: ConvertLeadInput) =>
+          http.request<LeadDetail>('POST', `/internal/leads/${id}/convert`, body),
+      },
       jobs: {
         ...jobsApi<
           InternalJobListItem,

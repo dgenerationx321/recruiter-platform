@@ -26,6 +26,16 @@
   - Account managers and finance read only.
   - Changes use the row version and are audited.
 
+- **UI (Phase 17b).**
+  - **Candidate site.** A public **Hire with us** page (`/hire`), linked from the footer and,
+    for signed-out visitors, the header. It shows a thank-you on submit.
+  - **Workspace.** **Leads** in the main nav:
+    - stage filter chips with counts, search, "Only mine", and a new-lead dialog;
+    - a detail page with notes, contact details, and stage, owner (all scope) and follow-up
+      controls;
+    - "Take this lead" for unowned leads, a reason for Lost, and "Won: make a client".
+  - The Admin menu now also appears for people who only read invoices or roles.
+
 ## Not yet
 
 - Sync with an external CRM through webhooks (FR-BD-03), and self-signup for employers.

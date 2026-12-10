@@ -23,6 +23,11 @@ export function SiteHeader() {
           <Button asChild variant="ghost" size="sm">
             <Link href="/jobs">Jobs</Link>
           </Button>
+          {signedIn ? null : (
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <Link href="/hire">For employers</Link>
+            </Button>
+          )}
           {me.isPending ? null : signedIn ? (
             <>
               <NotificationBell />
