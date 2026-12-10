@@ -6,6 +6,9 @@ import {
   CreditNoteRequestSchema,
   type DraftInvoiceRequest,
   DraftInvoiceRequestSchema,
+  type ExportInvoicesRequest,
+  ExportInvoicesRequestSchema,
+  type ExportJobItem,
   type InvoiceDetail,
   type InvoiceListQuery,
   InvoiceListQuerySchema,
@@ -21,6 +24,7 @@ import {
 import { RequestContext, ZodPipe } from '@recruit/server-core';
 import { RequirePermission } from '../../iam';
 import { SettingsService } from '../../settings';
+import { ExportInvoicesUseCase } from '../application/export-invoices.usecase';
 import { InvoicesUseCase } from '../application/invoices.usecase';
 
 const id = new ZodPipe(UlidSchema);
@@ -32,7 +36,17 @@ export class InvoicesController {
   constructor(
     private readonly invoices: InvoicesUseCase,
     private readonly settings: SettingsService,
+    private readonly exportInvoices: ExportInvoicesUseCase,
   ) {}
+
+  /** FR-PLT-07: the invoice register as a spreadsheet, built in the background. */
+  @Post('invoices/export')
+  @RequirePermission('billing.invoice.read', { minScope: 'all' })
+  export(
+    @Body(new ZodPipe(ExportInvoicesRequestSchema)) body: ExportInvoicesRequest,
+  ): Promise<ExportJobItem> {
+    return this.exportInvoices.execute(body);
+  }
 
   @Get('invoices')
   @RequirePermission('billing.invoice.read', { minScope: 'all' })

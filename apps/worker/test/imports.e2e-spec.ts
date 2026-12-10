@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import type { INestApplication } from '@nestjs/common';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test } from '@nestjs/testing';
@@ -342,5 +347,120 @@ describe('Bulk import (e2e)', () => {
     await expect(
       s3.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key })),
     ).rejects.toThrow();
+  });
+
+  it('builds a pipeline spreadsheet with contact details only when allowed', async () => {
+    const clientOrgId = newId();
+    await prisma.organization.create({ data: { id: clientOrgId, type: 'client', name: 'Lumen' } });
+    const jobId = newId();
+    await prisma.job.create({
+      data: {
+        id: jobId,
+        orgId,
+        clientOrgId,
+        source: 'internal',
+        title: 'Staff Nurse',
+        description: '<p>Care.</p>',
+        minExpMonths: 0,
+        maxExpMonths: 60,
+        workMode: 'onsite',
+        employmentType: 'full_time',
+        status: 'live',
+        slug: `nurse-${jobId.slice(-8).toLowerCase()}`,
+      },
+    });
+    // The client calls the first-call stage "Phone screen" (FR-ADM-06).
+    await prisma.setting.create({
+      data: {
+        scope: `client:${clientOrgId}`,
+        key: 'pipeline.stage_names',
+        value: { l1_done: 'Phone screen' },
+      },
+    });
+    for (const [i, name] of ['=cmd|calc', 'Meera Pillai'].entries()) {
+      const candidateId = newId();
+      await prisma.candidate.create({
+        data: {
+          id: candidateId,
+          orgId,
+          source: 'manual',
+          fullName: name,
+          email: `nurse${i}.${jobId.slice(-6)}@example.com`,
+          totalExpMonths: 30,
+          currentCtcPaise: 6_00_000_00n,
+        },
+      });
+      await prisma.application.create({
+        data: {
+          id: newId(),
+          orgId,
+          jobId,
+          candidateId,
+          clientOrgId,
+          source: 'applied',
+          stage: 'l1_done',
+        },
+      });
+    }
+
+    async function runExport(includeContact: boolean) {
+      const exportId = newId();
+      await prisma.exportJob.create({
+        data: {
+          id: exportId,
+          orgId,
+          kind: 'pipeline',
+          label: 'Pipeline: Staff Nurse',
+          params: { kind: 'pipeline', jobId, includeContact },
+          createdBy: newId(),
+        },
+      });
+      const event = await prisma.outboxEvent.create({
+        data: {
+          eventType: 'export.requested',
+          aggregateType: 'export_job',
+          aggregateId: exportId,
+          payload: { v: 1, exportId },
+        },
+      });
+      const outcome = await waitFor(async () => {
+        const job = await queue.getJob(`outbox-${event.id.toString()}`);
+        return job && (await job.isCompleted()) && job.returnvalue != null
+          ? (job.returnvalue as string)
+          : undefined;
+      });
+      const done = await prisma.exportJob.findUniqueOrThrow({ where: { id: exportId } });
+      const file = await prisma.storedFile.findUniqueOrThrow({ where: { id: done.fileId ?? '' } });
+      const object = await s3.send(new GetObjectCommand({ Bucket: file.bucket, Key: file.key }));
+      const book = new ExcelJS.Workbook();
+      const bytes = await object.Body!.transformToByteArray();
+      await book.xlsx.load(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+      );
+      const ws = book.worksheets[0]!;
+      const rows: unknown[][] = [];
+      ws.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+      return { outcome, done, file, rows };
+    }
+
+    const plain = await runExport(false);
+    expect(plain.outcome).toBe('completed');
+    expect(plain.done).toMatchObject({ status: 'completed', totalRows: 2, processedRows: 2 });
+    expect(plain.file).toMatchObject({
+      ownerType: 'export_job',
+      scanStatus: 'skipped',
+      originalName: expect.stringMatching(/^pipeline-staff-nurse-\d{4}-\d{2}-\d{2}\.xlsx$/),
+    });
+    const header = plain.rows[0] as string[];
+    expect(header).not.toContain('Email');
+    expect(header).toEqual(expect.arrayContaining(['Name', 'Stage', 'Current CTC (LPA)']));
+    const body = plain.rows.slice(1);
+    // A name that looks like a formula is stored as text, never run.
+    expect(body.map((r) => r[0])).toEqual(expect.arrayContaining(["'=cmd|calc", 'Meera Pillai']));
+    expect(body[0]?.[header.indexOf('Stage')]).toBe('Phone screen');
+    expect(body[0]?.[header.indexOf('Current CTC (LPA)')]).toBe(6);
+
+    const withContact = await runExport(true);
+    expect(withContact.rows[0]).toContain('Email');
   });
 });

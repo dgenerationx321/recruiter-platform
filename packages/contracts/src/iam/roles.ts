@@ -165,6 +165,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       ),
       ...all(CANDIDATE_DB, 'all'),
       'candidates.candidate.import': 'all',
+      'candidates.candidate.export': 'all',
     },
   },
   {

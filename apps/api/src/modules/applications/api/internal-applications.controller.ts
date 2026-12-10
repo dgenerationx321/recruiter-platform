@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import {
+  type ExportJobItem,
   type ApplicationCard,
   type ApplicationDetail,
   type BulkMoveRequest,
@@ -35,6 +36,7 @@ import { MoveApplicationUseCase } from '../application/move-application.usecase'
 import { SubmitApplicationUseCase } from '../application/submit-application.usecase';
 import { QcUseCase } from '../application/qc.usecase';
 import { ReadPipelineUseCase } from '../application/read-pipeline.usecase';
+import { ExportPipelineUseCase } from '../application/export-pipeline.usecase';
 import { ScreeningCallsUseCase } from '../application/screening-calls.usecase';
 import { MatchCandidatesUseCase } from '../application/match-candidates.usecase';
 import { TagCandidatesUseCase } from '../application/tag-candidates.usecase';
@@ -45,6 +47,7 @@ const id = new ZodPipe(UlidSchema);
 @Controller('internal')
 export class InternalApplicationsController {
   constructor(
+    private readonly exportPipelineUseCase: ExportPipelineUseCase,
     private readonly tag: TagCandidatesUseCase,
     private readonly read: ReadPipelineUseCase,
     private readonly move: MoveApplicationUseCase,
@@ -131,6 +134,13 @@ export class InternalApplicationsController {
   @RequirePermission('applications.application.read')
   pipeline(@Param('jobId', id) jobId: string): Promise<PipelineSummary> {
     return this.read.summary(jobId);
+  }
+
+  /** FR-PLT-07: every application on the job as a spreadsheet, built in the background. */
+  @Post('jobs/:jobId/pipeline/export')
+  @RequirePermission('applications.application.read')
+  exportPipeline(@Param('jobId', id) jobId: string): Promise<ExportJobItem> {
+    return this.exportPipelineUseCase.execute(jobId);
   }
 
   @Get('jobs/:jobId/applications')

@@ -12,6 +12,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  type ExportJobItem,
   type CandidateDocumentItem,
   type CandidateListItem,
   type CandidateSearchResult,
@@ -44,6 +45,7 @@ import { ListCandidatesUseCase } from '../application/list-candidates.usecase';
 import { RevealContactUseCase } from '../application/reveal-contact.usecase';
 import { InterpretSearchUseCase } from '../application/interpret-search.usecase';
 import { SearchCandidatesUseCase } from '../application/search-candidates.usecase';
+import { ExportCandidatesUseCase } from '../application/export-candidates.usecase';
 import { UpdateCandidateUseCase } from '../application/update-candidate.usecase';
 import { UploadResumeUseCase } from '../application/upload-resume.usecase';
 import { ResumeUpload } from './resume-upload';
@@ -64,6 +66,7 @@ export class InternalCandidatesController {
     private readonly uploadResume: UploadResumeUseCase,
     private readonly downloadResume: DownloadResumeUseCase,
     private readonly searchCandidates: SearchCandidatesUseCase,
+    private readonly exportCandidates: ExportCandidatesUseCase,
     private readonly interpretSearch: InterpretSearchUseCase,
   ) {}
 
@@ -93,6 +96,15 @@ export class InternalCandidatesController {
     @Body(new ZodPipe(SearchCandidatesRequestSchema)) body: SearchCandidatesRequest,
   ): Promise<CandidateSearchResult> {
     return this.searchCandidates.execute(body);
+  }
+
+  /** FR-PLT-07: the same search as a spreadsheet, built in the background. */
+  @Post('export')
+  @RequirePermission('candidates.candidate.export')
+  export(
+    @Body(new ZodPipe(SearchCandidatesRequestSchema)) body: SearchCandidatesRequest,
+  ): Promise<ExportJobItem> {
+    return this.exportCandidates.execute(body);
   }
 
   /** 409 CANDIDATE_DUPLICATE with the existing candidate's id when the email or phone is taken. */

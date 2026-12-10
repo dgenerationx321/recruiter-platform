@@ -1,7 +1,7 @@
 'use client';
 
 import { useApiClient, useCan } from '@recruit/auth-client/react';
-import { describeError, relativeTime, useFeature } from '@recruit/auth-ui';
+import { describeError, ExportButton, relativeTime, useFeature } from '@recruit/auth-ui';
 import {
   APPLICATION_STATUS_LABEL,
   type ApplicationCard as Card,
@@ -124,6 +124,12 @@ export function PipelineView({
           </p>
         </div>
         <div className="flex flex-wrap gap-2 self-start">
+          {Object.values(s.statuses).some((n) => n > 0) ? (
+            <ExportButton
+              size="default"
+              start={() => api.internal.applications.exportPipeline(jobId)}
+            />
+          ) : null}
           {canScreen ? (
             <Button
               variant="outline"

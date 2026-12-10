@@ -882,6 +882,32 @@ model AiRun {
 }
 
 /// Bulk candidate import (FR-REC-07): a zip of resumes or an Excel sheet, run by the worker.
+/// FR-PLT-07: a spreadsheet someone asked for, built by the worker. Only its creator reads it.
+model ExportJob {
+  id            String    @id @db.Char(26)
+  orgId         String    @map("org_id") @db.Char(26)
+  /// candidates | pipeline | invoices
+  kind          String    @db.VarChar(20)
+  label         String    @db.VarChar(200)
+  /// What to export (ExportParams in contracts), fixed when asked so access is checked once.
+  params        Json
+  /// queued | running | completed | failed
+  status        String    @default("queued") @db.VarChar(20)
+  totalRows     Int?      @map("total_rows") @db.UnsignedInt
+  processedRows Int       @default(0) @map("processed_rows") @db.UnsignedInt
+  fileId        String?   @map("file_id") @db.Char(26)
+  /// Why it failed, worded for people.
+  error         String?   @db.VarChar(500)
+  createdBy     String    @map("created_by") @db.Char(26)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  startedAt     DateTime? @map("started_at") @db.DateTime(3)
+  finishedAt    DateTime? @map("finished_at") @db.DateTime(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([createdBy, createdAt])
+  @@map("export_jobs")
+}
+
 model ImportJob {
   id             String    @id @db.Char(26)
   orgId          String    @map("org_id") @db.Char(26)

@@ -43,8 +43,10 @@ import { ImportsRepository } from './infra/imports.repository';
  * contact masking. Parsing and indexing run in
  * the worker from this module's outbox events.
  */
+import { ExportsModule } from '../exports';
+import { ExportCandidatesUseCase } from './application/export-candidates.usecase';
 @Module({
-  imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule, FilesModule],
+  imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule, FilesModule, ExportsModule],
   controllers: [
     PrivacyController,
     ResumeBuilderController,
@@ -54,6 +56,7 @@ import { ImportsRepository } from './infra/imports.repository';
   ],
   providers: [
     CandidateMatcher,
+    ExportCandidatesUseCase,
     ResumeBuilderUseCase,
     PrivacyUseCase,
     CandidatesRepository,

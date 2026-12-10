@@ -56,6 +56,8 @@ import { ApplicationsRepository } from './infra/applications.repository';
  * FR-CLI-10, FR-REC-16, FR-REC-17). Jobs and candidates are reached
  * only through their modules' exported services.
  */
+import { ExportsModule } from '../exports';
+import { ExportPipelineUseCase } from './application/export-pipeline.usecase';
 @Module({
   imports: [
     AuthModule,
@@ -66,6 +68,7 @@ import { ApplicationsRepository } from './infra/applications.repository';
     CandidatesModule,
     SettingsModule,
     BillingModule,
+    ExportsModule,
   ],
   controllers: [
     CandidateApplicationsController,
@@ -83,6 +86,7 @@ import { ApplicationsRepository } from './infra/applications.repository';
   ],
   providers: [
     ApplicationsRepository,
+    ExportPipelineUseCase,
     ApplicationAccess,
     ApplicationMover,
     ApplicationViews,
