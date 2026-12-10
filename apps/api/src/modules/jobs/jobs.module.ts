@@ -36,16 +36,21 @@ import { JobsRepository } from './infra/jobs.repository';
  * (FR-CAN-04, FR-CAN-05). Organizations is global, so
  * its ClientDirectory and TeamDirectory are injected without importing it.
  */
+import { IntegrationsModule } from '../integrations';
+import { PartnerJobsController } from './api/partner-jobs.controller';
+import { PartnerJobsUseCase } from './application/partner-jobs.usecase';
 @Module({
-  imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule],
+  imports: [AuthModule, IamModule, ActivityAuditModule, MastersModule, IntegrationsModule],
   controllers: [
     InternalJobsController,
     ClientJobsController,
     PublicJobsController,
+    PartnerJobsController,
     JdDraftsController,
     JobSeekerController,
   ],
   providers: [
+    PartnerJobsUseCase,
     JdDraftsUseCase,
     JobBoard,
     JobSeekerUseCase,

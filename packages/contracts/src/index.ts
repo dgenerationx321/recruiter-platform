@@ -40,6 +40,7 @@ export * from './candidates/privacy';
 export * from './billing/contracts';
 export * from './billing/invoices';
 export * from './exports/exports';
+export * from './integrations/partner-api';
 export * from './integrations/webhooks';
 export * from './leads/leads';
 export * from './settings/platform-settings';

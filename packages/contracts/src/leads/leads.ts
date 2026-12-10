@@ -15,13 +15,21 @@ export const LEAD_STAGE_LABEL: Record<LeadStage, string> = {
 /** Open stages a lead can be moved between; Won only by converting it into a client. */
 export const OPEN_LEAD_STAGES = ['new', 'contacted', 'proposal'] as const;
 
-export const LEAD_SOURCES = ['website', 'referral', 'event', 'outbound', 'other'] as const;
+export const LEAD_SOURCES = [
+  'website',
+  'referral',
+  'event',
+  'outbound',
+  'partner',
+  'other',
+] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
   website: 'Hire with us form',
   referral: 'Referral',
   event: 'Event',
   outbound: 'Outbound',
+  partner: 'CRM or partner (API)',
   other: 'Other',
 };
 
@@ -50,6 +58,10 @@ const leadFields = {
   openings: z.number().int().min(1).max(10_000).nullable().default(null),
   hiringNeeds: optionalText(2_000),
 };
+
+/** FR-PLT-09: a lead pushed in by a CRM or partner with a `leads:write` key. */
+export const PartnerLeadRequestSchema = z.object(leadFields);
+export type PartnerLeadRequest = z.output<typeof PartnerLeadRequestSchema>;
 
 /** The public "Hire with us" form. `website` is a honeypot: people never see or fill it. */
 export const PublicLeadRequestSchema = z.object({

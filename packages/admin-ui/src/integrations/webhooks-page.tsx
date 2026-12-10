@@ -36,6 +36,7 @@ import { Copy, Plus, RotateCcw, Send, Webhook } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ConfirmDialog } from '../layout/confirm-dialog';
 import { fieldIssues } from '../lib/server-errors';
+import { ApiKeysSection } from './api-keys-section';
 
 const KEY = ['admin', 'webhooks'];
 
@@ -92,6 +93,8 @@ export function WebhooksPage() {
       )}
 
       <HowToVerify />
+
+      <ApiKeysSection />
 
       <EndpointDialog
         endpoint={editing}
