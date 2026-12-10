@@ -476,10 +476,11 @@ export function createApiClient(options: HttpOptions) {
     internal: {
       prescreen: {
         get: (applicationId: string) =>
-          http.request<InternalPreScreen | null>(
-            'GET',
-            `/internal/applications/${applicationId}/prescreen`,
-          ),
+          http
+            .request<{
+              preScreen: InternalPreScreen | null;
+            }>('GET', `/internal/applications/${applicationId}/prescreen`)
+            .then((r) => r.preScreen),
         send: (applicationId: string) =>
           http.request<InternalPreScreen>(
             'POST',

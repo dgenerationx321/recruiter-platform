@@ -76,11 +76,13 @@ test.describe('Conversations', () => {
     await expect(team.getByText('Is the role open to people in Pune?')).toBeVisible();
     await team.getByLabel('Message', { exact: true }).fill('Yes, hybrid from Pune works.');
     await team.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(team.getByText('Yes, hybrid from Pune works.')).toBeVisible();
+    await expect(team.getByText('Yes, hybrid from Pune works.', { exact: true })).toBeVisible();
 
     // ── Candidate: sees the reply ──
     await candidate.reload();
-    await expect(candidate.getByText('Yes, hybrid from Pune works.')).toBeVisible();
+    await expect(
+      candidate.getByText('Yes, hybrid from Pune works.', { exact: true }),
+    ).toBeVisible();
     await expect(candidate.getByText('Kavya Nair')).toBeVisible();
   });
 });
