@@ -39,6 +39,7 @@ export * from './candidates/resume-builder';
 export * from './candidates/privacy';
 export * from './billing/contracts';
 export * from './billing/invoices';
+export * from './cms/cms';
 export * from './exports/exports';
 export * from './integrations/partner-api';
 export * from './integrations/webhooks';

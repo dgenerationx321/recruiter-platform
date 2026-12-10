@@ -1947,3 +1947,23 @@ model ApiKey {
   @@index([orgId, createdAt])
   @@map("api_keys")
 }
+
+/// FR-ADM-11: a page on the public site (about, privacy, terms…), edited by admins.
+model CmsPage {
+  id           String    @id @db.Char(26)
+  orgId        String    @map("org_id") @db.Char(26)
+  slug         String    @unique @db.VarChar(60)
+  title        String    @db.VarChar(120)
+  /// Sanitised HTML (formatting tags only).
+  bodyHtml     String    @map("body_html") @db.MediumText
+  published    Boolean   @default(false)
+  showInFooter Boolean   @default(false) @map("show_in_footer")
+  createdBy    String    @map("created_by") @db.Char(26)
+  updatedBy    String?   @map("updated_by") @db.Char(26)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  version      Int       @default(1)
+
+  @@index([orgId, published])
+  @@map("cms_pages")
+}

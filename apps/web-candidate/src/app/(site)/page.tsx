@@ -1,10 +1,11 @@
-import type { PublicJobListItem } from '@recruit/contracts';
-import { Button } from '@recruit/ui';
+import type { BannerTone, PublicJobListItem } from '@recruit/contracts';
+import { Button, cn } from '@recruit/ui';
 import { ArrowRight, BellRing, ListChecks, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { JobCard } from '../../components/jobs/job-card';
 import { JobSearchBar } from '../../components/jobs/job-search-bar';
 import { searchJobs } from '../../lib/job-board';
+import { getSiteContent } from '../../lib/site-content';
 
 /** The latest jobs are refreshed at most once a minute. */
 export const revalidate = 60;
@@ -27,31 +28,56 @@ const POINTS = [
   },
 ];
 
-const POPULAR = ['Java', 'Sales', 'Accounts', 'Data analyst', 'Customer support', 'Nurse'];
+const HEADLINE = 'Jobs that fit you, and a clear answer every time.';
+const SUBLINE =
+  'TalentBridge recruiters hire for leading employers across India. Create your profile once, apply in minutes and track every application.';
+
+const BANNER_STYLE: Record<BannerTone, string> = {
+  brand: 'border-primary/30 bg-primary/5',
+  accent: 'border-accent/40 bg-accent/10',
+  neutral: 'bg-card',
+};
+
+/** An own-site path stays in the tab; https links open a new one. */
+function CtaLink({ href, label }: { href: string; label: string }) {
+  const external = href.startsWith('https://');
+  return (
+    <Button asChild size="sm" variant="outline" className="shrink-0">
+      {external ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ) : (
+        <Link href={href}>{label}</Link>
+      )}
+    </Button>
+  );
+}
 
 export default async function HomePage() {
   // The page still renders (without the list) if the API is unreachable, e.g. during a build.
-  let latest: PublicJobListItem[] = [];
-  try {
-    latest = (await searchJobs({ sort: 'recent', pageSize: 6 })).items;
-  } catch {
-    latest = [];
-  }
+  const [site, latest] = await Promise.all([
+    // Admin-edited content (FR-ADM-11); built-in wording when none is set.
+    getSiteContent(),
+    searchJobs({ sort: 'recent', pageSize: 6 })
+      .then((r): PublicJobListItem[] => r.items)
+      .catch((): PublicJobListItem[] => []),
+  ]);
+  const { home, banners } = site;
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <section className="grid gap-6 py-14 sm:py-20 lg:max-w-3xl">
         <h1 className="font-display text-[2.5rem] leading-[1.05] font-medium tracking-[-0.02em] text-balance sm:text-6xl">
-          Jobs that fit you, and a clear answer every time.
+          {home.headline || HEADLINE}
         </h1>
         <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-          TalentBridge recruiters hire for leading employers across India. Create your profile once,
-          apply in minutes and track every application.
+          {home.subline || SUBLINE}
         </p>
         <JobSearchBar size="lg" />
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Popular:</span>
-          {POPULAR.map((term) => (
+          {home.popularSearches.map((term) => (
             <Link
               key={term}
               href={`/jobs?q=${encodeURIComponent(term)}`}
@@ -62,6 +88,57 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      {banners.length > 0 ? (
+        <section aria-label="News" className="grid gap-3 pb-12">
+          {banners.map((b) => (
+            <div
+              key={b.id}
+              className={cn(
+                'flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between',
+                BANNER_STYLE[b.tone],
+              )}
+            >
+              <div className="grid gap-1">
+                <h2 className="font-semibold">{b.title}</h2>
+                {b.body ? <p className="text-sm text-muted-foreground">{b.body}</p> : null}
+              </div>
+              {b.ctaLabel && b.ctaHref ? <CtaLink href={b.ctaHref} label={b.ctaLabel} /> : null}
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {home.featuredCompanies.length > 0 ? (
+        <section aria-labelledby="hiring-now" className="grid gap-4 border-t py-12">
+          <h2 id="hiring-now" className="text-xl font-semibold tracking-[-0.01em]">
+            Hiring now
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {home.featuredCompanies.map((c) => (
+              <li key={c.name}>
+                <Link
+                  href={`/jobs?q=${encodeURIComponent(c.searchTerm || c.name)}`}
+                  className="flex h-20 items-center justify-center rounded-xl border bg-card px-4 text-center font-semibold hover:border-primary/40"
+                >
+                  {c.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- admin-provided logos on any https host
+                    <img
+                      src={c.logoUrl}
+                      alt={c.name}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="max-h-10 max-w-full object-contain"
+                    />
+                  ) : (
+                    c.name
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {latest.length > 0 ? (
         <section aria-labelledby="latest" className="grid gap-4 border-t py-12">

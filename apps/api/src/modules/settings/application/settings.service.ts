@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  CMS_HOME_KEY,
+  type CmsHome,
+  CmsHomeSchema,
   type AiSettings,
   AiSettingsSchema,
   type AiUsage,
@@ -119,6 +122,15 @@ export class SettingsService {
       value,
       async () => (await this.getBillingProfile()) ?? ({} as BillingProfile),
     );
+  }
+
+  /** FR-ADM-11: the job board's home page content; built-in defaults until edited. */
+  getCmsHome(): Promise<CmsHome> {
+    return this.read(CMS_HOME_KEY, CmsHomeSchema, CmsHomeSchema.parse({}));
+  }
+
+  updateCmsHome(value: CmsHome): Promise<CmsHome> {
+    return this.write(CMS_HOME_KEY, CmsHomeSchema, value, () => this.getCmsHome());
   }
 
   /** FR-ADM-06: a client's names for pipeline stages (empty when none are set). */

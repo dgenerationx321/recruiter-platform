@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { SiteHeader } from '../../components/site-header';
+import { getSiteContent } from '../../lib/site-content';
 
-export default function SiteLayout({ children }: { children: ReactNode }) {
+/** Fixed links; CMS pages marked "in footer" follow, skipping these two (FR-ADM-11). */
+const FIXED = new Set(['privacy', 'terms']);
+
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const { footer } = await getSiteContent();
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
@@ -14,6 +19,17 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
           <a href="/hire" className="hover:text-foreground hover:underline">
             Hire with us
           </a>
+          {footer
+            .filter((p) => !FIXED.has(p.slug))
+            .map((p) => (
+              <a
+                key={p.slug}
+                href={`/p/${p.slug}`}
+                className="hover:text-foreground hover:underline"
+              >
+                {p.title}
+              </a>
+            ))}
           <a href="/privacy" className="hover:text-foreground hover:underline">
             Privacy Notice
           </a>

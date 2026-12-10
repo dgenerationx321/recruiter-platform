@@ -57,6 +57,7 @@ export const PERMISSIONS = {
   'organizations.team.read': 'View recruiter teams',
   'organizations.team.manage': 'Create and edit recruiter teams',
   'masters.master.manage': 'Edit master data',
+  'cms.content.manage': 'Edit the job board home page, banners and site pages',
   'settings.setting.manage': 'Change platform settings',
   'audit.log.read': 'View audit logs',
   'reports.report.read': 'View reports',

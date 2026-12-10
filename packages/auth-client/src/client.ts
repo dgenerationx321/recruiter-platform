@@ -126,6 +126,11 @@ import type {
   CandidateSearchResult,
   CreateCandidateInput,
   ApiKeyCreated,
+  CmsHome,
+  CmsHomeInput,
+  CmsPageDetail,
+  CmsPageInput,
+  CmsPageItem,
   ApiKeyItem,
   CreateApiKeyInput,
   ExportInvoicesRequest,
@@ -769,6 +774,18 @@ export function createApiClient(options: HttpOptions) {
       users: usersApi(http, '/admin/users'),
       orgUsers: (orgId: string) => usersApi(http, `/admin/orgs/${orgId}/users`),
       roles: () => http.request<RoleListItem[]>('GET', '/admin/roles'),
+      /** FR-ADM-11: job-board content. */
+      cms: {
+        home: () => http.request<CmsHome>('GET', '/admin/cms/home'),
+        updateHome: (body: CmsHomeInput) => http.request<CmsHome>('PUT', '/admin/cms/home', body),
+        pages: () => http.request<CmsPageItem[]>('GET', '/admin/cms/pages'),
+        page: (id: string) => http.request<CmsPageDetail>('GET', `/admin/cms/pages/${id}`),
+        createPage: (body: CmsPageInput) =>
+          http.request<CmsPageDetail>('POST', '/admin/cms/pages', body),
+        updatePage: (id: string, body: CmsPageInput & { version: number }) =>
+          http.request<CmsPageDetail>('PUT', `/admin/cms/pages/${id}`, body),
+        deletePage: (id: string) => http.request<void>('DELETE', `/admin/cms/pages/${id}`),
+      },
       /** FR-PLT-09: partner API keys. */
       apiKeys: {
         list: () => http.request<ApiKeyItem[]>('GET', '/admin/api-keys'),
