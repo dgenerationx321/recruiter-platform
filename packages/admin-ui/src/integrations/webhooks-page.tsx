@@ -439,7 +439,7 @@ function EndpointForm({
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate>
+    <form onSubmit={(e) => void submit(e)} noValidate className="flex min-h-0 flex-col">
       <DialogBody className="grid gap-4">
         <Field>
           <FieldLabel htmlFor="webhook-name">Name</FieldLabel>
