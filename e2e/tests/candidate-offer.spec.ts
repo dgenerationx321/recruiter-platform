@@ -82,8 +82,8 @@ test.describe('Candidate offer', () => {
       buffer: textPdf(['PAN card']),
     });
     await expect(page.getByText('Document uploaded')).toBeVisible();
-    await expect(offer.getByText('ID proof (PAN, Aadhaar, passport)')).toBeVisible();
-    await expect(offer.getByText(/pan\.pdf/)).toBeVisible();
+    const doc = offer.getByRole('listitem').filter({ hasText: /pan\.pdf/ });
+    await expect(doc.getByText('ID proof (PAN, Aadhaar, passport)')).toBeVisible();
     await expect
       .poll(() => db().joiningDocument.count({ where: { candidateId: profile.id } }))
       .toBe(1);
