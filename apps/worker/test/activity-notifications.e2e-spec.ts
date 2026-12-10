@@ -423,6 +423,8 @@ describe('Activity notifications (e2e)', () => {
   });
 
   it('sends each client one morning digest of what waits for them', async () => {
+    // An earlier test shortlisted the submission; put it back in the client's queue.
+    await prisma.submission.update({ where: { id: ids.sub }, data: { clientStatus: 'pending' } });
     const reminders = app.get(RemindersService);
     const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
     // 07:30 IST: too early.
