@@ -1,4 +1,9 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { Injectable, OnApplicationShutdown } from '@nestjs/common';
 import { InjectEnv } from '@recruit/server-core';
 import type { WorkerEnv } from '../../../config/env';
@@ -28,6 +33,10 @@ export class ObjectStore implements OnApplicationShutdown {
     const res = await this.client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     if (!res.Body) throw new Error(`Object ${key} has no body`);
     return Buffer.from(await res.Body.transformToByteArray());
+  }
+
+  async remove(bucket: string, key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   }
 
   async put(key: string, body: Buffer, mime: string, checksum: string): Promise<void> {

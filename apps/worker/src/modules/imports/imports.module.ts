@@ -5,11 +5,15 @@ import { DEFAULT_JOB_OPTIONS } from '../../queues/queue.module';
 import { FilesModule } from '../files';
 import { ResumesModule } from '../resumes';
 import { ImportsProcessor } from './api/imports.processor';
+import { EraseCandidateUseCase } from './application/erase-candidate.usecase';
 import { RunImportUseCase } from './application/run-import.usecase';
 import { ImportRepository } from './infra/import-repository';
 import { SheetReader } from './infra/sheet-reader';
 
-/** Bulk candidate import (FR-REC-07): zips of resumes and the Excel template. */
+/**
+ * The imports-exports queue: bulk candidate import (FR-REC-07) and the follow-up to a DPDP
+ * erasure (FR-ADM-13).
+ */
 @Module({
   imports: [
     BullModule.registerQueue({
@@ -19,6 +23,12 @@ import { SheetReader } from './infra/sheet-reader';
     FilesModule,
     ResumesModule,
   ],
-  providers: [ImportRepository, SheetReader, RunImportUseCase, ImportsProcessor],
+  providers: [
+    ImportRepository,
+    SheetReader,
+    RunImportUseCase,
+    EraseCandidateUseCase,
+    ImportsProcessor,
+  ],
 })
 export class ImportsModule {}

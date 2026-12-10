@@ -72,6 +72,24 @@ export class AuthRepository {
     });
   }
 
+  /** Strips identifying details from a user and disables it. */
+  async anonymise(id: string, db: DbClient = this.db): Promise<void> {
+    await db.user.update({
+      where: { id },
+      data: {
+        email: `erased-${id.toLowerCase()}@invalid.local`,
+        emailVerifiedAt: null,
+        phone: null,
+        phoneVerifiedAt: null,
+        fullName: null,
+        passwordHash: null,
+        mfaSecretEnc: null,
+        status: 'disabled',
+        deletedAt: new Date(),
+      },
+    });
+  }
+
   /** A user's verified login identities. */
   findVerifiedContact(id: string, db: DbClient = this.db) {
     return db.user.findFirst({

@@ -3,6 +3,7 @@
 import { useMe } from '@recruit/auth-client/react';
 import { AccountSecurity, NotificationPreferencesCard, PageHeading } from '@recruit/auth-ui';
 import { Card, CardContent, Skeleton } from '@recruit/ui';
+import { PrivacyCard } from '../../../../components/privacy-card';
 
 export default function SecurityPage() {
   const me = useMe();
@@ -36,6 +37,7 @@ export default function SecurityPage() {
       </Card>
       <NotificationPreferencesCard />
       <AccountSecurity signInHref="/login" />
+      <PrivacyCard />
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import type {
+  EraseAccountRequest,
+  MyDataExport,
   AiSettings,
   AiUsage,
   FeatureFlags,
@@ -321,6 +323,10 @@ export function createApiClient(options: HttpOptions) {
           ),
         download: (messageId: string) =>
           http.request<FileDownload>('GET', `/candidate/conversation-files/${messageId}`),
+      },
+      privacy: {
+        export: () => http.request<MyDataExport>('GET', '/candidate/my-data'),
+        erase: (body: EraseAccountRequest) => http.request<void>('POST', '/candidate/erase', body),
       },
       builtResumes: {
         list: () => http.request<ResumeDocSummary[]>('GET', '/candidate/built-resumes'),

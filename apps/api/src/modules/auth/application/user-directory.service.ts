@@ -68,6 +68,20 @@ export class UserDirectory {
     return this.repository.userIdsByEmail(email);
   }
 
+  /**
+   * DPDP erasure (FR-ADM-13): the login is anonymised and disabled, inside the caller's
+   * transaction. The row stays (other records point at it) without anything that identifies
+   * the person. Call `endSessions` once that transaction has committed.
+   */
+  async erase(userId: string, db?: DbClient): Promise<void> {
+    await this.repository.anonymise(userId, db);
+  }
+
+  /** Ends every session of a user now. */
+  async endSessions(userId: string, reason: string): Promise<void> {
+    await this.sessions.revokeNow({ userId }, reason);
+  }
+
   /** Number of non-deleted users per organization. */
   countByOrg(orgIds: string[]): Promise<Map<string, number>> {
     return this.repository.countUsersByOrg(orgIds);
